@@ -1,0 +1,48 @@
+{
+  "name": "@burfdeck/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Outcrop Solutions",
+  "homepage": "https://github.com/outcrop-solutions/burfdeck",
+  "type": "module",
+  "description": "The Electron app: the window showing the pages the server sends, and the same app with no window measuring pages for the server.",
+  "main": "dist/app/main.js",
+  "desktopName": "burfdeck.desktop",
+  "exports": {
+    ".": {
+      "types": "./dist/node/measure.d.ts",
+      "default": "./dist/node/measure.js"
+    },
+    "./export": {
+      "types": "./dist/node/export.d.ts",
+      "default": "./dist/node/export.js"
+    },
+    "./assistant": {
+      "types": "./dist/node/assistant.d.ts",
+      "default": "./dist/node/assistant.js"
+    },
+    "./protocol": {
+      "types": "./dist/node/protocol.d.ts",
+      "default": "./dist/node/protocol.js"
+    }
+  },
+  "scripts": {
+    "build": "node src/build.ts",
+    "package": "node src/build.ts && node src/pty-for-appimage.ts && electron-builder --linux AppImage"
+  },
+  "dependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "@burfdeck/engine": "workspace:*",
+    "@burfdeck/format": "workspace:*",
+    "@types/pngjs": "^6.0.5",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "pngjs": "^7.0.0"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "slide": {
+    "bg": {
+      "$value": "{neutral.950}",
+      "$type": "color"
+    },
+    "title": {
+      "$value": "{neutral.50}",
+      "$type": "color"
+    },
+    "body": {
+      "$value": "{neutral.100}",
+      "$type": "color"
+    },
+    "muted": {
+      "$value": "{neutral.400}",
+      "$type": "color"
+    },
+    "accent": {
+      "$value": "{cobalt.300}",
+      "$type": "color"
+    },
+    "code": {
+      "bg": {
+        "$value": "{neutral.850}",
+        "$type": "color"
+      },
+      "text": {
+        "$value": "{neutral.50}",
+        "$type": "color"
+      }
+    },
+    "rule": {
+      "$value": "{neutral.800}",
+      "$type": "color"
+    }
+  }
+}

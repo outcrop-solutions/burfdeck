@@ -1,0 +1,16 @@
+# The walk-through's demo, for the page "Live demos": three steps, to try D, Page Down, Enter and
+# Ctrl ] while presenting.
+title = "Your first demo"
+shell = "sh"
+
+[[step]]
+run  = "cat welcome.txt"
+note = "Page Down put this on the line. Press Enter to run it."
+
+[[step]]
+run  = "echo \"Six times seven is $((6 * 7))\""
+note = "A real shell: you can type your own commands too."
+
+[[step]]
+run  = "ls /"
+note = "The container's own files. Ctrl ] goes back to the slide."

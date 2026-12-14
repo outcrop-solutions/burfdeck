@@ -1,0 +1,24 @@
+# The workhorse on paper: a heading and bullets, the callout and "Curious?" lines under them, and
+# the speaker notes under those. Stacked on a sheet (set.toml), the page is as tall as that
+# content. The body keeps its first size and continues as a second block when it is taller than a
+# sheet; the notes are printed with the first block only, where the page starts.
+areas = """
+title
+body
+callout
+curious
+notes
+"""
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+required = true
+
+[box.callout]
+role = "body"
+
+[box.curious]
+role = "caption"

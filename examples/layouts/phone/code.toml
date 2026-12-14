@@ -1,0 +1,13 @@
+# Code or a table under a heading. Each block moves to the next screen whole; a block too tall for
+# any screen is split between its lines or rows.
+areas = """
+title
+code
+"""
+
+[box.title]
+required = true
+
+[box.code]
+flows = true
+required = true

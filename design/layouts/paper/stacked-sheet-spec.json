@@ -1,0 +1,121 @@
+{
+  "name": "Spec / stacked sheet",
+  "type": "board",
+  "x": 0,
+  "y": 0,
+  "w": 390,
+  "h": 1123,
+  "fills": [
+    "#fffdf8"
+  ],
+  "children": [
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 32,
+      "w": 326,
+      "h": 36,
+      "fills": [
+        "#141114"
+      ],
+      "text": "stacked sheet",
+      "font": {
+        "family": "Bricolage Grotesque",
+        "weight": "800",
+        "size": "32",
+        "lineHeight": "1.1"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 88,
+      "w": 326,
+      "h": 105,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "A handout set with stack = true. Each screen is cut to the height of its content and the blocks go down the sheet in deck order, so two or three short pages share one A4 sheet instead of each leaving most of a sheet empty.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 209,
+      "w": 326,
+      "h": 126,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Every block sits under a header line: its slide label, then a thin rule across the rest of the line. The label gives the slide number from the presentation, so a reader can find the slide being shown. A screen that spilled is labelled “Slide 3, continued”.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 351,
+      "w": 326,
+      "h": 105,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Blocks are never reordered to fill a gap. A page that does not fit in the room left starts a new sheet. Title, section and full-image pages take a whole sheet of their own. A block taller than a sheet goes alone and continues on the next.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 472,
+      "w": 326,
+      "h": 105,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Text is fitted at its first size: on paper the page grows instead of shrinking. A picture takes at most half the sheet’s room, so its caption stays close under it. Notes sit under the content, not at the foot of the sheet.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Tokens",
+      "type": "text",
+      "x": 32,
+      "y": 593,
+      "w": 326,
+      "h": 180,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Tokens\nlabel   type.paper.block-label:\n        Atkinson Hyperlegible Next,\n        700, 11, uppercase, tracking 0.9\n        colour slide.muted\nrule    slide.rule, paper.block.rule (1)\nspace   paper.gap (24) between blocks,\n        half of it (12) under a label\nfooter  type.slide.footer at paper size;\n        numbers sheets, not slides",
+      "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.5"
+      }
+    }
+  ]
+}

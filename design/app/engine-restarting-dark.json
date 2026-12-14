@@ -1,0 +1,4524 @@
+{
+ "name": "Engine restarting / dark",
+ "type": "board",
+ "x": 0,
+ "y": 0,
+ "w": 1600,
+ "h": 1000,
+ "fills": [
+  "#1a171a"
+ ],
+ "strokes": [
+  "#3d373a 1px inner"
+ ],
+ "radius": 12,
+ "children": [
+  {
+   "name": "Titlebar",
+   "type": "board",
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 44,
+   "fills": [
+    "#1a171a"
+   ],
+   "strokes": [
+    "#2a2529 1px inner"
+   ],
+   "children": [
+    {
+     "name": "App mark",
+     "type": "board",
+     "x": 12,
+     "y": 11,
+     "w": 22,
+     "h": 22,
+     "fills": [
+      "#2f5bff"
+     ],
+     "radius": 6,
+     "children": [
+      {
+       "name": "Card",
+       "type": "rectangle",
+       "x": 20,
+       "y": 15,
+       "w": 12,
+       "h": 8,
+       "fills": [
+        "#f6eedc@0.45"
+       ],
+       "radius": 2
+      },
+      {
+       "name": "Card",
+       "type": "rectangle",
+       "x": 17,
+       "y": 18,
+       "w": 12,
+       "h": 8,
+       "fills": [
+        "#f6eedc@0.7"
+       ],
+       "radius": 2
+      },
+      {
+       "name": "Card",
+       "type": "rectangle",
+       "x": 15,
+       "y": 21,
+       "w": 12,
+       "h": 8,
+       "fills": [
+        "#f6eedc"
+       ],
+       "radius": 2
+      }
+     ]
+    },
+    {
+     "name": "Text",
+     "type": "text",
+     "x": 46,
+     "y": 12.5,
+     "w": 171,
+     "h": 19,
+     "fills": [
+      "#f6eedc"
+     ],
+     "text": "Cell Biology 1: Membranes",
+     "font": {
+      "family": "Atkinson Hyperlegible Next",
+      "weight": "600",
+      "size": "14",
+      "lineHeight": "1.3",
+      "letterSpacing": "0",
+      "case": "none"
+     }
+    },
+    {
+     "name": "Text",
+     "type": "text",
+     "x": 229,
+     "y": 14,
+     "w": 183,
+     "h": 16,
+     "fills": [
+      "#a0978a"
+     ],
+     "text": "lectures/cell-biology-01",
+     "font": {
+      "family": "Atkinson Hyperlegible Mono",
+      "weight": "400",
+      "size": "12",
+      "lineHeight": "1.3",
+      "letterSpacing": "0",
+      "case": "none"
+     }
+    },
+    {
+     "name": "Git",
+     "type": "board",
+     "x": 424,
+     "y": 10,
+     "w": 141,
+     "h": 24,
+     "fills": [
+      "#2a2529"
+     ],
+     "radius": 6,
+     "children": [
+      {
+       "name": "icon / branch",
+       "type": "board",
+       "x": 432,
+       "y": 15,
+       "w": 14,
+       "h": 14,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 434.3,
+         "y": 17,
+         "w": 2.3,
+         "h": 2.3,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 434.3,
+         "y": 24.6,
+         "w": 2.3,
+         "h": 2.3,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 441.3,
+         "y": 18.2,
+         "w": 2.3,
+         "h": 2.3,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 435.5,
+         "y": 19.4,
+         "w": 0,
+         "h": 5.3,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 435.5,
+         "y": 20.5,
+         "w": 7,
+         "h": 4.1,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 452,
+       "y": 14,
+       "w": 31,
+       "h": 16,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "main",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      },
+      {
+       "name": "Uncommitted dot",
+       "type": "rectangle",
+       "x": 489,
+       "y": 19,
+       "w": 6,
+       "h": 6,
+       "fills": [
+        "#f5c451"
+       ],
+       "radius": 3
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 501,
+       "y": 14,
+       "w": 56,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "2 changed",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Spacer",
+     "type": "board",
+     "x": 577,
+     "y": 17,
+     "w": 487,
+     "h": 10
+    },
+    {
+     "name": "Search",
+     "type": "board",
+     "x": 1076,
+     "y": 6,
+     "w": 260,
+     "h": 32,
+     "fills": [
+      "#141114"
+     ],
+     "strokes": [
+      "#2a2529 1px inner"
+     ],
+     "radius": 8,
+     "children": [
+      {
+       "name": "icon / search",
+       "type": "board",
+       "x": 1086,
+       "y": 14,
+       "w": 16,
+       "h": 16,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1088.7,
+         "y": 16.7,
+         "w": 8.7,
+         "h": 8.7,
+         "strokes": [
+          "#a0978a 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1096.3,
+         "y": 24.3,
+         "w": 3,
+         "h": 3,
+         "strokes": [
+          "#a0978a 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 1110,
+       "y": 13.5,
+       "w": 156,
+       "h": 17,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "Go to page or layout…",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "13",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      },
+      {
+       "name": "Kbd",
+       "type": "board",
+       "x": 1274,
+       "y": 13.5,
+       "w": 54,
+       "h": 17,
+       "fills": [
+        "#2a2529"
+       ],
+       "strokes": [
+        "#3d373a 1px inner"
+       ],
+       "radius": 4,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 1280,
+         "y": 14.5,
+         "w": 42,
+         "h": 15,
+         "fills": [
+          "#dfd5bf"
+         ],
+         "text": "Ctrl K",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "11",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Button",
+     "type": "board",
+     "x": 1348,
+     "y": 6,
+     "w": 91,
+     "h": 32,
+     "fills": [
+      "#2a2529"
+     ],
+     "strokes": [
+      "#3d373a 1px inner"
+     ],
+     "radius": 8,
+     "children": [
+      {
+       "name": "icon / export",
+       "type": "board",
+       "x": 1358,
+       "y": 14,
+       "w": 16,
+       "h": 16,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1366,
+         "y": 16.3,
+         "w": 0,
+         "h": 7.3,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1363,
+         "y": 16.3,
+         "w": 6,
+         "h": 3,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1361.3,
+         "y": 23,
+         "w": 9.3,
+         "h": 4.7,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Label",
+       "type": "text",
+       "x": 1382,
+       "y": 13.5,
+       "w": 43,
+       "h": 17,
+       "fills": [
+        "#f6eedc"
+       ],
+       "text": "Export",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "600",
+        "size": "14",
+        "lineHeight": "1.2",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Button",
+     "type": "board",
+     "x": 1451,
+     "y": 6,
+     "w": 97,
+     "h": 32,
+     "fills": [
+      "#2f5bff"
+     ],
+     "radius": 8,
+     "children": [
+      {
+       "name": "icon / play",
+       "type": "board",
+       "x": 1461,
+       "y": 14,
+       "w": 16,
+       "h": 16,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1466.3,
+         "y": 17.7,
+         "w": 7,
+         "h": 8.7,
+         "strokes": [
+          "#fffdf8 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Label",
+       "type": "text",
+       "x": 1485,
+       "y": 13.5,
+       "w": 49,
+       "h": 17,
+       "fills": [
+        "#fffdf8"
+       ],
+       "text": "Present",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "600",
+        "size": "14",
+        "lineHeight": "1.2",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Button",
+     "type": "board",
+     "x": 1560,
+     "y": 6,
+     "w": 32,
+     "h": 32,
+     "radius": 8,
+     "children": [
+      {
+       "name": "icon / sliders",
+       "type": "board",
+       "x": 1568,
+       "y": 14,
+       "w": 16,
+       "h": 16,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1570.7,
+         "y": 18.7,
+         "w": 6,
+         "h": 0,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1579.3,
+         "y": 18.7,
+         "w": 2,
+         "h": 0,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1576.7,
+         "y": 17.3,
+         "w": 2.7,
+         "h": 2.7,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1570.7,
+         "y": 25.3,
+         "w": 2,
+         "h": 0,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1575.3,
+         "y": 25.3,
+         "w": 6,
+         "h": 0,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1572.7,
+         "y": 24,
+         "w": 2.7,
+         "h": 2.7,
+         "strokes": [
+          "#dfd5bf 1.5px"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Main",
+   "type": "board",
+   "x": 0,
+   "y": 44,
+   "w": 1600,
+   "h": 796,
+   "children": [
+    {
+     "name": "Editor (nvim terminal)",
+     "type": "board",
+     "x": 0,
+     "y": 44,
+     "w": 620,
+     "h": 796,
+     "fills": [
+      "#201c20"
+     ],
+     "children": [
+      {
+       "name": "Editor header",
+       "type": "board",
+       "x": 0,
+       "y": 44,
+       "w": 620,
+       "h": 36,
+       "fills": [
+        "#201c20"
+       ],
+       "children": [
+        {
+         "name": "icon / terminal",
+         "type": "board",
+         "x": 12,
+         "y": 54,
+         "w": 16,
+         "h": 16,
+         "children": [
+          {
+           "name": "Stroke",
+           "type": "path",
+           "x": 14,
+           "y": 56.7,
+           "w": 12,
+           "h": 10.7,
+           "strokes": [
+            "#a0978a 1.5px"
+           ]
+          },
+          {
+           "name": "Stroke",
+           "type": "path",
+           "x": 16.7,
+           "y": 60,
+           "w": 2,
+           "h": 4,
+           "strokes": [
+            "#a0978a 1.5px"
+           ]
+          },
+          {
+           "name": "Stroke",
+           "type": "path",
+           "x": 20.3,
+           "y": 64,
+           "w": 3,
+           "h": 0,
+           "strokes": [
+            "#a0978a 1.5px"
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 36,
+         "y": 54,
+         "w": 533,
+         "h": 16,
+         "fills": [
+          "#f6eedc"
+         ],
+         "text": "pages/what-a-membrane.md",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 577,
+         "y": 54,
+         "w": 31,
+         "h": 16,
+         "fills": [
+          "#a0978a"
+         ],
+         "text": "nvim",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Terminal",
+       "type": "board",
+       "x": 0,
+       "y": 80,
+       "w": 620,
+       "h": 738,
+       "fills": [
+        "#141114"
+       ],
+       "children": [
+        {
+         "name": "Line 1",
+         "type": "board",
+         "x": 0,
+         "y": 92,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 92,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 94,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "1",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 102,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 94,
+           "w": 25,
+           "h": 17,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "---",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 2",
+         "type": "board",
+         "x": 0,
+         "y": 113,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 113,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 115,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "2",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 123,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 115,
+           "w": 132,
+           "h": 17,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "type: title-body",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 3",
+         "type": "board",
+         "x": 0,
+         "y": 134,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 134,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 136,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "3",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 144,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 136,
+           "w": 25,
+           "h": 17,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "---",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 4",
+         "type": "board",
+         "x": 0,
+         "y": 155,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 155,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 157,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "4",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 165,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 157,
+           "w": 165,
+           "h": 17,
+           "fills": [
+            "#7c95ff"
+           ],
+           "text": "# What a membrane is",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "700",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 5",
+         "type": "board",
+         "x": 0,
+         "y": 176,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 176,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 178,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "5",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 186,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 178,
+           "w": 9,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": " ",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 6",
+         "type": "board",
+         "x": 0,
+         "y": 197,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 197,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 199,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "6",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 207,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 199,
+           "w": 263,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Membranes are about 5 nm thick",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 7",
+         "type": "board",
+         "x": 0,
+         "y": 218,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 218,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 220,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "7",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 228,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 220,
+           "w": 288,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Built from a phospholipid bilayer",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 8",
+         "type": "board",
+         "x": 0,
+         "y": 239,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 239,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 241,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "8",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 249,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 241,
+           "w": 337,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Heads face water, tails face each other",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 9",
+         "type": "board",
+         "x": 0,
+         "y": 260,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 260,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 262,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "9",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 270,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 262,
+           "w": 288,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Cholesterol keeps the layer fluid",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 10",
+         "type": "board",
+         "x": 0,
+         "y": 281,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 281,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 283,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "10",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 291,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 283,
+           "w": 354,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Proteins float in the layer like icebergs",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 11",
+         "type": "board",
+         "x": 0,
+         "y": 302,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 302,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 304,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "11",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 312,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 304,
+           "w": 321,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Some proteins span the whole membrane",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 12",
+         "type": "board",
+         "x": 0,
+         "y": 323,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 323,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 325,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "12",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 333,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 325,
+           "w": 346,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Channels let ions through, one kind each",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 13",
+         "type": "board",
+         "x": 0,
+         "y": 344,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 344,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 346,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "13",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 354,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 346,
+           "w": 346,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Carriers change shape to move a molecule",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 14",
+         "type": "board",
+         "x": 0,
+         "y": 365,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 365,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 367,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "14",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 375,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 367,
+           "w": 346,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Pumps use ATP to push against a gradient",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 15",
+         "type": "board",
+         "x": 0,
+         "y": 386,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 386,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 388,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "15",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 396,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 388,
+           "w": 395,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Glycoproteins label the cell to its neighbours",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 16",
+         "type": "board",
+         "x": 0,
+         "y": 407,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 407,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 409,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "16",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 417,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 409,
+           "w": 214,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Water crosses by osmosis",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 17",
+         "type": "board",
+         "x": 0,
+         "y": 428,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 428,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 430,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "17",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 438,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 430,
+           "w": 313,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Small gases diffuse straight through",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 18",
+         "type": "board",
+         "x": 0,
+         "y": 449,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 449,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 451,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "18",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 459,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 451,
+           "w": 280,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Large molecules need endocytosis",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 19",
+         "type": "board",
+         "x": 0,
+         "y": 470,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 470,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 472,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "19",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 480,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 472,
+           "w": 354,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Membranes also wrap the organelles inside",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 20",
+         "type": "board",
+         "x": 0,
+         "y": 491,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 491,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 493,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "20",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 501,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 493,
+           "w": 362,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Damage to the membrane kills the cell fast",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 21",
+         "type": "board",
+         "x": 0,
+         "y": 512,
+         "w": 620,
+         "h": 21,
+         "fills": [
+          "#201c20"
+         ],
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 512,
+           "w": 20,
+           "h": 21,
+           "children": [
+            {
+             "name": "icon / spill",
+             "type": "board",
+             "x": 4,
+             "y": 516.5,
+             "w": 12,
+             "h": 12,
+             "children": [
+              {
+               "name": "Stroke",
+               "type": "path",
+               "x": 5.5,
+               "y": 520.5,
+               "w": 7.5,
+               "h": 6,
+               "strokes": [
+                "#7c95ff 1.5px"
+               ]
+              },
+              {
+               "name": "Stroke",
+               "type": "path",
+               "x": 7.5,
+               "y": 518.5,
+               "w": 7,
+               "h": 5.5,
+               "strokes": [
+                "#7c95ff 1.5px"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 514,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#dfd5bf"
+           ],
+           "text": "21",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 522,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 514,
+           "w": 222,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "- Every living cell has one",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 284,
+           "y": 514,
+           "w": 237,
+           "h": 17,
+           "fills": [
+            "#7c95ff"
+           ],
+           "text": "  ▸ spilled: 2 screens, 8 + 8",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 22",
+         "type": "board",
+         "x": 0,
+         "y": 533,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 533,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 535,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "22",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 543,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 535,
+           "w": 9,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": " ",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 23",
+         "type": "board",
+         "x": 0,
+         "y": 554,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 554,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 556,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "23",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 564,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 556,
+           "w": 74,
+           "h": 17,
+           "fills": [
+            "#f5c451"
+           ],
+           "text": "::: notes",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 24",
+         "type": "board",
+         "x": 0,
+         "y": 575,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 575,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 577,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "24",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 585,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 577,
+           "w": 329,
+           "h": 17,
+           "fills": [
+            "#ede4cf"
+           ],
+           "text": "Ask who has seen a soap bubble up close.",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Line 25",
+         "type": "board",
+         "x": 0,
+         "y": 596,
+         "w": 620,
+         "h": 21,
+         "children": [
+          {
+           "name": "Sign",
+           "type": "board",
+           "x": 0,
+           "y": 596,
+           "w": 20,
+           "h": 21
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 20,
+           "y": 598,
+           "w": 28,
+           "h": 17,
+           "fills": [
+            "#5a5350"
+           ],
+           "text": "25",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Gutter gap",
+           "type": "rectangle",
+           "x": 48,
+           "y": 606,
+           "w": 14,
+           "h": 1
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 62,
+           "y": 598,
+           "w": 25,
+           "h": 17,
+           "fills": [
+            "#f5c451"
+           ],
+           "text": ":::",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "nvim statusline",
+       "type": "board",
+       "x": 0,
+       "y": 818,
+       "w": 620,
+       "h": 22,
+       "fills": [
+        "#201c20"
+       ],
+       "children": [
+        {
+         "name": "Mode",
+         "type": "board",
+         "x": 12,
+         "y": 779,
+         "w": 54,
+         "h": 100,
+         "fills": [
+          "#2f5bff"
+         ],
+         "radius": 3,
+         "children": [
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 18,
+           "y": 821.5,
+           "w": 42,
+           "h": 15,
+           "fills": [
+            "#fffdf8"
+           ],
+           "text": "INSERT",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "700",
+            "size": "11",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 78,
+         "y": 821,
+         "w": 480,
+         "h": 16,
+         "fills": [
+          "#dfd5bf"
+         ],
+         "text": "what-a-membrane.md [+]",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 570,
+         "y": 821,
+         "w": 38,
+         "h": 16,
+         "fills": [
+          "#a0978a"
+         ],
+         "text": "21:32",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Divider",
+     "type": "rectangle",
+     "x": 620,
+     "y": 44,
+     "w": 1,
+     "h": 796,
+     "fills": [
+      "#2a2529"
+     ]
+    },
+    {
+     "name": "Slide panel",
+     "type": "board",
+     "x": 621,
+     "y": 44,
+     "w": 979,
+     "h": 796,
+     "fills": [
+      "#201c20"
+     ],
+     "children": [
+      {
+       "name": "Slide toolbar",
+       "type": "board",
+       "x": 621,
+       "y": 44,
+       "w": 979,
+       "h": 44,
+       "children": [
+        {
+         "name": "Breadcrumb",
+         "type": "board",
+         "x": 637,
+         "y": 56.5,
+         "w": 265,
+         "h": 19,
+         "children": [
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 637,
+           "y": 56.5,
+           "w": 45,
+           "h": 19,
+           "fills": [
+            "#f6eedc"
+           ],
+           "text": "Page 7",
+           "font": {
+            "family": "Atkinson Hyperlegible Next",
+            "weight": "700",
+            "size": "14",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 690,
+           "y": 58,
+           "w": 114,
+           "h": 16,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "what-a-membrane",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 812,
+           "y": 56.5,
+           "w": 4,
+           "h": 19,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "·",
+           "font": {
+            "family": "Atkinson Hyperlegible Next",
+            "weight": "400",
+            "size": "14",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 824,
+           "y": 57.5,
+           "w": 78,
+           "h": 17,
+           "fills": [
+            "#7c95ff"
+           ],
+           "text": "Screen 1 of 2",
+           "font": {
+            "family": "Atkinson Hyperlegible Next",
+            "weight": "600",
+            "size": "13",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Layout chip",
+         "type": "board",
+         "x": 912,
+         "y": 54,
+         "w": 112,
+         "h": 24,
+         "fills": [
+          "#2a2529"
+         ],
+         "radius": 6,
+         "children": [
+          {
+           "name": "icon / layout",
+           "type": "board",
+           "x": 920,
+           "y": 59,
+           "w": 14,
+           "h": 14,
+           "children": [
+            {
+             "name": "Stroke",
+             "type": "path",
+             "x": 921.8,
+             "y": 61.3,
+             "w": 10.5,
+             "h": 9.3,
+             "strokes": [
+              "#dfd5bf 1.5px"
+             ]
+            },
+            {
+             "name": "Stroke",
+             "type": "path",
+             "x": 921.8,
+             "y": 64.3,
+             "w": 10.5,
+             "h": 0,
+             "strokes": [
+              "#dfd5bf 1.5px"
+             ]
+            },
+            {
+             "name": "Stroke",
+             "type": "path",
+             "x": 927,
+             "y": 64.3,
+             "w": 0,
+             "h": 6.4,
+             "strokes": [
+              "#dfd5bf 1.5px"
+             ]
+            }
+           ]
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 940,
+           "y": 58,
+           "w": 76,
+           "h": 16,
+           "fills": [
+            "#dfd5bf"
+           ],
+           "text": "title-body",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Spacer",
+         "type": "board",
+         "x": 1034,
+         "y": 61,
+         "w": 233,
+         "h": 10
+        },
+        {
+         "name": "Layout set switcher",
+         "type": "board",
+         "x": 1277,
+         "y": 50,
+         "w": 227,
+         "h": 32,
+         "fills": [
+          "#141114"
+         ],
+         "radius": 8,
+         "children": [
+          {
+           "name": "Segment / Presentation",
+           "type": "board",
+           "x": 1279,
+           "y": 52,
+           "w": 100,
+           "h": 28,
+           "fills": [
+            "#2a2529"
+           ],
+           "radius": 6,
+           "children": [
+            {
+             "name": "Text",
+             "type": "text",
+             "x": 1291,
+             "y": 57.5,
+             "w": 76,
+             "h": 17,
+             "fills": [
+              "#f6eedc"
+             ],
+             "text": "Presentation",
+             "font": {
+              "family": "Atkinson Hyperlegible Next",
+              "weight": "600",
+              "size": "13",
+              "lineHeight": "1.3",
+              "letterSpacing": "0",
+              "case": "none"
+             }
+            }
+           ]
+          },
+          {
+           "name": "Segment / Paper",
+           "type": "board",
+           "x": 1381,
+           "y": 52,
+           "w": 58,
+           "h": 28,
+           "radius": 6,
+           "children": [
+            {
+             "name": "Text",
+             "type": "text",
+             "x": 1393,
+             "y": 57.5,
+             "w": 34,
+             "h": 17,
+             "fills": [
+              "#a0978a"
+             ],
+             "text": "Paper",
+             "font": {
+              "family": "Atkinson Hyperlegible Next",
+              "weight": "400",
+              "size": "13",
+              "lineHeight": "1.3",
+              "letterSpacing": "0",
+              "case": "none"
+             }
+            }
+           ]
+          },
+          {
+           "name": "Segment / Phone",
+           "type": "board",
+           "x": 1441,
+           "y": 52,
+           "w": 61,
+           "h": 28,
+           "radius": 6,
+           "children": [
+            {
+             "name": "Text",
+             "type": "text",
+             "x": 1453,
+             "y": 57.5,
+             "w": 37,
+             "h": 17,
+             "fills": [
+              "#a0978a"
+             ],
+             "text": "Phone",
+             "font": {
+              "family": "Atkinson Hyperlegible Next",
+              "weight": "400",
+              "size": "13",
+              "lineHeight": "1.3",
+              "letterSpacing": "0",
+              "case": "none"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Button",
+         "type": "board",
+         "x": 1514,
+         "y": 50,
+         "w": 32,
+         "h": 32,
+         "radius": 8,
+         "children": [
+          {
+           "name": "icon / chevron-left",
+           "type": "board",
+           "x": 1522,
+           "y": 58,
+           "w": 16,
+           "h": 16,
+           "children": [
+            {
+             "name": "Stroke",
+             "type": "path",
+             "x": 1528,
+             "y": 62,
+             "w": 4,
+             "h": 8,
+             "strokes": [
+              "#dfd5bf 1.5px"
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Button",
+         "type": "board",
+         "x": 1556,
+         "y": 50,
+         "w": 32,
+         "h": 32,
+         "radius": 8,
+         "children": [
+          {
+           "name": "icon / chevron-right",
+           "type": "board",
+           "x": 1564,
+           "y": 58,
+           "w": 16,
+           "h": 16,
+           "children": [
+            {
+             "name": "Stroke",
+             "type": "path",
+             "x": 1570,
+             "y": 62,
+             "w": 4,
+             "h": 8,
+             "strokes": [
+              "#dfd5bf 1.5px"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Stage",
+       "type": "board",
+       "x": 621,
+       "y": 88,
+       "w": 979,
+       "h": 556,
+       "fills": [
+        "#141114"
+       ],
+       "children": [
+        {
+         "name": "Live slide (engine render)",
+         "type": "rectangle",
+         "x": 661,
+         "y": 113,
+         "w": 899,
+         "h": 506,
+         "opacity": 0.35,
+         "radius": 4,
+         "shadows": [
+          "#000000@0.5 0,8 blur 32 spread 0"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Fit report",
+       "type": "board",
+       "x": 621,
+       "y": 644,
+       "w": 979,
+       "h": 196,
+       "fills": [
+        "#201c20"
+       ],
+       "strokes": [
+        "#2a2529 1px inner"
+       ],
+       "children": [
+        {
+         "name": "Header",
+         "type": "board",
+         "x": 637,
+         "y": 658,
+         "w": 228,
+         "h": 21,
+         "children": [
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 637,
+           "y": 658,
+           "w": 74,
+           "h": 21,
+           "fills": [
+            "#f6eedc"
+           ],
+           "text": "Fit report",
+           "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "700",
+            "size": "16",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 721,
+           "y": 660.5,
+           "w": 144,
+           "h": 16,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "page 7 · last fitted 14 s ago",
+           "font": {
+            "family": "Atkinson Hyperlegible Next",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Rows",
+         "type": "board",
+         "x": 637,
+         "y": 687,
+         "w": 947,
+         "h": 112,
+         "opacity": 0.35,
+         "children": [
+          {
+           "name": "Col",
+           "type": "board",
+           "x": 637,
+           "y": 687,
+           "w": 560,
+           "h": 112,
+           "children": [
+            {
+             "name": "Fit row / title",
+             "type": "board",
+             "x": 637,
+             "y": 687,
+             "w": 560,
+             "h": 55,
+             "radius": 8,
+             "children": [
+              {
+               "name": "Box",
+               "type": "board",
+               "x": 649,
+               "y": 697,
+               "w": 120,
+               "h": 35,
+               "children": [
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 649,
+                 "y": 697,
+                 "w": 42,
+                 "h": 17,
+                 "fills": [
+                  "#f6eedc"
+                 ],
+                 "text": "title",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Mono",
+                  "weight": "700",
+                  "size": "13",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                },
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 649,
+                 "y": 716,
+                 "w": 44,
+                 "h": 16,
+                 "fills": [
+                  "#a0978a"
+                 ],
+                 "text": "role title",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Next",
+                  "weight": "400",
+                  "size": "12",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                }
+               ]
+              },
+              {
+               "name": "Size",
+               "type": "board",
+               "x": 785,
+               "y": 704.5,
+               "w": 110,
+               "h": 20,
+               "children": [
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 785,
+                 "y": 706,
+                 "w": 33,
+                 "h": 17,
+                 "fills": [
+                  "#f6eedc"
+                 ],
+                 "text": "64px",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Mono",
+                  "weight": "400",
+                  "size": "13",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                },
+                {
+                 "name": "Steps",
+                 "type": "board",
+                 "x": 826,
+                 "y": 711.5,
+                 "w": 26,
+                 "h": 6,
+                 "children": [
+                  {
+                   "name": "Step (current)",
+                   "type": "rectangle",
+                   "x": 826,
+                   "y": 711.5,
+                   "w": 6,
+                   "h": 6,
+                   "fills": [
+                    "#7c95ff"
+                   ],
+                   "radius": 3
+                  },
+                  {
+                   "name": "Step",
+                   "type": "rectangle",
+                   "x": 836,
+                   "y": 711.5,
+                   "w": 6,
+                   "h": 6,
+                   "fills": [
+                    "#3d373a"
+                   ],
+                   "radius": 3
+                  },
+                  {
+                   "name": "Step",
+                   "type": "rectangle",
+                   "x": 846,
+                   "y": 711.5,
+                   "w": 6,
+                   "h": 6,
+                   "fills": [
+                    "#3d373a"
+                   ],
+                   "radius": 3
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "name": "Fullness",
+               "type": "board",
+               "x": 911,
+               "y": 704.5,
+               "w": 150,
+               "h": 20,
+               "children": [
+                {
+                 "name": "Track",
+                 "type": "board",
+                 "x": 911,
+                 "y": 711.5,
+                 "w": 96,
+                 "h": 6,
+                 "fills": [
+                  "#2a2529"
+                 ],
+                 "radius": 3,
+                 "children": [
+                  {
+                   "name": "Fill",
+                   "type": "rectangle",
+                   "x": 911,
+                   "y": 711.5,
+                   "w": 1,
+                   "h": 6,
+                   "fills": [
+                    "#7c95ff"
+                   ],
+                   "radius": 3
+                  }
+                 ]
+                },
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 1015,
+                 "y": 706.5,
+                 "w": 23,
+                 "h": 16,
+                 "fills": [
+                  "#dfd5bf"
+                 ],
+                 "text": "n/a",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Mono",
+                  "weight": "400",
+                  "size": "12",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                }
+               ]
+              },
+              {
+               "name": "Badge",
+               "type": "board",
+               "x": 1077,
+               "y": 702.5,
+               "w": 60,
+               "h": 24,
+               "fills": [
+                "#0f2a1c"
+               ],
+               "radius": 999,
+               "children": [
+                {
+                 "name": "icon / check",
+                 "type": "board",
+                 "x": 1085,
+                 "y": 707.5,
+                 "w": 14,
+                 "h": 14,
+                 "children": [
+                  {
+                   "name": "Stroke",
+                   "type": "path",
+                   "x": 1087.9,
+                   "y": 711.9,
+                   "w": 8.2,
+                   "h": 5.5,
+                   "strokes": [
+                    "#6fcf9c 1.5px"
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "name": "Label",
+                 "type": "text",
+                 "x": 1105,
+                 "y": 707,
+                 "w": 22,
+                 "h": 15,
+                 "fills": [
+                  "#6fcf9c"
+                 ],
+                 "text": "Fits",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Next",
+                  "weight": "700",
+                  "size": "12",
+                  "lineHeight": "1.2",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "name": "Fit row / body",
+             "type": "board",
+             "x": 637,
+             "y": 744,
+             "w": 560,
+             "h": 55,
+             "radius": 8,
+             "children": [
+              {
+               "name": "Box",
+               "type": "board",
+               "x": 649,
+               "y": 754,
+               "w": 120,
+               "h": 35,
+               "children": [
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 649,
+                 "y": 754,
+                 "w": 33,
+                 "h": 17,
+                 "fills": [
+                  "#f6eedc"
+                 ],
+                 "text": "body",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Mono",
+                  "weight": "700",
+                  "size": "13",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                },
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 649,
+                 "y": 773,
+                 "w": 50,
+                 "h": 16,
+                 "fills": [
+                  "#a0978a"
+                 ],
+                 "text": "role body",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Next",
+                  "weight": "400",
+                  "size": "12",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                }
+               ]
+              },
+              {
+               "name": "Size",
+               "type": "board",
+               "x": 785,
+               "y": 761.5,
+               "w": 110,
+               "h": 20,
+               "children": [
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 785,
+                 "y": 763,
+                 "w": 33,
+                 "h": 17,
+                 "fills": [
+                  "#f6eedc"
+                 ],
+                 "text": "35px",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Mono",
+                  "weight": "400",
+                  "size": "13",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                },
+                {
+                 "name": "Steps",
+                 "type": "board",
+                 "x": 826,
+                 "y": 768.5,
+                 "w": 26,
+                 "h": 6,
+                 "children": [
+                  {
+                   "name": "Step (current)",
+                   "type": "rectangle",
+                   "x": 826,
+                   "y": 768.5,
+                   "w": 6,
+                   "h": 6,
+                   "fills": [
+                    "#7c95ff"
+                   ],
+                   "radius": 3
+                  },
+                  {
+                   "name": "Step",
+                   "type": "rectangle",
+                   "x": 836,
+                   "y": 768.5,
+                   "w": 6,
+                   "h": 6,
+                   "fills": [
+                    "#3d373a"
+                   ],
+                   "radius": 3
+                  },
+                  {
+                   "name": "Step",
+                   "type": "rectangle",
+                   "x": 846,
+                   "y": 768.5,
+                   "w": 6,
+                   "h": 6,
+                   "fills": [
+                    "#3d373a"
+                   ],
+                   "radius": 3
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "name": "Fullness",
+               "type": "board",
+               "x": 911,
+               "y": 761.5,
+               "w": 150,
+               "h": 20,
+               "children": [
+                {
+                 "name": "Track",
+                 "type": "board",
+                 "x": 911,
+                 "y": 768.5,
+                 "w": 96,
+                 "h": 6,
+                 "fills": [
+                  "#2a2529"
+                 ],
+                 "radius": 3,
+                 "children": [
+                  {
+                   "name": "Fill",
+                   "type": "rectangle",
+                   "x": 911,
+                   "y": 768.5,
+                   "w": 66,
+                   "h": 6,
+                   "fills": [
+                    "#7c95ff"
+                   ],
+                   "radius": 3
+                  }
+                 ]
+                },
+                {
+                 "name": "Text",
+                 "type": "text",
+                 "x": 1015,
+                 "y": 763.5,
+                 "w": 23,
+                 "h": 16,
+                 "fills": [
+                  "#dfd5bf"
+                 ],
+                 "text": "69%",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Mono",
+                  "weight": "400",
+                  "size": "12",
+                  "lineHeight": "1.3",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                }
+               ]
+              },
+              {
+               "name": "Badge",
+               "type": "board",
+               "x": 1077,
+               "y": 759.5,
+               "w": 92,
+               "h": 24,
+               "fills": [
+                "#0c1538"
+               ],
+               "radius": 999,
+               "children": [
+                {
+                 "name": "icon / spill",
+                 "type": "board",
+                 "x": 1085,
+                 "y": 764.5,
+                 "w": 14,
+                 "h": 14,
+                 "children": [
+                  {
+                   "name": "Stroke",
+                   "type": "path",
+                   "x": 1086.8,
+                   "y": 769.2,
+                   "w": 8.8,
+                   "h": 7,
+                   "strokes": [
+                    "#7c95ff 1.5px"
+                   ]
+                  },
+                  {
+                   "name": "Stroke",
+                   "type": "path",
+                   "x": 1089.1,
+                   "y": 766.8,
+                   "w": 8.2,
+                   "h": 6.4,
+                   "strokes": [
+                    "#7c95ff 1.5px"
+                   ]
+                  }
+                 ]
+                },
+                {
+                 "name": "Label",
+                 "type": "text",
+                 "x": 1105,
+                 "y": 764,
+                 "w": 54,
+                 "h": 15,
+                 "fills": [
+                  "#7c95ff"
+                 ],
+                 "text": "2 screens",
+                 "font": {
+                  "family": "Atkinson Hyperlegible Next",
+                  "weight": "700",
+                  "size": "12",
+                  "lineHeight": "1.2",
+                  "letterSpacing": "0",
+                  "case": "none"
+                 }
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "name": "Note",
+           "type": "board",
+           "x": 1209,
+           "y": 687,
+           "w": 375,
+           "h": 82,
+           "opacity": 0.35,
+           "fills": [
+            "#0c1538"
+           ],
+           "radius": 8,
+           "children": [
+            {
+             "name": "Text",
+             "type": "text",
+             "x": 1221,
+             "y": 699,
+             "w": 103,
+             "h": 17,
+             "fills": [
+              "#7c95ff"
+             ],
+             "text": "Spilled at line 21",
+             "font": {
+              "family": "Atkinson Hyperlegible Next",
+              "weight": "700",
+              "size": "13",
+              "lineHeight": "1.3",
+              "letterSpacing": "0",
+              "case": "none"
+             }
+            },
+            {
+             "name": "Text",
+             "type": "text",
+             "x": 1221,
+             "y": 722,
+             "w": 351,
+             "h": 35,
+             "fills": [
+              "#dfd5bf"
+             ],
+             "text": "At 25px it no longer fit, so the page became two screens and went back up to 35px. Cut a bullet to bring it back to one.",
+             "font": {
+              "family": "Atkinson Hyperlegible Next",
+              "weight": "400",
+              "size": "12",
+              "lineHeight": "1.45",
+              "letterSpacing": "0",
+              "case": "none"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Filmstrip",
+   "type": "board",
+   "x": 0,
+   "y": 840,
+   "w": 1600,
+   "h": 132,
+   "fills": [
+    "#1a171a"
+   ],
+   "strokes": [
+    "#2a2529 1px inner"
+   ],
+   "children": [
+    {
+     "name": "Thumb / 1",
+     "type": "board",
+     "x": 16,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 16,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 16,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 16,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "1",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 2",
+     "type": "board",
+     "x": 154,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 154,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 154,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 154,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "2",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 3",
+     "type": "board",
+     "x": 292,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 292,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 292,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 292,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "3",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 4",
+     "type": "board",
+     "x": 430,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 430,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 430,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 430,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "4",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 5",
+     "type": "board",
+     "x": 568,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 568,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 568,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 568,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "5",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 6",
+     "type": "board",
+     "x": 706,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 706,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 706,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 706,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "6",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Page 7 (spilled)",
+     "type": "board",
+     "x": 844,
+     "y": 850,
+     "w": 268,
+     "h": 102,
+     "fills": [
+      "#0c1538"
+     ],
+     "radius": 8,
+     "children": [
+      {
+       "name": "Screens",
+       "type": "board",
+       "x": 848,
+       "y": 854,
+       "w": 260,
+       "h": 94,
+       "children": [
+        {
+         "name": "Thumb / 7.1",
+         "type": "board",
+         "x": 848,
+         "y": 854,
+         "w": 128,
+         "h": 94,
+         "children": [
+          {
+           "name": "Frame",
+           "type": "board",
+           "x": 848,
+           "y": 854,
+           "w": 128,
+           "h": 72,
+           "children": [
+            {
+             "name": "Screen",
+             "type": "rectangle",
+             "x": 848,
+             "y": 854,
+             "w": 128,
+             "h": 72,
+             "strokes": [
+              "#2f5bff 2px outer"
+             ],
+             "radius": 6
+            }
+           ]
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 848,
+           "y": 932,
+           "w": 23,
+           "h": 16,
+           "fills": [
+            "#7c95ff"
+           ],
+           "text": "7.1",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "700",
+            "size": "12",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        },
+        {
+         "name": "Thumb / 7.2",
+         "type": "board",
+         "x": 980,
+         "y": 854,
+         "w": 128,
+         "h": 94,
+         "children": [
+          {
+           "name": "Frame",
+           "type": "board",
+           "x": 980,
+           "y": 854,
+           "w": 128,
+           "h": 72,
+           "children": [
+            {
+             "name": "Screen",
+             "type": "rectangle",
+             "x": 980,
+             "y": 854,
+             "w": 128,
+             "h": 72,
+             "strokes": [
+              "#2a2529 1px inner"
+             ],
+             "radius": 6
+            }
+           ]
+          },
+          {
+           "name": "Text",
+           "type": "text",
+           "x": 980,
+           "y": 932,
+           "w": 23,
+           "h": 16,
+           "fills": [
+            "#a0978a"
+           ],
+           "text": "7.2",
+           "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.3",
+            "letterSpacing": "0",
+            "case": "none"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 8",
+     "type": "board",
+     "x": 1122,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 1122,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 1122,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        },
+        {
+         "name": "Problem dot",
+         "type": "rectangle",
+         "x": 1236,
+         "y": 854,
+         "w": 10,
+         "h": 10,
+         "fills": [
+          "#f48a8e"
+         ],
+         "strokes": [
+          "#201c20 2px outer"
+         ],
+         "radius": 5
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 1122,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "8",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / 9",
+     "type": "board",
+     "x": 1260,
+     "y": 850,
+     "w": 128,
+     "h": 94,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 1260,
+       "y": 850,
+       "w": 128,
+       "h": 72,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 1260,
+         "y": 850,
+         "w": 128,
+         "h": 72,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 1260,
+       "y": 928,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "9",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Status bar",
+   "type": "board",
+   "x": 0,
+   "y": 972,
+   "w": 1600,
+   "h": 28,
+   "fills": [
+    "#1a171a"
+   ],
+   "children": [
+    {
+     "name": "Item",
+     "type": "board",
+     "x": 12,
+     "y": 978,
+     "w": 167,
+     "h": 16,
+     "children": [
+      {
+       "name": "Dot",
+       "type": "rectangle",
+       "x": 12,
+       "y": 982.5,
+       "w": 7,
+       "h": 7,
+       "fills": [
+        "#f5c451"
+       ],
+       "radius": 4
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 25,
+       "y": 978,
+       "w": 154,
+       "h": 16,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "Reconnecting to the engine…",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Item",
+     "type": "board",
+     "x": 195,
+     "y": 978,
+     "w": 80,
+     "h": 16,
+     "children": [
+      {
+       "name": "icon / warning",
+       "type": "board",
+       "x": 195,
+       "y": 979,
+       "w": 14,
+       "h": 14,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 196.6,
+         "y": 981.3,
+         "w": 10.7,
+         "h": 9,
+         "strokes": [
+          "#f5c451 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 202,
+         "y": 984.8,
+         "w": 0,
+         "h": 2.3,
+         "strokes": [
+          "#f5c451 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 202,
+         "y": 988.8,
+         "w": 0,
+         "h": 0.1,
+         "strokes": [
+          "#f5c451 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 215,
+       "y": 978,
+       "w": 60,
+       "h": 16,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "2 problems",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Spacer",
+     "type": "board",
+     "x": 291,
+     "y": 981,
+     "w": 691,
+     "h": 10
+    },
+    {
+     "name": "Item",
+     "type": "board",
+     "x": 998,
+     "y": 978,
+     "w": 186,
+     "h": 16,
+     "opacity": 0.6,
+     "children": [
+      {
+       "name": "icon / sparkle",
+       "type": "board",
+       "x": 998,
+       "y": 979,
+       "w": 14,
+       "h": 14,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1000.9,
+         "y": 981,
+         "w": 8.2,
+         "h": 8.2,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 1007.3,
+         "y": 988.6,
+         "w": 2.9,
+         "h": 2.9,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 1018,
+       "y": 978,
+       "w": 166,
+       "h": 16,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "Assistant waiting for the engine",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Item",
+     "type": "board",
+     "x": 1200,
+     "y": 978,
+     "w": 220,
+     "h": 16,
+     "children": [
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 1200,
+       "y": 978,
+       "w": 220,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "theme burfdeck · presentation",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Item",
+     "type": "board",
+     "x": 1436,
+     "y": 978,
+     "w": 152,
+     "h": 16,
+     "children": [
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 1436,
+       "y": 978,
+       "w": 152,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "9 pages · 10 screens",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Engine notice",
+   "type": "board",
+   "x": 881,
+   "y": 319,
+   "w": 460,
+   "h": 95,
+   "fills": [
+    "#2a2529"
+   ],
+   "strokes": [
+    "#3d373a 1px inner"
+   ],
+   "radius": 12,
+   "shadows": [
+    "#000000@0.5 0,10 blur 30 spread 0"
+   ],
+   "children": [
+    {
+     "name": "Spinner",
+     "type": "board",
+     "x": 901,
+     "y": 335,
+     "w": 36,
+     "h": 36,
+     "fills": [
+      "#0c1538"
+     ],
+     "radius": 18,
+     "children": [
+      {
+       "name": "icon / refresh",
+       "type": "board",
+       "x": 910,
+       "y": 344,
+       "w": 18,
+       "h": 18,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 913,
+         "y": 347,
+         "w": 12,
+         "h": 12,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 921.6,
+         "y": 347.4,
+         "w": 3.4,
+         "h": 3.4,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Text",
+     "type": "board",
+     "x": 951,
+     "y": 335,
+     "w": 370,
+     "h": 63,
+     "children": [
+      {
+       "name": "Reconnecting to the engine…",
+       "type": "text",
+       "x": 951,
+       "y": 335,
+       "w": 206,
+       "h": 21,
+       "fills": [
+        "#f6eedc"
+       ],
+       "text": "Reconnecting to the engine…",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "700",
+        "size": "15",
+        "lineHeight": "1.4",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      },
+      {
+       "name": "The slides on show are the last",
+       "type": "text",
+       "x": 951,
+       "y": 360,
+       "w": 370,
+       "h": 38,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "The slides on show are the last ones drawn. Your typing in nvim is safe, and every page is refitted as soon as the engine is back.",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "13",
+        "lineHeight": "1.46",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

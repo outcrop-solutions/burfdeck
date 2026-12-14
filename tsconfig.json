@@ -1,0 +1,14 @@
+{
+  // The root project builds nothing itself. It lists every TypeScript package so that
+  // `pnpm build` and `pnpm typecheck` (both `tsc -b`) cover the whole repository in one run.
+  "files": [],
+  "references": [
+    { "path": "packages/format" },
+    { "path": "packages/engine" },
+    { "path": "packages/server" },
+    { "path": "packages/mcp" },
+    { "path": "packages/design" },
+    { "path": "apps/desktop" },
+    { "path": "apps/desktop/src/view" }
+  ]
+}

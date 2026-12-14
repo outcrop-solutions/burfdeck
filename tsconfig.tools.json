@@ -1,0 +1,14 @@
+{
+  // The two configuration files at the root (ESLint's and Vitest's) run in Node but belong to no
+  // package. ESLint type-checks them against this project, so they see Node's types; without it
+  // `import.meta.dirname` in eslint.config.js has no type and lint fails. It builds nothing.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node"]
+  },
+  "include": ["eslint.config.js", "vitest.config.ts"]
+}

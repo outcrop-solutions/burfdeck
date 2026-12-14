@@ -1,0 +1,14 @@
+# Code or a table under a heading, with the speaker notes under it. Each block moves
+# to the next sheet whole; a block too tall for any sheet is split between its lines or rows.
+areas = """
+title
+code
+notes
+"""
+
+[box.title]
+required = true
+
+[box.code]
+flows = true
+required = true

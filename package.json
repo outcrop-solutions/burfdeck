@@ -1,0 +1,44 @@
+{
+  "name": "burfdeck",
+  "private": true,
+  "description": "Presentation software for people who work in a text editor and git.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -b && pnpm --filter @burfdeck/desktop build",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:install": "playwright install chromium && pnpm --filter @burfdeck/desktop exec node -e \"require('electron')\"",
+    "test:nvim": "nvim --headless -u NONE -l packages/nvim/tests/smoke.lua && nvim --headless -u NONE -l packages/nvim/tests/plugin.lua",
+    "preview": "sh scripts/preview.sh",
+    "serve": "sh scripts/serve.sh",
+    "app": "sh scripts/app.sh",
+    "present": "sh scripts/present.sh",
+    "export": "sh scripts/export.sh",
+    "appimage": "tsc -b && pnpm --filter @burfdeck/desktop package",
+    "appimage:prove": "sh scripts/prove-appimage.sh",
+    "release": "sh scripts/release.sh",
+    "promote": "sh scripts/promote.sh",
+    "mcp": "sh scripts/mcp.sh",
+    "theme": "tsc -b packages/design && node packages/design/dist/cli.js",
+    "icons": "node apps/desktop/src/icons.ts",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:nvim"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.0.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "eslint": "^10.16.0",
+    "playwright": "1.65.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.0.0",
+    "vitest": "^5.1.2"
+  }
+}

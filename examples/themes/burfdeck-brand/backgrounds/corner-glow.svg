@@ -1,0 +1,14 @@
+<!-- The cream pages' background in the burfdeck-brand theme: a soft cobalt glow in the top-right
+     corner and a short coral bar above where the title starts (the safe area begins 120 across,
+     96 down). The colours are written here, not read from the look's palette, because a gradient is looked up by
+     its id across the whole window, and the first page drawn with this file would lend its look's
+     colours to every other. Each file's ids are its own, and each file is used in one look only. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <radialGradient id="bdb-cream-cobalt" cx="1920" cy="0" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D3DCFF" stop-opacity="0.9"/><stop offset="1" stop-color="#D3DCFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bdb-cream-coral" cx="1920" cy="0" r="360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFD3C4" stop-opacity="0.7"/><stop offset="1" stop-color="#FFD3C4" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bdb-cream-cobalt)"/>
+  <rect width="1920" height="1080" fill="url(#bdb-cream-coral)"/>
+  <rect x="120" y="56" width="96" height="10" rx="5" fill="#E5532C"/>
+</svg>

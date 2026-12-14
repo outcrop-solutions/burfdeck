@@ -1,0 +1,27 @@
+{
+  "name": "@burfdeck/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "The assistant tools: list_page_types, check_deck, render_slide, and the tools that open and drive the author's burfdeck.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@burfdeck/desktop": "workspace:*",
+    "@burfdeck/format": "workspace:*",
+    "@burfdeck/server": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pngjs": "^6.0.5",
+    "@types/ws": "^8.18.2",
+    "pngjs": "^7.0.0"
+  }
+}

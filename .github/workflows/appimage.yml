@@ -1,0 +1,97 @@
+# Builds the Linux AppImage and proves it starts on a clean Ubuntu (issue 63). It runs the same
+# script a person runs, `pnpm release` (scripts/release.sh), so building by hand and here cannot
+# drift apart.
+#
+# - Every push to `main`: built and proved under a version such as 0.0.0-main.42, not published.
+#   The AppImage is kept as the run's download, for trying a change before it is released.
+# - "Run workflow" on GitHub, with a version such as 0.1.0: built, proved and published as the
+#   release v0.1.0, with the AppImage and its checksum attached. The script refuses a commit that
+#   is not the tip of `main`, and a version already released.
+#
+# There is no trigger on pushed tags. A release published from a person's machine makes its tag
+# through GitHub, and a tag trigger would then build and publish the same release a second time.
+#
+# It runs in both repositories, but publishes only in the public one, outcrop-solutions/burfdeck:
+# the script refuses to publish from a repository that is not public. burfdeck is built in the
+# private burfdeck-dev, and each release reaches the public repository as one commit made by
+# `pnpm promote` (scripts/promote.sh); "Run workflow" is then used there. burfdeck-dev has no
+# Actions minutes until January 2027, so there nothing here runs until then; the public
+# repository's minutes are free.
+name: appimage
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release, such as 0.1.0 (no leading v)"
+        required: true
+        type: string
+
+# One build of main at a time: a newer push cancels the older build, since only the latest
+# matters. A release is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+# Docker, which the script needs to compile the terminal's native part against an old C library
+# and to prove the AppImage on a clean Ubuntu, is already on GitHub's Ubuntu runners.
+jobs:
+  main:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and prove
+        run: pnpm release "0.0.0-main.${{ github.run_number }}"
+
+      - name: Keep the AppImage as the run's download
+        uses: actions/upload-artifact@v7
+        with:
+          name: burfdeck-0.0.0-main.${{ github.run_number }}
+          path: |
+            apps/desktop/dist/release/burfdeck-0.0.0-main.${{ github.run_number }}.AppImage
+            apps/desktop/dist/release/burfdeck-0.0.0-main.${{ github.run_number }}.AppImage.sha256
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Publishing a release writes to the repository; only this job may.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build, prove and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: pnpm release "$VERSION" --publish

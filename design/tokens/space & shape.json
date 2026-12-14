@@ -1,0 +1,312 @@
+{
+  "space": {
+    "2": {
+      "$value": "2",
+      "$type": "spacing"
+    },
+    "4": {
+      "$value": "4",
+      "$type": "spacing"
+    },
+    "8": {
+      "$value": "8",
+      "$type": "spacing"
+    },
+    "12": {
+      "$value": "12",
+      "$type": "spacing"
+    },
+    "16": {
+      "$value": "16",
+      "$type": "spacing"
+    },
+    "20": {
+      "$value": "20",
+      "$type": "spacing"
+    },
+    "24": {
+      "$value": "24",
+      "$type": "spacing"
+    },
+    "32": {
+      "$value": "32",
+      "$type": "spacing"
+    },
+    "48": {
+      "$value": "48",
+      "$type": "spacing"
+    },
+    "64": {
+      "$value": "64",
+      "$type": "spacing"
+    },
+    "96": {
+      "$value": "96",
+      "$type": "spacing"
+    }
+  },
+  "radius": {
+    "sm": {
+      "$value": "4",
+      "$type": "borderRadius"
+    },
+    "md": {
+      "$value": "8",
+      "$type": "borderRadius"
+    },
+    "lg": {
+      "$value": "12",
+      "$type": "borderRadius"
+    },
+    "xl": {
+      "$value": "16",
+      "$type": "borderRadius"
+    },
+    "pill": {
+      "$value": "999",
+      "$type": "borderRadius"
+    }
+  },
+  "border": {
+    "width": {
+      "thin": {
+        "$value": "1",
+        "$type": "borderWidth"
+      },
+      "thick": {
+        "$value": "2",
+        "$type": "borderWidth"
+      },
+      "focus": {
+        "$value": "2",
+        "$type": "borderWidth"
+      }
+    }
+  },
+  "size": {
+    "app": {
+      "control": {
+        "sm": {
+          "$value": "24",
+          "$type": "sizing"
+        },
+        "md": {
+          "$value": "32",
+          "$type": "sizing"
+        },
+        "lg": {
+          "$value": "40",
+          "$type": "sizing"
+        }
+      },
+      "titlebar": {
+        "$value": "44",
+        "$type": "sizing"
+      },
+      "statusbar": {
+        "$value": "28",
+        "$type": "sizing"
+      },
+      "filmstrip": {
+        "$value": "132",
+        "$type": "sizing"
+      },
+      "icon": {
+        "$value": "16",
+        "$type": "sizing"
+      }
+    }
+  },
+  "slide": {
+    "canvas": {
+      "width": {
+        "$value": "1920",
+        "$type": "sizing"
+      },
+      "height": {
+        "$value": "1080",
+        "$type": "sizing"
+      }
+    },
+    "safe": {
+      "x": {
+        "$value": "120",
+        "$type": "spacing"
+      },
+      "top": {
+        "$value": "96",
+        "$type": "spacing"
+      },
+      "bottom": {
+        "$value": "120",
+        "$type": "spacing"
+      }
+    },
+    "gap": {
+      "$value": "64",
+      "$type": "spacing"
+    },
+    "title-gap": {
+      "$value": "48",
+      "$type": "spacing"
+    },
+    "footer": {
+      "bottom": {
+        "$value": "48",
+        "$type": "spacing"
+      }
+    },
+    "bullet": {
+      "indent": {
+        "$value": "48",
+        "$type": "spacing"
+      }
+    },
+    "paragraph": {
+      "$value": "20",
+      "$type": "spacing"
+    },
+    "radius": {
+      "figure": {
+        "$value": "16",
+        "$type": "borderRadius"
+      },
+      "code": {
+        "$value": "16",
+        "$type": "borderRadius"
+      }
+    }
+  },
+  "paper": {
+    "canvas": {
+      "width": {
+        "$value": "794",
+        "$type": "sizing"
+      },
+      "height": {
+        "$value": "1123",
+        "$type": "sizing"
+      }
+    },
+    "safe": {
+      "x": {
+        "$value": "72",
+        "$type": "spacing"
+      },
+      "top": {
+        "$value": "72",
+        "$type": "spacing"
+      },
+      "bottom": {
+        "$value": "96",
+        "$type": "spacing"
+      }
+    },
+    "gap": {
+      "$value": "24",
+      "$type": "spacing"
+    },
+    "title-gap": {
+      "$value": "20",
+      "$type": "spacing"
+    },
+    "footer": {
+      "bottom": {
+        "$value": "36",
+        "$type": "spacing"
+      }
+    },
+    "bullet": {
+      "indent": {
+        "$value": "22",
+        "$type": "spacing"
+      }
+    },
+    "paragraph": {
+      "$value": "8",
+      "$type": "spacing"
+    },
+    "radius": {
+      "figure": {
+        "$value": "8",
+        "$type": "borderRadius"
+      },
+      "code": {
+        "$value": "8",
+        "$type": "borderRadius"
+      }
+    },
+    "block": {
+      "rule": {
+        "$value": "{border.width.thin}",
+        "$type": "borderWidth"
+      }
+    }
+  },
+  "phone": {
+    "canvas": {
+      "width": {
+        "$value": "390",
+        "$type": "sizing"
+      },
+      "height": {
+        "$value": "844",
+        "$type": "sizing"
+      }
+    },
+    "safe": {
+      "x": {
+        "$value": "20",
+        "$type": "spacing"
+      },
+      "top": {
+        "$value": "32",
+        "$type": "spacing"
+      },
+      "bottom": {
+        "$value": "56",
+        "$type": "spacing"
+      }
+    },
+    "gap": {
+      "$value": "16",
+      "$type": "spacing"
+    },
+    "title-gap": {
+      "$value": "16",
+      "$type": "spacing"
+    },
+    "footer": {
+      "bottom": {
+        "$value": "20",
+        "$type": "spacing"
+      }
+    },
+    "bullet": {
+      "indent": {
+        "$value": "22",
+        "$type": "spacing"
+      }
+    },
+    "paragraph": {
+      "$value": "8",
+      "$type": "spacing"
+    },
+    "radius": {
+      "figure": {
+        "$value": "8",
+        "$type": "borderRadius"
+      },
+      "code": {
+        "$value": "8",
+        "$type": "borderRadius"
+      }
+    },
+    "block": {
+      "rule": {
+        "$value": "{border.width.thin}",
+        "$type": "borderWidth"
+      }
+    }
+  }
+}

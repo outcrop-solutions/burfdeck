@@ -1,0 +1,16 @@
+# A break between parts of a lecture: a kicker and a title in the middle of the screen.
+areas = """
+.
+kicker
+title
+.
+"""
+rows = "1fr auto auto 1fr"
+# A whole screen even in the scrolling column, so a new part of the lecture is plain to see.
+whole-sheet = true
+
+[box.kicker]
+role = "caption"
+
+[box.title]
+required = true

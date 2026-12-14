@@ -1,0 +1,19 @@
+{
+  "name": "@burfdeck/engine",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Places a layout's boxes, measures text, steps sizes down and splits pages into screens.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@burfdeck/format": "workspace:*",
+    "hast-util-to-dom": "^4.0.1",
+    "mdast-util-to-hast": "^13.2.2"
+  }
+}

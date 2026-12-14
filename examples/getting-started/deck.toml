@@ -1,0 +1,33 @@
+# The walk-through a newcomer sees first: "Start from the sample" opens it (apps/desktop/src/home.ts).
+# It teaches burfdeck by doing, on its own pages: each page explains one thing and its callout asks
+# the reader to try it, in the copy they have just made. Its live demo, `demos/first-demo/`, needs
+# Docker; the page about demos says so.
+title = "Getting started with BurfDeck"
+theme = "burfdeck-brand"
+footer = "Getting started"
+
+pages = [
+  "title",
+  "turn-the-pages",
+  "this-page-is-a-file",
+  "change-this-slide",
+  "five-words",
+  "a-page-names-its-type",
+  "let-it-fit",
+  "boxes",
+  "pictures",
+  "code",
+  "two-columns",
+  "slides-handouts-phone",
+  "speaker-notes",
+  "one-at-a-time",
+  "add-a-page",
+  "when-something-is-wrong",
+  "live-demos",
+  "export",
+  "keep-it-in-git",
+  "bring-an-assistant",
+  "how-a-project-is-laid-out",
+  "make-your-own-deck",
+  "where-next",
+]

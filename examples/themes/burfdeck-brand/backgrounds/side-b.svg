@@ -1,0 +1,14 @@
+<!-- The side art on burfdeck-brand's text-only pages: the B of the logo's mark, drawn huge and
+     running off the right and bottom edges, drawn and placed exactly as the lectures' personal-brand
+     theme draws it (its bowls.svg). As in the mark, the stem and upper bowl are one colour and the
+     lower bowl another: here a quiet cobalt (art-quiet) and a soft coral (art-spark), from the
+     theme's palette. The lower bowl starts at the stem's edge, so nothing sticks out between them.
+     Its top is level with the safe area's (96). The stem's left edge is at x = 1222, so the look
+     that uses it keeps its text short of x = 1160 (a safe area of 760 on the right).
+     Also the corner glow's coral bar over the title (corner-glow.svg), which this look replaces. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <path d="M1280 96V1080" style="fill: none; stroke: var(--colour-art-quiet); stroke-width: 116"/>
+  <path d="M1280 154H1580C1740 154 1860 274 1860 424C1860 574 1740 694 1580 694H1280" style="fill: none; stroke: var(--colour-art-quiet); stroke-width: 116"/>
+  <path d="M1338 694H1640C1800 694 1920 814 1920 964C1920 1114 1800 1234 1640 1234H1338" style="fill: none; stroke: var(--colour-art-spark); stroke-width: 116"/>
+  <rect x="120" y="56" width="96" height="10" rx="5" style="fill: var(--colour-pop)"/>
+</svg>

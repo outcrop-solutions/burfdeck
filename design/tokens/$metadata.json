@@ -1,0 +1,12 @@
+{
+  "tokenSetOrder": [
+    "primitives",
+    "app/light",
+    "app/dark",
+    "look/default",
+    "look/dark",
+    "look/accent",
+    "type",
+    "space & shape"
+  ]
+}

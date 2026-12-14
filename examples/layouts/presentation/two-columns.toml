@@ -1,0 +1,14 @@
+# Two columns of text. They are one box filled left, then right, then the next screen, not two
+# boxes: two boxes of text would each run out at a different point, and only one box may spill.
+areas = """
+title
+body
+"""
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+columns = 2
+required = true

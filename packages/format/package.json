@@ -1,0 +1,22 @@
+{
+  "name": "@burfdeck/format",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Reads deck, theme and layout files and pages, checks them, and works out each box's style.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@types/mdast": "^4.0.4",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "smol-toml": "^1.9.1",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  }
+}

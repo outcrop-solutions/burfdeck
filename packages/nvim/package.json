@@ -1,0 +1,10 @@
+{
+  "name": "@burfdeck/nvim",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The nvim plugin: sends a page's text to the burfdeck server as it changes, and shows its warnings on their lines.",
+  "scripts": {
+    "test": "nvim --headless -u NONE -l tests/smoke.lua"
+  }
+}

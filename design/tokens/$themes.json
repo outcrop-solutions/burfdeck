@@ -1,0 +1,57 @@
+[
+  {
+    "name": "Light",
+    "group": "App",
+    "description": "",
+    "selectedTokenSets": {
+      "primitives": "enabled",
+      "type": "enabled",
+      "space & shape": "enabled",
+      "app/light": "enabled"
+    }
+  },
+  {
+    "name": "Dark",
+    "group": "App",
+    "description": "",
+    "selectedTokenSets": {
+      "app/dark": "enabled",
+      "primitives": "enabled",
+      "type": "enabled",
+      "space & shape": "enabled"
+    }
+  },
+  {
+    "name": "Default",
+    "group": "Look",
+    "description": "",
+    "selectedTokenSets": {
+      "primitives": "enabled",
+      "type": "enabled",
+      "space & shape": "enabled",
+      "look/default": "enabled"
+    }
+  },
+  {
+    "name": "Dark",
+    "group": "Look",
+    "description": "",
+    "selectedTokenSets": {
+      "look/dark": "enabled",
+      "primitives": "enabled",
+      "type": "enabled",
+      "space & shape": "enabled"
+    }
+  },
+  {
+    "name": "Accent",
+    "group": "Look",
+    "description": "",
+    "selectedTokenSets": {
+      "primitives": "enabled",
+      "type": "enabled",
+      "space & shape": "enabled",
+      "look/accent": "enabled"
+    }
+  }
+]

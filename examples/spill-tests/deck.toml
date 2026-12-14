@@ -1,0 +1,17 @@
+# The deck the tests run on: pages that spill. Every page reuses text from the MCP lecture in
+# ../mcp-lecture, rearranged so that each one exercises a spilling rule from
+# docs/project-summary.md, section 4. First made for judging the splits (issue 17), then kept,
+# because the app, the server, the window and the nvim plugin are all tested on it.
+title = "Spill tests"
+theme = "burfdeck"
+
+pages = [
+  "one-long-list",
+  "sub-bullets-split",
+  "parent-with-many-sub-bullets",
+  "headings-near-the-end",
+  "lead-ins",
+  "forced-break",
+  "code-too-big",
+  "table-too-long",
+]

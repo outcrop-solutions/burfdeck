@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800">
+<!-- A drawn stand-in for a recorded meeting: two people and two AI agents on one call, in a video player. No real faces or names. -->
+<rect width="1600" height="800" fill="#141114"/>
+<rect x="40" y="28" width="160" height="16" rx="8" fill="#5A5350"/>
+<rect x="220" y="76" width="570" height="294" rx="14" fill="#2A2529"/>
+<circle cx="505" cy="188.5" r="48.0" fill="#C4BAA7"/>
+<path d="M 412.0 338.5 Q 412.0 244.0 505 244.0 Q 598.0 244.0 598.0 338.5 Z" fill="#2448E0"/>
+<rect x="236" y="338" width="96" height="16" rx="8" fill="#141114" fill-opacity="0.6"/>
+<rect x="810" y="76" width="570" height="294" rx="14" fill="#3D373A"/>
+<circle cx="1095" cy="188.5" r="48.0" fill="#A0978A"/>
+<path d="M 1002.0 338.5 Q 1002.0 244.0 1095 244.0 Q 1188.0 244.0 1188.0 338.5 Z" fill="#1F9D63"/>
+<rect x="826" y="338" width="96" height="16" rx="8" fill="#141114" fill-opacity="0.6"/>
+<rect x="220" y="386" width="570" height="294" rx="14" fill="#172C85"/>
+<rect x="429.4" y="447.0" width="151.2" height="125.99999999999999" rx="39.6" fill="#7C95FF"/>
+<circle cx="476.2" cy="506.4" r="14.4" fill="#141114"/>
+<circle cx="533.8" cy="506.4" r="14.4" fill="#141114"/>
+<rect x="497.8" y="405.6" width="14.4" height="43.199999999999996" fill="#7C95FF"/>
+<circle cx="505" cy="402.0" r="14.4" fill="#7C95FF"/>
+<rect x="451.0" y="582.0" width="108.0" height="90.0" rx="25.200000000000003" fill="#7C95FF"/>
+<rect x="236" y="648" width="96" height="16" rx="8" fill="#141114" fill-opacity="0.6"/>
+<rect x="810" y="386" width="570" height="294" rx="14" fill="#2E2104"/>
+<rect x="1019.4" y="447.0" width="151.2" height="125.99999999999999" rx="39.6" fill="#F5C451"/>
+<circle cx="1066.2" cy="506.4" r="14.4" fill="#141114"/>
+<circle cx="1123.8" cy="506.4" r="14.4" fill="#141114"/>
+<rect x="1087.8" y="405.6" width="14.4" height="43.199999999999996" fill="#F5C451"/>
+<circle cx="1095" cy="402.0" r="14.4" fill="#F5C451"/>
+<rect x="1041.0" y="582.0" width="108.0" height="90.0" rx="25.200000000000003" fill="#F5C451"/>
+<rect x="826" y="648" width="96" height="16" rx="8" fill="#141114" fill-opacity="0.6"/>
+<rect x="40" y="712" width="1520" height="6" rx="3" fill="#3D373A"/>
+<rect x="40" y="712" width="560" height="6" rx="3" fill="#2F5BFF"/>
+<circle cx="600" cy="715" r="10" fill="#F6EEDC"/>
+<path d="M 44 740 L 64 752 L 44 764 Z" fill="#F6EEDC"/>
+<rect x="88" y="746" width="120" height="12" rx="6" fill="#7A726B"/>
+<rect x="1470" y="742" width="20" height="20" rx="4" fill="#7A726B"/>
+<rect x="1510" y="742" width="20" height="20" rx="4" fill="#7A726B"/>
+</svg>

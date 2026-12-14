@@ -1,0 +1,668 @@
+{
+  "name": "Paper / stacked sheet",
+  "type": "board",
+  "x": 0,
+  "y": 0,
+  "w": 794,
+  "h": 1123,
+  "fills": [
+    "#fffdf8"
+  ],
+  "children": [
+    {
+      "name": "Safe area",
+      "type": "rectangle",
+      "x": 72,
+      "y": 72,
+      "w": 650,
+      "h": 955,
+      "strokes": [
+        "#c4baa7 1.5px dashed center"
+      ]
+    },
+    {
+      "name": "block-label",
+      "type": "text",
+      "x": 72,
+      "y": 72,
+      "w": 48,
+      "h": 14,
+      "fills": [
+        "#5a5350"
+      ],
+      "text": "Slide 2",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "700",
+        "size": "11",
+        "lineHeight": 1.2,
+        "letterSpacing": "0.9",
+        "case": "uppercase"
+      },
+      "tokens": {
+        "typography": "type.paper.block-label",
+        "fill": "slide.muted"
+      }
+    },
+    {
+      "name": "block-rule",
+      "type": "path",
+      "x": 132,
+      "y": 79,
+      "w": 590,
+      "h": 0.01,
+      "strokes": [
+        "#dfd5bf 1px solid center"
+      ],
+      "path": "M5052,9999L5642,9999",
+      "tokens": {
+        "strokeColor": "slide.rule",
+        "strokeWidth": "paper.block.rule"
+      }
+    },
+    {
+      "name": "box.title",
+      "type": "board",
+      "x": 72,
+      "y": 98,
+      "w": 650,
+      "h": 48,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 112,
+          "w": 36,
+          "h": 22,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "title",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 128,
+          "y": 114,
+          "w": 213,
+          "h": 15,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "role: title · its first size",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.body",
+      "type": "board",
+      "x": 72,
+      "y": 170,
+      "w": 650,
+      "h": 112,
+      "fills": [
+        "#dce4ff"
+      ],
+      "strokes": [
+        "#2f5bff 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 182,
+          "w": 66,
+          "h": 32,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "body",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "26",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 213,
+          "w": 251,
+          "h": 15,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "role: body · row sized to content",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.notes",
+      "type": "board",
+      "x": 72,
+      "y": 306,
+      "w": 650,
+      "h": 56,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 324,
+          "w": 51,
+          "h": 22,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "notes",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 143,
+          "y": 326,
+          "w": 251,
+          "h": 15,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "role: caption · under the content",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "block-label",
+      "type": "text",
+      "x": 72,
+      "y": 386,
+      "w": 48,
+      "h": 14,
+      "fills": [
+        "#5a5350"
+      ],
+      "text": "Slide 3",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "700",
+        "size": "11",
+        "lineHeight": 1.2,
+        "letterSpacing": "0.9",
+        "case": "uppercase"
+      },
+      "tokens": {
+        "typography": "type.paper.block-label",
+        "fill": "slide.muted"
+      }
+    },
+    {
+      "name": "block-rule",
+      "type": "path",
+      "x": 132,
+      "y": 393,
+      "w": 590,
+      "h": 0.01,
+      "strokes": [
+        "#dfd5bf 1px solid center"
+      ],
+      "path": "M5052,10313L5642,10313",
+      "tokens": {
+        "strokeColor": "slide.rule",
+        "strokeWidth": "paper.block.rule"
+      }
+    },
+    {
+      "name": "box.title",
+      "type": "board",
+      "x": 72,
+      "y": 412,
+      "w": 650,
+      "h": 48,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 426,
+          "w": 36,
+          "h": 22,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "title",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 128,
+          "y": 428,
+          "w": 84,
+          "h": 15,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "role: title",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.body",
+      "type": "board",
+      "x": 72,
+      "y": 484,
+      "w": 376,
+      "h": 176,
+      "fills": [
+        "#dce4ff"
+      ],
+      "strokes": [
+        "#2f5bff 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 496,
+          "w": 66,
+          "h": 32,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "body",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "26",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 527,
+          "w": 76,
+          "h": 15,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "role: body",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.figure",
+      "type": "board",
+      "x": 472,
+      "y": 484,
+      "w": 250,
+      "h": 120,
+      "fills": [
+        "#ddf3e7"
+      ],
+      "strokes": [
+        "#1f9d63 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 484,
+          "y": 534,
+          "w": 54,
+          "h": 22,
+          "fills": [
+            "#1f9d63"
+          ],
+          "text": "figure",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 546,
+          "y": 536,
+          "w": 160,
+          "h": 15,
+          "fills": [
+            "#1f9d63"
+          ],
+          "text": "at most half the room",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.caption",
+      "type": "board",
+      "x": 472,
+      "y": 628,
+      "w": 250,
+      "h": 32,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 484,
+          "y": 634,
+          "w": 68,
+          "h": 22,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "caption",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.notes",
+      "type": "board",
+      "x": 72,
+      "y": 684,
+      "w": 650,
+      "h": 56,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 702,
+          "w": 51,
+          "h": 22,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "notes",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 143,
+          "y": 704,
+          "w": 251,
+          "h": 15,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "role: caption · under the content",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "block-label",
+      "type": "text",
+      "x": 72,
+      "y": 764,
+      "w": 129,
+      "h": 14,
+      "fills": [
+        "#5a5350"
+      ],
+      "text": "Slide 3, continued",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "700",
+        "size": "11",
+        "lineHeight": 1.2,
+        "letterSpacing": "0.9",
+        "case": "uppercase"
+      },
+      "tokens": {
+        "typography": "type.paper.block-label",
+        "fill": "slide.muted"
+      }
+    },
+    {
+      "name": "block-rule",
+      "type": "path",
+      "x": 213,
+      "y": 771,
+      "w": 509,
+      "h": 0.01,
+      "strokes": [
+        "#dfd5bf 1px solid center"
+      ],
+      "path": "M5133,10691L5642,10691",
+      "tokens": {
+        "strokeColor": "slide.rule",
+        "strokeWidth": "paper.block.rule"
+      }
+    },
+    {
+      "name": "box.title",
+      "type": "board",
+      "x": 72,
+      "y": 790,
+      "w": 650,
+      "h": 48,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 804,
+          "w": 142,
+          "h": 22,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "title (continued)",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "18",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "box.body",
+      "type": "board",
+      "x": 72,
+      "y": 862,
+      "w": 650,
+      "h": 96,
+      "fills": [
+        "#dce4ff"
+      ],
+      "strokes": [
+        "#2f5bff 2px solid inner"
+      ],
+      "radius": 8,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 874,
+          "w": 66,
+          "h": 32,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "body",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "26",
+            "lineHeight": "1.2"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 84,
+          "y": 905,
+          "w": 198,
+          "h": 15,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "the rest of slide 3’s body",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "12",
+            "lineHeight": "1.2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Footer zone",
+      "type": "rectangle",
+      "x": 72,
+      "y": 1051,
+      "w": 650,
+      "h": 36,
+      "fills": [
+        "#ede4cf"
+      ],
+      "radius": 6
+    },
+    {
+      "name": "Footer note",
+      "type": "text",
+      "x": 84,
+      "y": 1061,
+      "w": 327,
+      "h": 15,
+      "fills": [
+        "#7a726b"
+      ],
+      "text": "footer · theme · numbers sheets, not slides",
+      "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.2"
+      }
+    }
+  ]
+}

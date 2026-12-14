@@ -1,0 +1,24 @@
+# Text and a picture, stacked: a phone is too narrow to put them side by side. The title, then the
+# picture with its caption right under it, then the text. When the text spills, later screens use
+# title-body: the picture has been seen, and the text gets the whole screen.
+#
+# A picture is drawn as large as its box allows and centred in it, so a tall box would leave a
+# landscape picture floating above its caption. The picture's box takes a third of the height the
+# title and caption leave, and the text the other two thirds.
+areas = """
+title
+figure
+caption
+body
+"""
+rows = "auto 1fr auto 2fr"
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+continues-as = "title-body"
+
+[box.figure]
+required = true

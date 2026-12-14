@@ -1,0 +1,8 @@
+<!-- The footer's three-card mark, from the Penpot design (design/deck-mark.svg), painted with the
+     look's accent colour so one file serves every look. The colour is set in `style`, because an
+     SVG's fill attribute cannot read a CSS variable. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="24" viewBox="0 0 30 24">
+  <rect x="8" y="0" width="22" height="16" rx="4" style="fill: var(--colour-accent); fill-opacity: 0.35"/>
+  <rect x="4" y="4" width="22" height="16" rx="4" style="fill: var(--colour-accent); fill-opacity: 0.6"/>
+  <rect x="0" y="8" width="22" height="16" rx="4" style="fill: var(--colour-accent)"/>
+</svg>

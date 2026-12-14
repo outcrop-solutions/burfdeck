@@ -1,0 +1,14 @@
+# The phone layout set: a phone held upright, for students reading the deck on theirs. 390 is the
+# width a common modern phone gives a web page, so text sized for it reads at a normal size on most
+# phones. Drawn in Penpot as the "Phone" boards (design/layouts/phone/).
+#
+# The pages scroll as one column, each only as tall as its content, under its slide label and a
+# thin rule. Given a whole screen each, most pages of a lecture were a few lines at the top of an
+# empty phone. Each page is still fitted on a whole screen first, so it splits where it would
+# alone, and its text keeps its first size; it is then cut to its content. The export is a PDF with
+# one page per page of the deck, each as tall as it is, which a phone's PDF viewer scrolls through
+# as one column. Not a web page: the phone's browser would break the lines itself, and only
+# Electron's Chromium decides where text falls. Title and section pages still take a whole screen
+# (`whole-sheet` in their files), as does a full picture, which runs to the screen's edges.
+canvas = { width = 390, height = 844 }
+stack = "scroll"

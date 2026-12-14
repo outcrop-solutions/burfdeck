@@ -1,0 +1,121 @@
+{
+  "name": "Spec / scrolling column",
+  "type": "board",
+  "x": 0,
+  "y": 0,
+  "w": 390,
+  "h": 784,
+  "fills": [
+    "#fffdf8"
+  ],
+  "children": [
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 32,
+      "w": 326,
+      "h": 36,
+      "fills": [
+        "#141114"
+      ],
+      "text": "scrolling column",
+      "font": {
+        "family": "Bricolage Grotesque",
+        "weight": "800",
+        "size": "32",
+        "lineHeight": "1.1"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 88,
+      "w": 326,
+      "h": 105,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "A phone set with stack = \"scroll\". Each page is cut to the height of its content, as on a stacked handout, but there are no sheets: each block is a PDF page of its own, so a phone’s PDF viewer scrolls through the deck as one column.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 209,
+      "w": 326,
+      "h": 126,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Every block sits under a header line: its slide label, then a thin rule across the rest of the line. A page that spilled is labelled “Slide 3, continued”. There is no footer and no page number: with no sheets, there is nothing to number.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 351,
+      "w": 326,
+      "h": 105,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Title, section and full-image pages take a whole screen, 390 by 844. A page in a look with paper of its own sits on a rounded panel, reaching 8 past the safe area on each side, since the phone’s margin is only 20.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 32,
+      "y": 472,
+      "w": 326,
+      "h": 84,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Text is fitted at its first size and spills rather than shrinking. A PDF, not a web page: a phone’s browser would break the lines itself, and only Electron’s Chromium decides where text falls.",
+      "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "15",
+        "lineHeight": "1.4"
+      }
+    },
+    {
+      "name": "Tokens",
+      "type": "text",
+      "x": 32,
+      "y": 572,
+      "w": 326,
+      "h": 180,
+      "fills": [
+        "#3d373a"
+      ],
+      "text": "Tokens\nlabel   type.phone.block-label:\n        Atkinson Hyperlegible Next,\n        700, 11, uppercase, tracking 0.9\n        colour slide.muted\nrule    slide.rule, phone.block.rule (1)\nspace   phone.gap (16) above and below\n        each page, 8 under its label\npanel   theme, [set.phone.block-panel]:\n        reach 8, padding 12, radius 10",
+      "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.5"
+      }
+    }
+  ]
+}

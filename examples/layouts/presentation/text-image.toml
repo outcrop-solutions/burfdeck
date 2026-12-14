@@ -1,0 +1,20 @@
+# Text beside a picture. The caption is as tall as its text and the picture takes the rest of
+# the column. When the text spills, later screens use title-body: the picture has been seen, and
+# the text gets the whole width.
+areas = """
+title title
+body  figure
+body  caption
+"""
+columns = "3fr 2fr"
+rows = "auto 1fr auto"
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+continues-as = "title-body"
+
+[box.figure]
+required = true

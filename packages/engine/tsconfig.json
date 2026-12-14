@@ -1,0 +1,14 @@
+{
+  // Runs only in Chromium, because text can only be measured by the thing that draws it
+  // (CLAUDE.md, the four rules). It gets the browser's types and never Node's. It uses `format`
+  // for what a page, layout and theme are, so `format` is built first.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": ["src"],
+  "references": [{ "path": "../format" }]
+}

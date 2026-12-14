@@ -1,0 +1,15 @@
+# A break between parts of a lecture: a title, with a short kicker above it, in the middle of the
+# slide. Its page type usually gives it the dark or accent look.
+areas = """
+.
+kicker
+title
+.
+"""
+rows = "1fr auto auto 1fr"
+
+[box.kicker]
+role = "caption"
+
+[box.title]
+required = true

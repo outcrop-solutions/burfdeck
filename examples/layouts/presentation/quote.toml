@@ -1,0 +1,12 @@
+# A pull quote and who said it, in the middle of the slide. The large opening quotation mark is
+# the theme's art, not text in the page.
+areas = """
+.
+quote
+caption
+.
+"""
+rows = "1fr auto auto 1fr"
+
+[box.quote]
+required = true

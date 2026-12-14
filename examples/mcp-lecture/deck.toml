@@ -1,0 +1,44 @@
+# The MCP lecture, given on 1 December 2026. First built as a LibreOffice deck, then finished in
+# Google Slides; converted to burfdeck pages from the final deck (issue 4). The text is the
+# lecture's own. It is the real lecture the engine's
+# splits are judged on in milestone M1.
+title = "Shipping Code in the Age of AI – MCP: how AI assistants get hands"
+theme = "burfdeck"
+
+pages = [
+  "title",
+  "agenda",
+  "where-this-fits",
+  "tour-not-tutorial",
+  "what-a-model-cant-do",
+  "tool-calling",
+  "the-mess-before-mcp",
+  "mcp-in-one-sentence",
+  "usb-c-for-ai",
+  "how-it-became-the-standard",
+  "the-cast",
+  "model-never-touches-the-server",
+  "what-a-server-offers",
+  "mcp-server-is-a-web-server",
+  "conversation-1-what-can-you-do",
+  "conversation-2-do-this-one",
+  "the-answer-and-the-refusal",
+  "the-whole-round-trip",
+  "you-are-the-model",
+  "answers",
+  "demo",
+  "what-just-happened",
+  "mcp-in-the-wild",
+  "the-business-view",
+  "what-can-go-wrong",
+  "how-teams-handle-it",
+  "takeaways",
+  "questions-worth-chasing",
+  "if-you-want-to-go-fishing",
+  "glossary",
+  "putting-it-together",
+  "putting-it-together-tools",
+  "putting-it-together-deckhands-agents",
+  "putting-it-together-deckhands-meetings",
+  "putting-it-together-closing",
+]

@@ -1,0 +1,14 @@
+# Every package burfdeck is built from. The split is explained in docs/mvp-plan.md,
+# section 3: `format` reads files, `engine` fits and splits, `server` runs the engine for
+# nvim, `mcp` serves the assistant, `nvim` is the editor plugin, `design` turns the Penpot
+# tokens into the burfdeck theme, and `apps/desktop` is the Electron app.
+packages:
+  - "packages/*"
+  - "apps/*"
+# Packages allowed to run their install scripts. node-pty has no ready-made build for Linux, so
+# it compiles its native part when installed (it needs make, a C++ compiler and Python). That part
+# uses Node's stable native interface, so the same build runs in Node and in Electron, with no
+# rebuild for each Electron version. electron-winstaller only makes Windows installers.
+allowBuilds:
+  electron-winstaller: false
+  node-pty: true

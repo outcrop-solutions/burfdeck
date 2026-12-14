@@ -1,0 +1,17 @@
+{
+  "name": "@burfdeck/design",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Turns the design tokens exported from Penpot into the burfdeck theme, and checks the theme's contrast.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@burfdeck/format": "workspace:*"
+  }
+}

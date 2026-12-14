@@ -1,0 +1,154 @@
+# burfdeck's own brand, for decks about burfdeck itself ("What is BurfDeck?"), made to be sent to
+# people who have never seen it. It is the burfdeck theme (`extends`) with burfdeck's logo and a
+# louder look: the fonts, sizes, layouts and page types are burfdeck's.
+#
+# Kept apart from the burfdeck theme on purpose. The burfdeck theme is the one people start their
+# own decks from; their lectures should carry neither burfdeck's logo nor its marketing colours.
+# The logo files are made from the Penpot design (design/logo/, design/README.md).
+#
+# What it changes, on slides only (the paper and phone sets keep burfdeck's plain backgrounds, which
+# print and scroll better):
+#   - a second brand colour, coral, as `pop`: the bullets everywhere, and the dark look's accent;
+#   - the accent look on a cobalt-to-violet gradient (gradient-accent.svg), with the logo on the
+#     title page's front card (title-logo.svg);
+#   - the dark look in deep navy with a cobalt and a coral glow (glow-dark.svg);
+#   - the cream pages with a soft corner glow and a coral bar over the title (corner-glow.svg);
+#   - the logo in every footer, in place of the three-card mark (footer-logo.svg);
+#   - the B of the logo's mark, large, down the right edge of the text-only pages (side-b.svg, the
+#     `side` look), as the lectures' personal-brand theme draws it;
+#   - two page types of its own: `section-accent`, for the part of a talk to make the most of, and
+#     `title-body-side`, for a page of text with nothing else to look at.
+# The backgrounds' gradients are drawn over the palette's `bg`, which stays the colour the contrast
+# checks test words against: the gradients' lightest part, or close to it.
+name = "burfdeck-brand"
+extends = "burfdeck"
+
+# Coral, warm against the cobalt. On cream it is 3.7:1, enough for bullets and marks, not for
+# words. `logo-deck` is the colour of "Deck" in the footer's logo, the brand's cobalt.
+[colours]
+pop = "#E5532C"
+logo-deck = "#2F5BFF"
+art-quiet = "#CBD5FF"  # the side B's stem and upper bowl: cobalt at about a quarter strength
+art-spark = "#FFB4A0"  # its lower bowl: coral at about two fifths
+
+# Deep navy, with coral as the accent: kickers and bullets are coral, 7:1 on the navy.
+[look.dark.colours]
+bg = "#0E1236"
+title = "#FFFDF8"
+body = "#F6EEDC"
+muted = "#AEB6DA"
+accent = "#FF7A59"
+pop = "#FF7A59"
+code-bg = "#1A2050"
+code-text = "#F6EEDC"
+rule = "#2A3170"
+logo-deck = "#7C95FF"
+
+# Cobalt into violet. `bg` is the gradient's lightest end, where white words are 5:1. The accent,
+# a pale peach, is 4:1 there: bullets and marks only, so kickers take the title's colour. The
+# footer logo's "Deck" is peach too; in ink, as on the burfdeck theme's accent look, it all but
+# vanished into the gradient.
+[look.accent.colours]
+accent = "#FFD3C4"
+pop = "#FFD3C4"
+muted = "#EDF1FF"
+logo-deck = "#FFD3C4"
+
+[role.body]
+bullet = { shape = "square", colour = "pop" }
+
+[look.dark]
+background = "backgrounds/glow-dark.svg"
+
+[look.accent]
+background = "backgrounds/gradient-accent.svg"
+
+# Side: the cream look with the B down the right edge, as the lectures' "art" look draws it. The
+# text stops short of it, so a page of this type has 640 pixels less width than a plain title-body
+# page: give it to pages of words only, not to pages with a picture, which would be drawn smaller.
+[look.side]
+background = "backgrounds/side-b.svg"
+safe-area = { right = 760 }
+
+[look.accent.layout.title]
+background = "backgrounds/title-logo.svg"
+
+[look.accent.layout.section.box.kicker]
+colour = "title"
+
+# The cream pages that carry text under a title. Not the title, section and quote pages, which
+# are mostly in the other looks, nor a full picture, which covers its page.
+[layout.title-body]
+background = "backgrounds/corner-glow.svg"
+
+[layout.two-columns]
+background = "backgrounds/corner-glow.svg"
+
+[layout.text-image]
+background = "backgrounds/corner-glow.svg"
+
+[layout.code]
+background = "backgrounds/corner-glow.svg"
+
+# The logo in the footer, before the footer's words. 32 pixels tall on a slide, a little taller
+# than the 20-pixel words beside it, as the three-card mark was.
+[footer]
+mark = "backgrounds/footer-logo.svg"
+mark-size = 32
+
+# Paper and phone: burfdeck's plain backgrounds (none.svg, from the burfdeck theme's folder). A
+# glow cut to an upright sheet or a phone's column looks like a smudge, and a printer wastes ink on
+# it. The title pages there are already plain in the burfdeck theme.
+[set.paper.footer]
+mark-size = 16
+
+[set.paper.look.dark]
+background = "backgrounds/none.svg"
+
+[set.paper.look.accent]
+background = "backgrounds/none.svg"
+
+[set.paper.look.side]
+background = "backgrounds/none.svg"
+safe-area = { right = 72 }
+
+[set.paper.layout.title-body]
+background = "backgrounds/none.svg"
+
+[set.paper.layout.two-columns]
+background = "backgrounds/none.svg"
+
+[set.paper.layout.text-image]
+background = "backgrounds/none.svg"
+
+[set.paper.layout.code]
+background = "backgrounds/none.svg"
+
+[set.phone.footer]
+mark-size = 16
+
+[set.phone.look.dark]
+background = "backgrounds/none.svg"
+
+[set.phone.look.accent]
+background = "backgrounds/none.svg"
+
+[set.phone.look.side]
+background = "backgrounds/none.svg"
+safe-area = { right = 20 }
+
+[set.phone.layout.title-body]
+background = "backgrounds/none.svg"
+
+[set.phone.layout.two-columns]
+background = "backgrounds/none.svg"
+
+[set.phone.layout.text-image]
+background = "backgrounds/none.svg"
+
+[set.phone.layout.code]
+background = "backgrounds/none.svg"
+
+[page-types]
+section-accent = { layout = "section", look = "accent" }
+title-body-side = { layout = "title-body", look = "side" }

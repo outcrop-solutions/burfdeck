@@ -1,0 +1,40 @@
+# What burfdeck is, and why someone who works in an editor and git would want it: a talk to give,
+# or to read through in the app. Written in burfdeck, so it is also an example of what it
+# describes. It is made to be sent to people who do not have burfdeck yet, so it has no live demo
+# of its own: its demos are shown as screenshots of burfdeck presenting one. (The walk-through,
+# getting-started, has a live demo to try.)
+title = "What is BurfDeck?"
+theme = "burfdeck-brand"
+footer = "Slides that live in your repository"
+
+pages = [
+  "title",
+  "the-last-thing-not-in-git",
+  "what-it-is",
+  "this-is-burfdeck",
+  "write-the-words",
+  "fit-then-spill",
+  "three-differences",
+  "part-1-git",
+  "a-deck-is-a-folder",
+  "a-slide-change-is-a-diff",
+  "git-sees-only-what-you-wrote",
+  "versions-reviews-history",
+  "live-a-deck-in-git",
+  "part-2-demos",
+  "the-alt-tab-problem",
+  "a-demo-in-the-slides",
+  "a-demo-lives-in-the-deck",
+  "a-demo-file",
+  "ready-before-you-present",
+  "part-3-assistant",
+  "any-agent-through-mcp",
+  "connecting-takes-one-file",
+  "it-edits-the-files",
+  "it-sees-the-slides",
+  "this-slide-is-too-busy",
+  "one-deck-three-shapes",
+  "and-the-rest",
+  "who-it-is-for",
+  "try-it",
+]

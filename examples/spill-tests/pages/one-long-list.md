@@ -1,0 +1,26 @@
+# Spill test: one long list
+
+- A language model takes text in and writes text out. That is all it does.
+- It knows what it was trained on, frozen at a cutoff date, plus whatever is in the current conversation.
+- It cannot see your files, your calendar or your company's data.
+- It cannot do anything. It can only write.
+- The app gives the model a list of actions it may use.
+- When the model wants one, it writes a structured request: “use `move_card` on issue 1387.”
+- The app, not the model, runs the action and hands back the result.
+- The model carries on with the result in front of it.
+- AI apps have worked this way since 2023. MCP did not invent tool calling. It standardised how tools get plugged in.
+- An API made your product reachable by other programs. An MCP server makes it reachable by assistants.
+- One build reaches ChatGPT, Claude, Gemini and Copilot.
+- Inside a company, connect an internal system once and every employee's assistant can use it under that employee's own permissions.
+- New questions for managers: which actions may an AI take, who approves them, and who is accountable?
+- No single vendor owns the standard, which lowers the risk of lock-in.
+- Most teams give an assistant the least access that does the job, often read-only.
+- Most apps ask a person before anything that changes or sends.
+- Careful teams put the rules in the server, as you saw in the demo, not in the instructions to the model.
+- Servers get treated like browser extensions: only from sources you trust.
+- None of this fully solves hidden instructions. That one is still open.
+- If an assistant does the shopping, who is a website designed for?
+- Who is accountable when an assistant acts for you: you, the app's maker, or the server's owner?
+- Can a model ever reliably tell information from instructions?
+- How do you test software whose user is a model?
+- Which of your own daily tasks would you hand over, and what would you insist on approving?

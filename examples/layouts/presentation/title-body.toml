@@ -1,0 +1,34 @@
+# The workhorse: a heading and bullets, which is what most pages are. The body spills onto more
+# screens when it does not fit at the smallest size.
+#
+# Below the body, two optional lines: a callout, the one sentence to take away, highlighted; and a
+# "Curious?" line, a pointer for those who want to read further. Both sit under the text on every
+# screen of the page, and both are as tall as their text, so the body has whatever is left. The
+# theme decides how each looks (`[layout.title-body.box.callout]`); a page that writes neither
+# gets neither.
+#
+# On a short page the body is mostly empty, so both follow the text up (`follow`): the callout one
+# gap under the body's last line, the "Curious?" line one gap under the callout, and the space left
+# below them. Without it, a callout under three bullets sat at the foot of the slide. The paper and
+# phone sets stack their pages, so their rows are only as tall as their content already.
+areas = """
+title
+body
+callout
+curious
+"""
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+required = true
+
+[box.callout]
+role = "body"
+follow = "body"
+
+[box.curious]
+role = "caption"
+follow = "callout"

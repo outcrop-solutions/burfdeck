@@ -1,0 +1,17 @@
+{
+  // The app's Node side: the Electron main process (main.ts), the measurer's client (measure.ts),
+  // the build (build.ts) and the tests. tsc only checks these and writes their types to
+  // dist/node/ for the server to use; what Electron actually runs is bundled by Vite into
+  // dist/app/ (build.ts says why). The page the engine runs in, src/view/, is browser code with
+  // a project of its own.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist/node",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src"],
+  "exclude": ["src/view"],
+  "references": [{ "path": "../../packages/format" }]
+}

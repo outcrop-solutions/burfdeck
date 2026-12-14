@@ -1,0 +1,23 @@
+# A picture as large as the sheet allows, its caption under it and the speaker notes at the foot.
+# A sheet of its own, though the set stacks its pages (set.toml): stacked, a picture is held to
+# half the sheet, and this page is there to show it big.
+#
+# Unlike the slide, the picture stays inside the margins: most printers cannot print to the edge
+# of the paper, so a picture meant to bleed would come out with a white border cut into it. The
+# caption is under the picture rather than over it, since paper has room for it.
+#
+# A picture is drawn as large as its box allows and centred in it. A box the whole height of an
+# upright sheet would leave a landscape picture in the middle of the page, far above its caption,
+# so the picture's box takes three fifths of the height and an empty row under the caption the
+# rest.
+areas = """
+figure
+caption
+.
+notes
+"""
+rows = "3fr auto 2fr auto"
+whole-sheet = true
+
+[box.figure]
+required = true

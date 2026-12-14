@@ -1,0 +1,314 @@
+# The burfdeck theme: the look of the sample lecture, and of any deck that names no other theme.
+# docs/file-formats.md, section 5, explains every field.
+#
+# Its colours, fonts and sizes come from the Penpot design: the part between the two marker lines
+# below is written by `pnpm theme` from design/tokens/, and is replaced each time it runs. The rest
+# is written by hand: the fonts' files, the page types, and what the design decides beyond its
+# tokens.
+
+name = "burfdeck"
+sets = ["presentation", "paper", "phone"]
+layouts = ["title", "section", "title-body", "two-columns", "text-image", "full-image", "quote", "code"]
+default-page-type = "title-body"
+continued = "(continued)"
+
+# The three families the design uses, all under the SIL Open Font License (its text is beside
+# each file). Each file is a variable font holding every weight, so one file serves several
+# entries; an entry for each weight the theme uses says which ones it needs.
+
+[[fonts]]
+family = "Bricolage Grotesque"
+file = "fonts/BricolageGrotesque.ttf"
+weight = 500
+
+[[fonts]]
+family = "Bricolage Grotesque"
+file = "fonts/BricolageGrotesque.ttf"
+weight = 800
+
+[[fonts]]
+family = "Atkinson Hyperlegible Next"
+file = "fonts/AtkinsonHyperlegibleNext.ttf"
+weight = 400
+
+[[fonts]]
+family = "Atkinson Hyperlegible Next"
+file = "fonts/AtkinsonHyperlegibleNext.ttf"
+weight = 500
+
+[[fonts]]
+family = "Atkinson Hyperlegible Next"
+file = "fonts/AtkinsonHyperlegibleNext.ttf"
+weight = 700
+
+[[fonts]]
+family = "Atkinson Hyperlegible Mono"
+file = "fonts/AtkinsonHyperlegibleMono.ttf"
+weight = 400
+
+# ── Made from the Penpot design by `pnpm theme` ──
+# Everything down to the closing marker comes from design/tokens/, the token sets exported from
+# Penpot. To change it, change the tokens in Penpot, export them again and run `pnpm theme`:
+# lines edited here by hand are replaced on the next run. Not carried over yet, because the
+# theme file has no field for them:
+# slide.title-gap, slide.footer.bottom, slide.bullet.indent, slide.paragraph, slide.radius.figure,
+# paper.title-gap, paper.footer.bottom, paper.bullet.indent, paper.paragraph, paper.radius.figure,
+# phone.title-gap, phone.footer.bottom, phone.bullet.indent, phone.paragraph, phone.radius.figure.
+
+# The default look's palette (look/default).
+[colours]
+bg = "#FFFDF8"  # neutral.0
+title = "#141114"  # neutral.950
+body = "#1A171A"  # neutral.900
+muted = "#5A5350"  # neutral.600
+accent = "#2F5BFF"  # cobalt.500
+code-bg = "#F6EEDC"  # neutral.50
+code-text = "#141114"  # neutral.950
+rule = "#DFD5BF"  # neutral.200
+
+[look.dark.colours]  # look/dark
+bg = "#141114"  # neutral.950
+title = "#F6EEDC"  # neutral.50
+body = "#EDE4CF"  # neutral.100
+muted = "#A0978A"  # neutral.400
+accent = "#7C95FF"  # cobalt.300
+code-bg = "#201C20"  # neutral.850
+code-text = "#F6EEDC"  # neutral.50
+rule = "#2A2529"  # neutral.800
+
+[look.accent.colours]  # look/accent
+bg = "#2F5BFF"  # cobalt.500
+title = "#FFFDF8"  # neutral.0
+body = "#FFFDF8"  # neutral.0
+muted = "#EDF1FF"  # cobalt.50
+accent = "#141114"  # neutral.950
+code-bg = "#1C38B3"  # cobalt.700
+code-text = "#FFFDF8"  # neutral.0
+rule = "#5677FF"  # cobalt.400
+
+[role.title]  # type.slide.title
+font = "Bricolage Grotesque"
+weight = 800
+sizes = [64, 56, 48]
+line-height = 1.1
+tracking = -0.009  # -0.6px at 64px in Penpot
+colour = "title"
+max-lines = 2
+
+[role.body]  # type.slide.body
+font = "Atkinson Hyperlegible Next"
+sizes = [35, 30, 25]
+line-height = 1.35
+colour = "body"
+bullet = { shape = "square", colour = "accent" }
+
+[role.caption]  # type.slide.caption
+font = "Atkinson Hyperlegible Next"
+sizes = [24, 22, 20]
+line-height = 1.35
+colour = "muted"
+
+[role.quote]  # type.slide.quote
+font = "Bricolage Grotesque"
+weight = 500
+sizes = [56, 48, 40]
+line-height = 1.2
+tracking = -0.007  # -0.4px at 56px in Penpot
+colour = "title"
+
+[role.code]  # type.slide.code
+font = "Atkinson Hyperlegible Mono"
+sizes = [28, 25, 22]
+line-height = 1.45
+colour = "code-text"
+background = "code-bg"
+padding = 28
+radius = 16  # slide.radius.code
+
+[footer]  # type.slide.footer
+font = "Atkinson Hyperlegible Next"
+weight = 500
+size = 20
+colour = "muted"
+rule = "rule"
+mark = "backgrounds/deck-mark.svg"
+
+[layout.title.box.title]  # type.slide.override.title.title
+font = "Bricolage Grotesque"
+weight = 800
+sizes = [120, 104, 88]
+line-height = 1
+tracking = -0.015  # -1.8px at 120px in Penpot
+colour = "title"
+
+[layout.title.box.kicker]  # type.slide.override.title.kicker
+font = "Atkinson Hyperlegible Next"
+weight = 700
+sizes = [24]
+line-height = 1.2
+tracking = 0.079  # 1.9px at 24px in Penpot
+case = "upper"
+colour = "accent"
+
+[layout.section.box.title]  # type.slide.override.section.title
+font = "Bricolage Grotesque"
+weight = 800
+sizes = [96, 84, 72]
+line-height = 1.05
+tracking = -0.012  # -1.2px at 96px in Penpot
+colour = "title"
+
+[layout.section.box.kicker]  # type.slide.override.section.kicker
+font = "Atkinson Hyperlegible Next"
+weight = 700
+sizes = [24]
+line-height = 1.2
+tracking = 0.079  # 1.9px at 24px in Penpot
+case = "upper"
+colour = "accent"
+
+[set.presentation]  # slide.safe.*, slide.gap
+safe-area = { top = 96, right = 120, bottom = 120, left = 120 }
+gap = 64
+
+[set.paper]  # paper.safe.*, paper.gap
+safe-area = { top = 72, right = 72, bottom = 96, left = 72 }
+gap = 24
+
+[set.paper.role.title]  # size.paper.title.*
+sizes = [32, 28, 24]
+
+[set.paper.role.body]  # size.paper.body.*
+sizes = [16, 15, 14]
+
+[set.paper.role.caption]  # size.paper.caption.*
+sizes = [13, 12, 11]
+
+[set.paper.role.quote]  # size.paper.quote.*
+sizes = [28, 24, 20]
+
+[set.paper.role.code]  # size.paper.code.*
+sizes = [13, 12, 11]
+padding = 12
+radius = 8  # paper.radius.code
+
+[set.paper.footer]  # size.paper.footer.1
+size = 11
+
+[set.paper.block-label]  # type.paper.block-label, paper.block.rule
+font = "Atkinson Hyperlegible Next"
+weight = 700
+size = 11
+tracking = 0.082  # 0.9px at 11px in Penpot
+case = "upper"
+colour = "muted"
+rule = "rule"
+rule-width = 1
+
+[set.paper.layout.title.box.title]  # size.paper.override.title.title.*
+sizes = [56, 48, 40]
+
+[set.paper.layout.title.box.kicker]  # size.paper.override.title.kicker.*
+sizes = [12]
+
+[set.paper.layout.section.box.title]  # size.paper.override.section.title.*
+sizes = [48, 42, 36]
+
+[set.paper.layout.section.box.kicker]  # size.paper.override.section.kicker.*
+sizes = [12]
+
+[set.phone]  # phone.safe.*, phone.gap
+safe-area = { top = 32, right = 20, bottom = 56, left = 20 }
+gap = 16
+
+[set.phone.role.title]  # size.phone.title.*
+sizes = [26, 23, 20]
+
+[set.phone.role.body]  # size.phone.body.*
+sizes = [17, 16, 15]
+
+[set.phone.role.caption]  # size.phone.caption.*
+sizes = [13, 12, 11]
+
+[set.phone.role.quote]  # size.phone.quote.*
+sizes = [22, 20, 18]
+
+[set.phone.role.code]  # size.phone.code.*
+sizes = [14, 13, 12]
+padding = 12
+radius = 8  # phone.radius.code
+
+[set.phone.footer]  # size.phone.footer.1
+size = 11
+
+[set.phone.block-label]  # type.phone.block-label, phone.block.rule
+font = "Atkinson Hyperlegible Next"
+weight = 700
+size = 11
+tracking = 0.082  # 0.9px at 11px in Penpot
+case = "upper"
+colour = "muted"
+rule = "rule"
+rule-width = 1
+
+[set.phone.layout.title.box.title]  # size.phone.override.title.title.*
+sizes = [40, 34, 28]
+
+[set.phone.layout.title.box.kicker]  # size.phone.override.title.kicker.*
+sizes = [12]
+
+[set.phone.layout.section.box.title]  # size.phone.override.section.title.*
+sizes = [34, 30, 26]
+
+[set.phone.layout.section.box.kicker]  # size.phone.override.section.kicker.*
+sizes = [12]
+# ── End of what `pnpm theme` writes ──
+
+# The title page in the accent look, as the design draws it: a stack of cards in the bottom-right
+# corner, with the text kept clear of them (the cards start 560 pixels from the right edge).
+[look.accent.layout.title]
+background = "backgrounds/title-cards.svg"
+safe-area = { right = 560 }
+
+# On paper, the title page goes without its cards. An upright sheet has its speaker notes at the
+# foot, where the cards would sit, and is too narrow to keep 560 pixels clear of them beside the
+# title. So the paper title page has an empty background and the paper's own right margin.
+[set.paper.look.accent.layout.title]
+background = "backgrounds/none.svg"
+safe-area = { right = 72 }
+
+# On a phone, a page in the dark look sits on a panel only 8 pixels past the margins. The panel's
+# usual reach, 24, is wider than the phone's whole margin of 20, so it ran off the screen's edges and
+# was a band again. As drawn in Penpot, "Phone / scrolling column".
+[set.phone.block-panel]
+reach = 8
+padding = 12
+radius = 10
+
+# On a phone too: the cards sit 560 pixels in from the right, wider than the whole screen.
+[set.phone.look.accent.layout.title]
+background = "backgrounds/none.svg"
+safe-area = { right = 20 }
+
+# On the accent look the accent colour is ink on cobalt, 3.6:1: enough for bullets and marks, too
+# faint for words. So the title page's kicker, which is accent-coloured on the other looks, takes
+# the title's colour there, as the design draws it.
+[look.accent.layout.title.box.kicker]
+colour = "title"
+
+# The page types: the only thing a page chooses. One for each layout in the default look, named
+# after the layout, and the six the design draws on its "Looks and page types" board.
+[page-types]
+title = { layout = "title" }
+section = { layout = "section" }
+title-body = { layout = "title-body" }
+two-columns = { layout = "two-columns" }
+text-image = { layout = "text-image" }
+full-image = { layout = "full-image" }
+quote = { layout = "quote" }
+code = { layout = "code" }
+title-accent = { layout = "title", look = "accent" }
+section-dark = { layout = "section", look = "dark" }
+title-body-dark = { layout = "title-body", look = "dark" }
+title-body-accent = { layout = "title-body", look = "accent" }
+quote-dark = { layout = "quote", look = "dark" }

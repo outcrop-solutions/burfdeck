@@ -1,0 +1,23 @@
+{
+  "name": "@burfdeck/server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Watches the project, takes keystrokes from nvim, runs the engine and serves screens and fit reports.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@burfdeck/desktop": "workspace:*",
+    "@burfdeck/format": "workspace:*",
+    "node-pty": "^1.1.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

@@ -1,0 +1,11 @@
+# A pull quote and who said it, in the middle of the screen.
+areas = """
+.
+quote
+caption
+.
+"""
+rows = "1fr auto auto 1fr"
+
+[box.quote]
+required = true

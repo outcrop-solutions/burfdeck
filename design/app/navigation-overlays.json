@@ -1,0 +1,1061 @@
+{
+ "name": "Navigation & overlays",
+ "type": "board",
+ "x": 0,
+ "y": 0,
+ "w": 736,
+ "h": 796,
+ "fills": [
+  "#201c20"
+ ],
+ "children": [
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 48,
+   "w": 304,
+   "h": 37,
+   "fills": [
+    "#f6eedc"
+   ],
+   "text": "Navigation & overlays",
+   "font": {
+    "family": "Bricolage Grotesque",
+    "weight": "800",
+    "size": "28",
+    "lineHeight": "1.3",
+    "letterSpacing": "0",
+    "case": "none"
+   }
+  },
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 109,
+   "w": 640,
+   "h": 37,
+   "fills": [
+    "#a0978a"
+   ],
+   "text": "The filmstrip counts screens, as the audience does. A spilled page groups its screens, labelled page.screen, so it is clear they come from one file.",
+   "font": {
+    "family": "Atkinson Hyperlegible Next",
+    "weight": "400",
+    "size": "14",
+    "lineHeight": "1.3",
+    "letterSpacing": "0",
+    "case": "none"
+   }
+  },
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 170,
+   "w": 263,
+   "h": 15,
+   "fills": [
+    "#a0978a"
+   ],
+   "text": "Thumbnails: default, current, problem",
+   "font": {
+    "family": "Atkinson Hyperlegible Next",
+    "weight": "700",
+    "size": "11",
+    "lineHeight": "1.3",
+    "letterSpacing": "0.7",
+    "case": "uppercase"
+   }
+  },
+  {
+   "name": "Thumbs",
+   "type": "board",
+   "x": 48,
+   "y": 209,
+   "w": 504,
+   "h": 112,
+   "children": [
+    {
+     "name": "Thumb / Thumbnail / Default",
+     "type": "board",
+     "x": 48,
+     "y": 209,
+     "w": 160,
+     "h": 112,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 48,
+       "y": 209,
+       "w": 160,
+       "h": 90,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 48,
+         "y": 209,
+         "w": 160,
+         "h": 90,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 48,
+       "y": 305,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "2",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / Thumbnail / Current",
+     "type": "board",
+     "x": 220,
+     "y": 209,
+     "w": 160,
+     "h": 112,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 220,
+       "y": 209,
+       "w": 160,
+       "h": 90,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 220,
+         "y": 209,
+         "w": 160,
+         "h": 90,
+         "strokes": [
+          "#2f5bff 2px outer"
+         ],
+         "radius": 6
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 220,
+       "y": 305,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#7c95ff"
+       ],
+       "text": "3",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "700",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Thumb / Thumbnail / Problem",
+     "type": "board",
+     "x": 392,
+     "y": 209,
+     "w": 160,
+     "h": 112,
+     "children": [
+      {
+       "name": "Frame",
+       "type": "board",
+       "x": 392,
+       "y": 209,
+       "w": 160,
+       "h": 90,
+       "children": [
+        {
+         "name": "Screen",
+         "type": "rectangle",
+         "x": 392,
+         "y": 209,
+         "w": 160,
+         "h": 90,
+         "strokes": [
+          "#2a2529 1px inner"
+         ],
+         "radius": 6
+        },
+        {
+         "name": "Problem dot",
+         "type": "rectangle",
+         "x": 538,
+         "y": 213,
+         "w": 10,
+         "h": 10,
+         "fills": [
+          "#f48a8e"
+         ],
+         "strokes": [
+          "#201c20 2px outer"
+         ],
+         "radius": 5
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 392,
+       "y": 305,
+       "w": 8,
+       "h": 16,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "9",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 345,
+   "w": 211,
+   "h": 15,
+   "fills": [
+    "#a0978a"
+   ],
+   "text": "A spilled page in the filmstrip",
+   "font": {
+    "family": "Atkinson Hyperlegible Next",
+    "weight": "700",
+    "size": "11",
+    "lineHeight": "1.3",
+    "letterSpacing": "0.7",
+    "case": "uppercase"
+   }
+  },
+  {
+   "name": "Thumbnail / Spilled page group",
+   "type": "board",
+   "x": 48,
+   "y": 384,
+   "w": 338,
+   "h": 145,
+   "fills": [
+    "#0c1538"
+   ],
+   "radius": 10,
+   "children": [
+    {
+     "name": "Screens",
+     "type": "board",
+     "x": 54,
+     "y": 390,
+     "w": 326,
+     "h": 112,
+     "children": [
+      {
+       "name": "Thumb / 7.1",
+       "type": "board",
+       "x": 54,
+       "y": 390,
+       "w": 160,
+       "h": 112,
+       "children": [
+        {
+         "name": "Frame",
+         "type": "board",
+         "x": 54,
+         "y": 390,
+         "w": 160,
+         "h": 90,
+         "children": [
+          {
+           "name": "Screen",
+           "type": "rectangle",
+           "x": 54,
+           "y": 390,
+           "w": 160,
+           "h": 90,
+           "strokes": [
+            "#2f5bff 2px outer"
+           ],
+           "radius": 6
+          }
+         ]
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 54,
+         "y": 486,
+         "w": 23,
+         "h": 16,
+         "fills": [
+          "#7c95ff"
+         ],
+         "text": "7.1",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "700",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Thumb / 7.2",
+       "type": "board",
+       "x": 220,
+       "y": 390,
+       "w": 160,
+       "h": 112,
+       "children": [
+        {
+         "name": "Frame",
+         "type": "board",
+         "x": 220,
+         "y": 390,
+         "w": 160,
+         "h": 90,
+         "children": [
+          {
+           "name": "Screen",
+           "type": "rectangle",
+           "x": 220,
+           "y": 390,
+           "w": 160,
+           "h": 90,
+           "strokes": [
+            "#2a2529 1px inner"
+           ],
+           "radius": 6
+          }
+         ]
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 220,
+         "y": 486,
+         "w": 23,
+         "h": 16,
+         "fills": [
+          "#a0978a"
+         ],
+         "text": "7.2",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Caption",
+     "type": "board",
+     "x": 54,
+     "y": 508,
+     "w": 125,
+     "h": 15,
+     "children": [
+      {
+       "name": "icon / spill",
+       "type": "board",
+       "x": 54,
+       "y": 509.5,
+       "w": 12,
+       "h": 12,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 55.5,
+         "y": 513.5,
+         "w": 7.5,
+         "h": 6,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 57.5,
+         "y": 511.5,
+         "w": 7,
+         "h": 5.5,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 72,
+       "y": 508,
+       "w": 107,
+       "h": 15,
+       "fills": [
+        "#7c95ff"
+       ],
+       "text": "one page · 2 screens",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "700",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 553,
+   "w": 240,
+   "h": 15,
+   "fills": [
+    "#a0978a"
+   ],
+   "text": "Layout set switcher · search · keys",
+   "font": {
+    "family": "Atkinson Hyperlegible Next",
+    "weight": "700",
+    "size": "11",
+    "lineHeight": "1.3",
+    "letterSpacing": "0.7",
+    "case": "uppercase"
+   }
+  },
+  {
+   "name": "Misc",
+   "type": "board",
+   "x": 48,
+   "y": 592,
+   "w": 636,
+   "h": 32,
+   "children": [
+    {
+     "name": "Layout set switcher",
+     "type": "board",
+     "x": 48,
+     "y": 592,
+     "w": 227,
+     "h": 32,
+     "fills": [
+      "#141114"
+     ],
+     "radius": 8,
+     "children": [
+      {
+       "name": "Segment / Presentation",
+       "type": "board",
+       "x": 50,
+       "y": 594,
+       "w": 100,
+       "h": 28,
+       "fills": [
+        "#2a2529"
+       ],
+       "radius": 6,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 62,
+         "y": 599.5,
+         "w": 76,
+         "h": 17,
+         "fills": [
+          "#f6eedc"
+         ],
+         "text": "Presentation",
+         "font": {
+          "family": "Atkinson Hyperlegible Next",
+          "weight": "600",
+          "size": "13",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Segment / Paper",
+       "type": "board",
+       "x": 152,
+       "y": 594,
+       "w": 58,
+       "h": 28,
+       "radius": 6,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 164,
+         "y": 599.5,
+         "w": 34,
+         "h": 17,
+         "fills": [
+          "#a0978a"
+         ],
+         "text": "Paper",
+         "font": {
+          "family": "Atkinson Hyperlegible Next",
+          "weight": "400",
+          "size": "13",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Segment / Phone",
+       "type": "board",
+       "x": 212,
+       "y": 594,
+       "w": 61,
+       "h": 28,
+       "radius": 6,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 224,
+         "y": 599.5,
+         "w": 37,
+         "h": 17,
+         "fills": [
+          "#a0978a"
+         ],
+         "text": "Phone",
+         "font": {
+          "family": "Atkinson Hyperlegible Next",
+          "weight": "400",
+          "size": "13",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Search field",
+     "type": "board",
+     "x": 291,
+     "y": 592,
+     "w": 280,
+     "h": 32,
+     "fills": [
+      "#141114"
+     ],
+     "strokes": [
+      "#2a2529 1px inner"
+     ],
+     "radius": 8,
+     "children": [
+      {
+       "name": "icon / search",
+       "type": "board",
+       "x": 301,
+       "y": 600,
+       "w": 16,
+       "h": 16,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 303.7,
+         "y": 602.7,
+         "w": 8.7,
+         "h": 8.7,
+         "strokes": [
+          "#a0978a 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 311.3,
+         "y": 610.3,
+         "w": 3,
+         "h": 3,
+         "strokes": [
+          "#a0978a 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 325,
+       "y": 599.5,
+       "w": 176,
+       "h": 17,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "Go to page or layout…",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "400",
+        "size": "13",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      },
+      {
+       "name": "Kbd",
+       "type": "board",
+       "x": 509,
+       "y": 599.5,
+       "w": 54,
+       "h": 17,
+       "fills": [
+        "#2a2529"
+       ],
+       "strokes": [
+        "#3d373a 1px inner"
+       ],
+       "radius": 4,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 515,
+         "y": 600.5,
+         "w": 42,
+         "h": 15,
+         "fills": [
+          "#dfd5bf"
+         ],
+         "text": "Ctrl K",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "11",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kbd",
+     "type": "board",
+     "x": 587,
+     "y": 599.5,
+     "w": 23,
+     "h": 17,
+     "fills": [
+      "#2a2529"
+     ],
+     "strokes": [
+      "#3d373a 1px inner"
+     ],
+     "radius": 4,
+     "children": [
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 593,
+       "y": 600.5,
+       "w": 11,
+       "h": 15,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "←",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Kbd",
+     "type": "board",
+     "x": 626,
+     "y": 599.5,
+     "w": 23,
+     "h": 17,
+     "fills": [
+      "#2a2529"
+     ],
+     "strokes": [
+      "#3d373a 1px inner"
+     ],
+     "radius": 4,
+     "children": [
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 632,
+       "y": 600.5,
+       "w": 11,
+       "h": 15,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "→",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Kbd",
+     "type": "board",
+     "x": 665,
+     "y": 599.5,
+     "w": 19,
+     "h": 17,
+     "fills": [
+      "#2a2529"
+     ],
+     "strokes": [
+      "#3d373a 1px inner"
+     ],
+     "radius": 4,
+     "children": [
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 671,
+       "y": 600.5,
+       "w": 7,
+       "h": 15,
+       "fills": [
+        "#dfd5bf"
+       ],
+       "text": "P",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 648,
+   "w": 102,
+   "h": 15,
+   "fills": [
+    "#a0978a"
+   ],
+   "text": "Tooltip · toast",
+   "font": {
+    "family": "Atkinson Hyperlegible Next",
+    "weight": "700",
+    "size": "11",
+    "lineHeight": "1.3",
+    "letterSpacing": "0.7",
+    "case": "uppercase"
+   }
+  },
+  {
+   "name": "Overlays",
+   "type": "board",
+   "x": 48,
+   "y": 687,
+   "w": 607,
+   "h": 61,
+   "children": [
+    {
+     "name": "Tooltip",
+     "type": "board",
+     "x": 48,
+     "y": 687,
+     "w": 183,
+     "h": 29,
+     "fills": [
+      "#f6eedc"
+     ],
+     "radius": 6,
+     "children": [
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 58,
+       "y": 693.5,
+       "w": 136,
+       "h": 16,
+       "fills": [
+        "#141114"
+       ],
+       "text": "Present from this screen",
+       "font": {
+        "family": "Atkinson Hyperlegible Next",
+        "weight": "600",
+        "size": "12",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      },
+      {
+       "name": "Kbd",
+       "type": "board",
+       "x": 202,
+       "y": 693,
+       "w": 19,
+       "h": 17,
+       "strokes": [
+        "#c4baa7 1px inner"
+       ],
+       "radius": 4,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 208,
+         "y": 694,
+         "w": 7,
+         "h": 15,
+         "fills": [
+          "#3d373a"
+         ],
+         "text": "P",
+         "font": {
+          "family": "Atkinson Hyperlegible Mono",
+          "weight": "400",
+          "size": "11",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Toast",
+     "type": "board",
+     "x": 255,
+     "y": 687,
+     "w": 400,
+     "h": 61,
+     "fills": [
+      "#2a2529"
+     ],
+     "strokes": [
+      "#3d373a 1px inner"
+     ],
+     "radius": 12,
+     "children": [
+      {
+       "name": "icon / refresh",
+       "type": "board",
+       "x": 269,
+       "y": 709.5,
+       "w": 16,
+       "h": 16,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 271.7,
+         "y": 712.2,
+         "w": 10.7,
+         "h": 10.7,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 279.3,
+         "y": 712.5,
+         "w": 3,
+         "h": 3,
+         "strokes": [
+          "#7c95ff 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "board",
+       "x": 297,
+       "y": 699,
+       "w": 302,
+       "h": 37,
+       "children": [
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 297,
+         "y": 699,
+         "w": 107,
+         "h": 19,
+         "fills": [
+          "#f6eedc"
+         ],
+         "text": "Engine restarted",
+         "font": {
+          "family": "Atkinson Hyperlegible Next",
+          "weight": "600",
+          "size": "14",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        },
+        {
+         "name": "Text",
+         "type": "text",
+         "x": 297,
+         "y": 720,
+         "w": 222,
+         "h": 16,
+         "fills": [
+          "#a0978a"
+         ],
+         "text": "Reloaded 24 pages and 8 layouts in 0.6 s.",
+         "font": {
+          "family": "Atkinson Hyperlegible Next",
+          "weight": "400",
+          "size": "12",
+          "lineHeight": "1.3",
+          "letterSpacing": "0",
+          "case": "none"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Button",
+       "type": "board",
+       "x": 611,
+       "y": 701.5,
+       "w": 32,
+       "h": 32,
+       "radius": 8,
+       "children": [
+        {
+         "name": "icon / close",
+         "type": "board",
+         "x": 619,
+         "y": 709.5,
+         "w": 16,
+         "h": 16,
+         "children": [
+          {
+           "name": "Stroke",
+           "type": "path",
+           "x": 623,
+           "y": 713.5,
+           "w": 8,
+           "h": 8,
+           "strokes": [
+            "#dfd5bf 1.5px"
+           ]
+          },
+          {
+           "name": "Stroke",
+           "type": "path",
+           "x": 623,
+           "y": 713.5,
+           "w": 8,
+           "h": 8,
+           "strokes": [
+            "#dfd5bf 1.5px"
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

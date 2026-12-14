@@ -1,0 +1,14 @@
+# A picture edge to edge, as on a slide, with its caption in the bottom-left corner of the safe
+# area. A screen, unlike paper, can show a picture to its very edge.
+areas = """
+figure
+"""
+footer = false
+
+[box.figure]
+bleed = true
+required = true
+
+[box.caption]
+over = "figure"
+place = "bottom-left"

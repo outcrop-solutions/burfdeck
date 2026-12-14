@@ -1,0 +1,10 @@
+<!-- The title page's stack of cards, from the Penpot design (design/title-art.svg), placed on the
+     whole 1920 by 1080 canvas where the design puts it: from 1360 across and 540 down, running off
+     the bottom-right corner. Painted in the look's title colour (cream on the accent look), each
+     card fainter than the one in front. Colours are set in `style`, because an SVG's fill
+     attribute cannot read a CSS variable. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect x="1540" y="540" width="560" height="400" rx="40" style="fill: var(--colour-title); fill-opacity: 0.18"/>
+  <rect x="1450" y="630" width="560" height="400" rx="40" style="fill: var(--colour-title); fill-opacity: 0.4"/>
+  <rect x="1360" y="720" width="560" height="400" rx="40" style="fill: var(--colour-title)"/>
+</svg>

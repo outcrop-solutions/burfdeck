@@ -1,0 +1,1705 @@
+{
+ "name": "Icons",
+ "type": "board",
+ "x": 0,
+ "y": 0,
+ "w": 1016,
+ "h": 373,
+ "fills": [
+  "#201c20"
+ ],
+ "children": [
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 48,
+   "w": 75,
+   "h": 37,
+   "fills": [
+    "#f6eedc"
+   ],
+   "text": "Icons",
+   "font": {
+    "family": "Bricolage Grotesque",
+    "weight": "800",
+    "size": "28",
+    "lineHeight": "1.3",
+    "letterSpacing": "0",
+    "case": "none"
+   }
+  },
+  {
+   "name": "Text",
+   "type": "text",
+   "x": 48,
+   "y": 109,
+   "w": 640,
+   "h": 19,
+   "fills": [
+    "#a0978a"
+   ],
+   "text": "24px grid, 1.5px round strokes, drawn at 16px in the UI. Colour follows the text token they sit with.",
+   "font": {
+    "family": "Atkinson Hyperlegible Next",
+    "weight": "400",
+    "size": "14",
+    "lineHeight": "1.3",
+    "letterSpacing": "0",
+    "case": "none"
+   }
+  },
+  {
+   "name": "Grid",
+   "type": "board",
+   "x": 48,
+   "y": 152,
+   "w": 920,
+   "h": 173,
+   "children": [
+    {
+     "name": "play",
+     "type": "board",
+     "x": 48,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / play",
+       "type": "board",
+       "x": 88,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 96,
+         "y": 157.5,
+         "w": 10.5,
+         "h": 13,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 86,
+       "y": 184,
+       "w": 28,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "play",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "export",
+     "type": "board",
+     "x": 168,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / export",
+       "type": "board",
+       "x": 208,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 220,
+         "y": 155.5,
+         "w": 0,
+         "h": 11,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 215.5,
+         "y": 155.5,
+         "w": 9,
+         "h": 4.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 213,
+         "y": 165.5,
+         "w": 14,
+         "h": 7,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 199,
+       "y": 184,
+       "w": 42,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "export",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "check",
+     "type": "board",
+     "x": 288,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / check",
+       "type": "board",
+       "x": 328,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 333,
+         "y": 159.5,
+         "w": 14,
+         "h": 9.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 322.5,
+       "y": 184,
+       "w": 35,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "check",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "shrink",
+     "type": "board",
+     "x": 408,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / shrink",
+       "type": "board",
+       "x": 448,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 452,
+         "y": 166,
+         "w": 6,
+         "h": 6,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 462,
+         "y": 156,
+         "w": 6,
+         "h": 6,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 462,
+         "y": 155.5,
+         "w": 6.5,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 451.5,
+         "y": 166,
+         "w": 6.5,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 439,
+       "y": 184,
+       "w": 42,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "shrink",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "spill",
+     "type": "board",
+     "x": 528,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / spill",
+       "type": "board",
+       "x": 568,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 571,
+         "y": 160,
+         "w": 15,
+         "h": 12,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 575,
+         "y": 156,
+         "w": 14,
+         "h": 11,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 562.5,
+       "y": 184,
+       "w": 35,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "spill",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "warning",
+     "type": "board",
+     "x": 648,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / warning",
+       "type": "board",
+       "x": 688,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 690.8,
+         "y": 156,
+         "w": 18.4,
+         "h": 15.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 700,
+         "y": 162,
+         "w": 0,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 700,
+         "y": 168.8,
+         "w": 0,
+         "h": 0.2,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 675.5,
+       "y": 184,
+       "w": 49,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "warning",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "error",
+     "type": "board",
+     "x": 768,
+     "y": 152,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / error",
+       "type": "board",
+       "x": 808,
+       "y": 152,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 811,
+         "y": 155,
+         "w": 18,
+         "h": 18,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 817,
+         "y": 161,
+         "w": 6,
+         "h": 6,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 817,
+         "y": 161,
+         "w": 6,
+         "h": 6,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 802.5,
+       "y": 184,
+       "w": 35,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "error",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "branch",
+     "type": "board",
+     "x": 48,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / branch",
+       "type": "board",
+       "x": 88,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 92,
+         "y": 218.5,
+         "w": 4,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 92,
+         "y": 231.5,
+         "w": 4,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 104,
+         "y": 220.5,
+         "w": 4,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 94,
+         "y": 222.5,
+         "w": 0,
+         "h": 9,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 94,
+         "y": 224.5,
+         "w": 12,
+         "h": 7,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 79,
+       "y": 247,
+       "w": 42,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "branch",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "chevron-left",
+     "type": "board",
+     "x": 168,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / chevron-left",
+       "type": "board",
+       "x": 208,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 217,
+         "y": 221,
+         "w": 6,
+         "h": 12,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 178,
+       "y": 247,
+       "w": 84,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "chevron-left",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "chevron-right",
+     "type": "board",
+     "x": 288,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / chevron-right",
+       "type": "board",
+       "x": 328,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 337,
+         "y": 221,
+         "w": 6,
+         "h": 12,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 294.5,
+       "y": 247,
+       "w": 91,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "chevron-right",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "chevron-down",
+     "type": "board",
+     "x": 408,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / chevron-down",
+       "type": "board",
+       "x": 448,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 454,
+         "y": 224,
+         "w": 12,
+         "h": 6,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 418,
+       "y": 247,
+       "w": 84,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "chevron-down",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "layout",
+     "type": "board",
+     "x": 528,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / layout",
+       "type": "board",
+       "x": 568,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 571,
+         "y": 219,
+         "w": 18,
+         "h": 16,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 571,
+         "y": 224,
+         "w": 18,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 580,
+         "y": 224,
+         "w": 0,
+         "h": 11,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 559,
+       "y": 247,
+       "w": 42,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "layout",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "terminal",
+     "type": "board",
+     "x": 648,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / terminal",
+       "type": "board",
+       "x": 688,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 691,
+         "y": 219,
+         "w": 18,
+         "h": 16,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 695,
+         "y": 224,
+         "w": 3,
+         "h": 6,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 700.5,
+         "y": 230,
+         "w": 4.5,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 672,
+       "y": 247,
+       "w": 56,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "terminal",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "moon",
+     "type": "board",
+     "x": 768,
+     "y": 215,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / moon",
+       "type": "board",
+       "x": 808,
+       "y": 215,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 811.3,
+         "y": 219,
+         "w": 16.7,
+         "h": 16.7,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 806,
+       "y": 247,
+       "w": 28,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "moon",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "sliders",
+     "type": "board",
+     "x": 48,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / sliders",
+       "type": "board",
+       "x": 88,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 92,
+         "y": 285,
+         "w": 9,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 105,
+         "y": 285,
+         "w": 3,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 101,
+         "y": 283,
+         "w": 4,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 92,
+         "y": 295,
+         "w": 3,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 99,
+         "y": 295,
+         "w": 9,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 95,
+         "y": 293,
+         "w": 4,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 75.5,
+       "y": 310,
+       "w": 49,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "sliders",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "notes",
+     "type": "board",
+     "x": 168,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / notes",
+       "type": "board",
+       "x": 208,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 213,
+         "y": 281.5,
+         "w": 14,
+         "h": 17,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 216.5,
+         "y": 286.5,
+         "w": 7,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 216.5,
+         "y": 290,
+         "w": 7,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 216.5,
+         "y": 293.5,
+         "w": 4,
+         "h": 0,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 202.5,
+       "y": 310,
+       "w": 35,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "notes",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "clock",
+     "type": "board",
+     "x": 288,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / clock",
+       "type": "board",
+       "x": 328,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 331,
+         "y": 281,
+         "w": 18,
+         "h": 18,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 340,
+         "y": 285.5,
+         "w": 3,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 322.5,
+       "y": 310,
+       "w": 35,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "clock",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "sparkle",
+     "type": "board",
+     "x": 408,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / sparkle",
+       "type": "board",
+       "x": 448,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 453,
+         "y": 281.5,
+         "w": 14,
+         "h": 14,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 464,
+         "y": 294.5,
+         "w": 5,
+         "h": 5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 435.5,
+       "y": 310,
+       "w": 49,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "sparkle",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "grid",
+     "type": "board",
+     "x": 528,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / grid",
+       "type": "board",
+       "x": 568,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 572,
+         "y": 282,
+         "w": 6.5,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 581.5,
+         "y": 282,
+         "w": 6.5,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 572,
+         "y": 291.5,
+         "w": 6.5,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 581.5,
+         "y": 291.5,
+         "w": 6.5,
+         "h": 6.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 566,
+       "y": 310,
+       "w": 28,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "grid",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "close",
+     "type": "board",
+     "x": 648,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / close",
+       "type": "board",
+       "x": 688,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 694,
+         "y": 284,
+         "w": 12,
+         "h": 12,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 694,
+         "y": 284,
+         "w": 12,
+         "h": 12,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 682.5,
+       "y": 310,
+       "w": 35,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "close",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "refresh",
+     "type": "board",
+     "x": 768,
+     "y": 278,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / refresh",
+       "type": "board",
+       "x": 808,
+       "y": 278,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 812,
+         "y": 282,
+         "w": 16,
+         "h": 16,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 823.5,
+         "y": 282.5,
+         "w": 4.5,
+         "h": 4.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 795.5,
+       "y": 310,
+       "w": 49,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "refresh",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "file",
+     "type": "board",
+     "x": 48,
+     "y": 341,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / file",
+       "type": "board",
+       "x": 88,
+       "y": 341,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 93,
+         "y": 344.5,
+         "w": 13.5,
+         "h": 17,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 102,
+         "y": 344.5,
+         "w": 4.5,
+         "h": 4.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 86,
+       "y": 373,
+       "w": 28,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "file",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "search",
+     "type": "board",
+     "x": 168,
+     "y": 341,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / search",
+       "type": "board",
+       "x": 208,
+       "y": 341,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 212,
+         "y": 345,
+         "w": 13,
+         "h": 13,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 223.5,
+         "y": 356.5,
+         "w": 4.5,
+         "h": 4.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 199,
+       "y": 373,
+       "w": 42,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "search",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    },
+    {
+     "name": "plug",
+     "type": "board",
+     "x": 288,
+     "y": 341,
+     "w": 104,
+     "h": 47,
+     "children": [
+      {
+       "name": "icon / Icon / plug",
+       "type": "board",
+       "x": 328,
+       "y": 341,
+       "w": 24,
+       "h": 24,
+       "children": [
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 337,
+         "y": 344.5,
+         "w": 0,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 343,
+         "y": 344.5,
+         "w": 0,
+         "h": 4,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 334.5,
+         "y": 348.5,
+         "w": 11,
+         "h": 8.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        },
+        {
+         "name": "Stroke",
+         "type": "path",
+         "x": 340,
+         "y": 357,
+         "w": 0,
+         "h": 4.5,
+         "strokes": [
+          "#f6eedc 1.5px"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "type": "text",
+       "x": 326,
+       "y": 373,
+       "w": 28,
+       "h": 15,
+       "fills": [
+        "#a0978a"
+       ],
+       "text": "plug",
+       "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3",
+        "letterSpacing": "0",
+        "case": "none"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

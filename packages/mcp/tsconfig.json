@@ -1,0 +1,18 @@
+{
+  // Runs in Node.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "lib": [
+      "ES2023"
+    ],
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src"
+  ],
+  "references": [{ "path": "../format" }, { "path": "../server" }, { "path": "../../apps/desktop" }]
+}

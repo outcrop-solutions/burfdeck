@@ -1,0 +1,16 @@
+# A picture edge to edge, with its caption in the bottom-left corner of the safe area. The
+# picture runs past the safe area to the canvas's edges; the caption stays inside it, since a
+# projector can cut off what is at the very edge. The scrim that keeps the caption readable on
+# any picture is the theme's, part of how a caption over a picture looks.
+areas = """
+figure
+"""
+footer = false
+
+[box.figure]
+bleed = true
+required = true
+
+[box.caption]
+over = "figure"
+place = "bottom-left"

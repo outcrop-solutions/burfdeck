@@ -1,0 +1,178 @@
+{
+  "name": "Phone / two-columns",
+  "type": "board",
+  "x": 0,
+  "y": 0,
+  "w": 390,
+  "h": 844,
+  "fills": [
+    "#fffdf8"
+  ],
+  "children": [
+    {
+      "name": "box.title",
+      "type": "board",
+      "x": 20,
+      "y": 32,
+      "w": 350,
+      "h": 40,
+      "fills": [
+        "#fcefc7"
+      ],
+      "strokes": [
+        "#d99a00 2px solid inner"
+      ],
+      "radius": 6,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 28,
+          "y": 43.5,
+          "w": 30,
+          "h": 17,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "title",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "15",
+            "lineHeight": "1.1"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 66,
+          "y": 44.5,
+          "w": 140,
+          "h": 15,
+          "fills": [
+            "#8a5f00"
+          ],
+          "text": "role: title · shrink",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "11",
+            "lineHeight": "1.3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Safe area",
+      "type": "rectangle",
+      "x": 20,
+      "y": 32,
+      "w": 350,
+      "h": 756,
+      "strokes": [
+        "#c4baa7 1.5px dashed inner"
+      ]
+    },
+    {
+      "name": "box.body",
+      "type": "board",
+      "x": 20,
+      "y": 88,
+      "w": 350,
+      "h": 700,
+      "fills": [
+        "#dce4ff"
+      ],
+      "strokes": [
+        "#2f5bff 2px solid inner"
+      ],
+      "radius": 6,
+      "children": [
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 28,
+          "y": 96,
+          "w": 51,
+          "h": 22,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "body",
+          "font": {
+            "family": "Bricolage Grotesque",
+            "weight": "800",
+            "size": "20",
+            "lineHeight": "1.1"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 28,
+          "y": 120,
+          "w": 126,
+          "h": 15,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "role: body · spill",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "11",
+            "lineHeight": "1.3"
+          }
+        },
+        {
+          "name": "Text",
+          "type": "text",
+          "x": 28,
+          "y": 141,
+          "w": 334,
+          "h": 15,
+          "fills": [
+            "#1c38b3"
+          ],
+          "text": "columns = 1: too narrow for two",
+          "font": {
+            "family": "Atkinson Hyperlegible Mono",
+            "weight": "400",
+            "size": "11",
+            "lineHeight": "1.3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Footer zone",
+      "type": "rectangle",
+      "x": 20,
+      "y": 800,
+      "w": 350,
+      "h": 24,
+      "fills": [
+        "#ede4cf"
+      ],
+      "radius": 4.5
+    },
+    {
+      "name": "Text",
+      "type": "text",
+      "x": 28,
+      "y": 804.5,
+      "w": 98,
+      "h": 15,
+      "fills": [
+        "#7a726b"
+      ],
+      "text": "footer · theme",
+      "font": {
+        "family": "Atkinson Hyperlegible Mono",
+        "weight": "400",
+        "size": "11",
+        "lineHeight": "1.3"
+      }
+    }
+  ]
+}

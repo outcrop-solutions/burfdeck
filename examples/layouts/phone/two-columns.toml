@@ -1,0 +1,13 @@
+# The same layout name and box as the slides' two columns, in one column: a phone is too narrow for
+# two columns of text side by side. A page written for two columns on a slide reads straight down.
+areas = """
+title
+body
+"""
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+required = true

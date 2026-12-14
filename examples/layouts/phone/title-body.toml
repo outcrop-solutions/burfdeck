@@ -1,0 +1,21 @@
+# The workhorse on a phone: a heading and bullets, with the callout and "Curious?" lines under
+# them, as on a slide. The body spills onto more screens when it does not fit at the smallest size.
+areas = """
+title
+body
+callout
+curious
+"""
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+required = true
+
+[box.callout]
+role = "body"
+
+[box.curious]
+role = "caption"

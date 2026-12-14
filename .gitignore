@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output: `tsc -b` writes each package's JavaScript and type files to dist/
+dist/
+*.tsbuildinfo
+
+# Test output (.vitest/ holds the screenshots of failed browser tests)
+coverage/
+.vitest/
+playwright-report/
+test-results/
+
+# Pictures of a deck's screens, drawn by `pnpm preview`
+preview/
+
+# Secrets never go in the repository
+.env
+.env.*
+!.env.example
+*.pem
+
+# Personal Claude Code settings (scripts/worktree-setup.sh copies them between worktrees)
+.claude/settings.local.json
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+*.swp
+Session.vim

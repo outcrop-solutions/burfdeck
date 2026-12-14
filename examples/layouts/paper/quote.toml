@@ -1,0 +1,17 @@
+# A pull quote and who said it, with the speaker notes under it.
+#
+# Stacked with the pages around it (set.toml), not given a sheet of its own. On slides a quote is
+# a pause, a screen with one sentence on it; on paper, read at the reader's own pace, a sheet with
+# one sentence on it is mostly empty paper and breaks up the pages it sits between. Stacked, the
+# empty rows above and below it close up and it reads as a short block in its larger type.
+areas = """
+.
+quote
+caption
+.
+notes
+"""
+rows = "1fr auto auto 1fr auto"
+
+[box.quote]
+required = true

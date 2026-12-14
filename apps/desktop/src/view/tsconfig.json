@@ -1,0 +1,13 @@
+{
+  // The page inside the app's window and the measurer: browser code, which runs the engine. It
+  // shares protocol.ts, the plain shapes passed between the two sides, with the Node project.
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "outDir": "../../dist/view-types",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": [".", "../protocol.ts"],
+  "references": [{ "path": "../../../../packages/format" }, { "path": "../../../../packages/engine" }]
+}

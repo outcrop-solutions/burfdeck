@@ -1,0 +1,18 @@
+{
+  // Runs in both Node (the server) and Chromium (the engine): the code that reads a page exists
+  // once (docs/mvp-plan.md, section 3). So its code must not use Node, and must not use the
+  // browser either.
+  //
+  // It has Node's types anyway, because its tests run in Node and read files from disk (the
+  // check of docs/file-formats.md). What stops the package's own code using Node is the lint
+  // rule for packages/format/src in eslint.config.js, which names the problem when it fires,
+  // rather than a missing type that only says "cannot find name".
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

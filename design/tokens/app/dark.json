@@ -1,0 +1,130 @@
+{
+  "bg": {
+    "base": {
+      "$value": "{neutral.900}",
+      "$type": "color"
+    },
+    "panel": {
+      "$value": "{neutral.850}",
+      "$type": "color"
+    },
+    "raised": {
+      "$value": "{neutral.800}",
+      "$type": "color"
+    },
+    "inset": {
+      "$value": "{neutral.950}",
+      "$type": "color"
+    },
+    "stage": {
+      "$value": "{neutral.950}",
+      "$type": "color"
+    },
+    "hover": {
+      "$value": "{neutral.800}",
+      "$type": "color"
+    },
+    "selected": {
+      "$value": "{cobalt.950}",
+      "$type": "color"
+    }
+  },
+  "border": {
+    "subtle": {
+      "$value": "{neutral.800}",
+      "$type": "color"
+    },
+    "strong": {
+      "$value": "{neutral.700}",
+      "$type": "color"
+    }
+  },
+  "text": {
+    "primary": {
+      "$value": "{neutral.50}",
+      "$type": "color"
+    },
+    "secondary": {
+      "$value": "{neutral.200}",
+      "$type": "color"
+    },
+    "muted": {
+      "$value": "{neutral.400}",
+      "$type": "color"
+    },
+    "on-accent": {
+      "$value": "{neutral.0}",
+      "$type": "color"
+    }
+  },
+  "accent": {
+    "default": {
+      "$value": "{cobalt.500}",
+      "$type": "color"
+    },
+    "hover": {
+      "$value": "{cobalt.600}",
+      "$type": "color"
+    },
+    "pressed": {
+      "$value": "{cobalt.700}",
+      "$type": "color"
+    },
+    "text": {
+      "$value": "{cobalt.300}",
+      "$type": "color"
+    },
+    "subtle": {
+      "$value": "{cobalt.950}",
+      "$type": "color"
+    }
+  },
+  "status": {
+    "fits": {
+      "text": {
+        "$value": "{green.300}",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "{green.900}",
+        "$type": "color"
+      }
+    },
+    "shrunk": {
+      "text": {
+        "$value": "{amber.300}",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "{amber.900}",
+        "$type": "color"
+      }
+    },
+    "spilled": {
+      "text": {
+        "$value": "{cobalt.300}",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "{cobalt.950}",
+        "$type": "color"
+      }
+    },
+    "error": {
+      "text": {
+        "$value": "{red.300}",
+        "$type": "color"
+      },
+      "bg": {
+        "$value": "{red.900}",
+        "$type": "color"
+      }
+    }
+  },
+  "focus": {
+    "ring": {
+      "$value": "{cobalt.400}",
+      "$type": "color"
+    }
+  }
+}

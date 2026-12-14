@@ -1,0 +1,64 @@
+# Packages the app as a Linux AppImage: `pnpm appimage`, which writes apps/desktop/dist/release/.
+# Linux only (docs/mvp-plan.md, section 8).
+#
+# What ships is what build.ts made (the main process, the preload script and the page, with the
+# engine bundled in) and one package of the app's own: node-pty, for the editor panel's
+# terminal. node-pty's compiled part cannot be read from inside the app's archive, so it is
+# unpacked beside it. Its compiled part uses Node's stable native interface, so it is not rebuilt
+# for Electron (npmRebuild: false); but it is compiled again, against an old C library, so the
+# AppImage runs on other Linux machines than the one it was made on (src/pty-for-appimage.ts),
+# and put in by after-pack.cjs. node-pty's sources and its macOS and Windows builds are left out.
+appId: dev.burfdeck.app
+productName: burfdeck
+directories:
+  output: dist/release
+files:
+  - dist/app/**
+  - package.json
+  - "!**/node_modules/node-pty/{prebuilds,src,deps,third_party,scripts,typings}/**"
+  - "!**/node_modules/node-pty/binding.gyp"
+afterPack: after-pack.cjs
+# The burfdeck nvim plugin, and the nvim configuration the editor panel starts nvim with
+# (packages/nvim/app/init.lua, terminal.ts).
+extraResources:
+  - from: ../../packages/nvim/lua
+    to: nvim/lua
+  - from: ../../packages/nvim/app
+    to: nvim/app
+  # The sample project, which the no-project screen's "Start from the sample" copies (home.ts):
+  # the layouts, the themes, and its three decks: the walk-through, "What is burfdeck?" and the
+  # MCP lecture.
+  - from: ../../examples
+    to: examples
+    filter:
+      - layouts/**
+      - themes/**
+      - getting-started/**
+      - what-is-burfdeck/**
+      - mcp-lecture/**
+  # The licences of the two fonts the engine bundles into the page (packages/engine/src/fonts,
+  # stand-in.ts). The build copies the font files under hashed names and leaves the text files
+  # behind, but the fonts' licence (the SIL Open Font Licence) asks for its text to go wherever
+  # the fonts go, so they are shipped here (docs/licences.md). The theme's own fonts already
+  # travel with their licences, inside themes/.
+  - from: ../../packages/engine/src/fonts
+    to: licences/fonts
+    filter:
+      - "*-OFL.txt"
+asarUnpack:
+  - "**/node_modules/node-pty/**"
+npmRebuild: false
+linux:
+  target: AppImage
+  # The icon at every size, made from the design by `pnpm icons` (issue 154). The windows carry
+  # the same icon (main.ts); the `.desktop` file the AppImage installs is matched to them by the
+  # desktop name in package.json, so the taskbar shows burfdeck's icon rather than Electron's.
+  icon: build/icons
+  syncDesktopName: true
+  category: Office
+  executableName: burfdeck
+  synopsis: Presentations written in markdown, in nvim and git
+  # What app launchers show under the name. Without it, the `.desktop` file took package.json's
+  # description, which is written for the people building burfdeck, not those using it.
+  description: Presentations written in markdown, in nvim and git
+artifactName: burfdeck-${version}.AppImage

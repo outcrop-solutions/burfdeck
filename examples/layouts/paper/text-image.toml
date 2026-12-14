@@ -1,0 +1,30 @@
+# Text beside a picture, as on a slide, with the speaker notes across the page under both. When
+# the text spills, its later blocks use title-body: the picture has been seen, and the text gets
+# the whole width.
+#
+# On an upright sheet the picture's column is narrow and tall. A picture is drawn as large as its
+# box allows and centred in it, so a box the whole column's height would leave a landscape picture
+# floating halfway down, far above its caption. The column is split instead: the picture takes a
+# quarter of the height, the caption sits right under it, and the rest of the column is empty.
+# These rows decide where the text splits while the page is fitted on a whole sheet. Stacked
+# (set.toml), every row then shrinks to its content and the picture to at most half the sheet,
+# so the empty row closes up and the notes follow the taller of the two columns.
+areas = """
+title title
+body  figure
+body  caption
+body  .
+notes notes
+"""
+columns = "3fr 2fr"
+rows = "auto 1fr auto 3fr auto"
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+continues-as = "title-body"
+
+[box.figure]
+required = true

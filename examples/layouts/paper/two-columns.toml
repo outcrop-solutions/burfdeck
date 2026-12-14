@@ -1,0 +1,15 @@
+# Two columns of text, as on a slide: one box filled left, then right, then the next sheet. An A4
+# sheet is wide enough for two columns of 12-point text. The speaker notes go under both.
+areas = """
+title
+body
+notes
+"""
+
+[box.title]
+required = true
+
+[box.body]
+flows = true
+columns = 2
+required = true

@@ -1,0 +1,24 @@
+# The demo for the page "Demo: a real server on a real board". The lecture was given with a real
+# server on a real GitHub board; this one runs in a sandbox with a made-up board and no network.
+# You play the model, as on "You are the model": each step is the request an assistant would send.
+title = "An MCP server, by hand"
+
+[[step]]
+run  = "mcp tools/list"
+note = "Conversation 1: the menu the model reads. Point at a name, a description, and the inputs it needs."
+
+[[step]]
+run  = "mcp tools/call list_cards column=Planning"
+note = "Ask 1: “What's still in Planning this sprint?” The model picked list_cards from the menu."
+
+[[step]]
+run  = "mcp tools/call move_card number=1387 to=Done"
+note = "Ask 2: “Mark 1387 as done.” Refused by the server's rules, not by the model being careful."
+
+[[step]]
+run  = "mcp tools/call move_card number=1387 to=Backlog"
+note = "Ask 3: one allowed change, made live."
+
+[[step]]
+run  = "mcp tools/call list_cards column=Backlog"
+note = "It really moved. Reset in this view puts the board back for the next class."

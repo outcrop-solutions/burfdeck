@@ -1,0 +1,6 @@
+Hello from inside the demo.
+
+This terminal runs in a container built from demos/first-demo/Dockerfile,
+beside the deck's pages. It starts the same way every time you present.
+
+Page Down put the command on the line. Nothing ran until you pressed Enter.

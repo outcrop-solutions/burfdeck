@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      Nothing comes from the network: the page's scripts and fonts are the app's own files, and a
+      deck's pictures, videos and sound come from its folder (CLAUDE.md, the four rules). The one
+      connection allowed is to the burfdeck server on this computer. The engine adds one style
+      sheet of its own, so inline styles are allowed. A video is drawn as a still of its first
+      frame, which the engine makes in memory as a blob: picture (packages/engine/src/stills.ts). A
+      deck may let its videos stream from the web while presenting (`stream-videos = true`): a video
+      file's web address, or YouTube's player in a frame. The main process lets only the presenting
+      windows make those requests (main.ts, streamingVideo), so the editor's window, the measurer
+      and exports stay offline whatever this policy allows.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; media-src file: https: http:; frame-src https://www.youtube-nocookie.com; font-src 'self' file: data:; connect-src ws://127.0.0.1:*"
+    />
+    <title>burfdeck</title>
+    <link rel="stylesheet" href="./view.css" />
+  </head>
+  <body>
+    <script type="module" src="./view.ts"></script>
+  </body>
+</html>

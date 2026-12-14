@@ -1,0 +1,33 @@
+{
+  // Settings every TypeScript package shares. Each package's own tsconfig.json extends this
+  // and adds only what differs: where its code runs (Node, Chromium, or both) decides its
+  // `lib` and `types`.
+  //
+  // TypeScript is pinned to 6.0 in the root package.json, not the current 7.0. ESLint's
+  // TypeScript support (typescript-eslint 8.74) works only with TypeScript below 6.1, because
+  // it calls TypeScript's JavaScript API, which the native 7.0 rewrite does not offer yet.
+  // Move to 7 when typescript-eslint supports it.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // `tsc -b` builds the packages in dependency order; these make each package a project
+    // other packages can reference.
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+
+    "types": [],
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  }
+}

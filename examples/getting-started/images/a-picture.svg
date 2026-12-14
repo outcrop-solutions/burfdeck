@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <title>A slide drawn as a page of text beside a picture</title>
+  <!-- Drawn for burfdeck's getting-started deck, in the burfdeck theme's colours. -->
+  <rect x="0" y="0" width="640" height="480" rx="24" fill="#EEF2FF"/>
+  <rect x="48" y="48" width="544" height="384" rx="16" fill="#FFFDF8" stroke="#C9D3FF" stroke-width="4"/>
+  <rect x="88" y="92" width="240" height="28" rx="8" fill="#1B1D24"/>
+  <g fill="#2F5BFF">
+    <rect x="88" y="160" width="14" height="14" rx="3"/>
+    <rect x="88" y="208" width="14" height="14" rx="3"/>
+    <rect x="88" y="256" width="14" height="14" rx="3"/>
+  </g>
+  <g fill="#9AA0AE">
+    <rect x="116" y="160" width="170" height="14" rx="7"/>
+    <rect x="116" y="208" width="140" height="14" rx="7"/>
+    <rect x="116" y="256" width="160" height="14" rx="7"/>
+  </g>
+  <rect x="340" y="150" width="212" height="180" rx="12" fill="#2F5BFF"/>
+  <circle cx="400" cy="205" r="24" fill="#FFFDF8"/>
+  <path d="M352 318 L420 250 L462 290 L494 262 L540 318 Z" fill="#C9D3FF"/>
+  <rect x="340" y="350" width="150" height="12" rx="6" fill="#9AA0AE"/>
+</svg>

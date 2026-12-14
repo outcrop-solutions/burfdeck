@@ -1,0 +1,66 @@
+# The checks every change must pass before it reaches `main`: lint, the type check, the unit
+# tests and the nvim plugin's smoke test. They are the same package scripts a person runs with
+# `pnpm check`, so a change that passes on your machine passes here.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to a pull request cancels the run still going for it, since only the latest push
+# matters. Pushes to `main` each run to the end, so every commit there has a result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the pnpm version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm typecheck
+
+      # The engine's tests run in a real Chromium (vitest.config.ts says why).
+      - name: Install Chromium for the engine's tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      # The app's tests start the real Electron app, with no display (apps/desktop/src/measure.ts).
+      # Electron fetches its own Chromium the first time it is asked where its program is.
+      - name: Install Electron for the app's tests
+        run: pnpm --filter @burfdeck/desktop exec node -e "require('electron')"
+
+      - name: Unit tests
+        run: pnpm test
+
+      # Ubuntu's own nvim package is older than the plugin needs (`nvim -l` arrived in 0.9),
+      # so the current stable release is downloaded instead.
+      - name: Install nvim
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/nvim.tar.gz" \
+            https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: nvim plugin smoke test
+        run: pnpm test:nvim

@@ -1,0 +1,19 @@
+# The paper layout set: handouts on A4 sheets upright, at 96 pixels to the inch, so 16 pixels is
+# 12 points. Drawn in Penpot as the "Paper" boards (design/layouts/paper/).
+#
+# The pages are stacked down each sheet, each only as tall as its content, under a label with its
+# slide number ("Slide 12") and a thin rule. Given a whole sheet each, most pages of a lecture
+# filled a third of it: the sample lecture took 35 sheets, mostly empty paper, and stacked it
+# takes 16. The sheet as it should look is "Paper / stacked sheet" in Penpot
+# (design/layouts/paper/stacked-sheet.png). Title, section and full-image pages still take a sheet
+# of their own (`whole-sheet` in their files).
+#
+# Each page is still fitted on a whole sheet first, so it splits in the same places it would
+# alone, and its text keeps its first size: on paper a long page continues on the next sheet
+# rather than shrinking, so the type is one size through the handout. The layouts' rows only
+# matter for that fitting. Once fitted, the engine sizes every row to its content, so the notes
+# come straight after the content, and caps a picture at half the sheet so its caption stays
+# beside it.
+canvas = { width = 794, height = 1123 }
+print = "A4"
+stack = true

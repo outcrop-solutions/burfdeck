@@ -1,0 +1,22 @@
+# Opens a deck, as on a slide: a kicker at the top, the title and subtitle in the middle of the
+# screen. Phone layouts have no notes box: a phone copy is for reading what was shown.
+areas = """
+kicker
+.
+title
+subtitle
+.
+"""
+rows = "auto 1fr auto auto 1fr"
+footer = false
+# A whole screen even in the scrolling column: a title page is a cover, not a page to read on.
+whole-sheet = true
+
+[box.kicker]
+role = "caption"
+
+[box.title]
+required = true
+
+[box.subtitle]
+role = "caption"

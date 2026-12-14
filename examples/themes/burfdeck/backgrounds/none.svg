@@ -1,0 +1,4 @@
+<!-- Nothing: a background for a layout that wants none where the theme gives one elsewhere. A
+     background can only be replaced, not removed, so a set that should show the page's plain colour
+     names this. Used by the paper and phone sets' title page in the accent look, in place of the cards. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1123"></svg>
