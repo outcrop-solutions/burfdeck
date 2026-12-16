@@ -258,7 +258,7 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
     await room().keyboard.press("Control+u");
   });
 
-  it("passes the wheel in the presenter view on to a program on the alternate screen", async () => {
+  it("passes the wheel and the scroll keys on to a program on the alternate screen, from either window", async () => {
     // The alternate screen, as vim, less and Claude Code's full-screen mode use it, with cat
     // showing what reaches it: with no lines above to scroll back to, xterm.js turns the wheel into
     // the up arrow, which the terminal echoes as ^[[A.
@@ -270,9 +270,30 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
     await view().mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await view().mouse.wheel(0, -100);
     await until(room(), `${terminalText}.includes("^[[A")`);
-    // Out of cat and the alternate screen, and back to the slide.
+    // Shift ↑ there turns the wheel too, for a program that did not take the mouse an arrow key.
     await room().keyboard.press("Control+c");
-    await room().keyboard.type("printf '\\033[?1049l'");
+    await room().keyboard.type("clear; cat -v");
+    await room().keyboard.press("Enter");
+    await new Promise((done) => setTimeout(done, 500));
+    await view().keyboard.press("Shift+ArrowUp");
+    await until(room(), `${terminalText}.includes("^[[A")`);
+    // And for one that took the mouse, as Claude Code's own screen does, the wheel's mouse code (64
+    // is the wheel turned up), from the presenter view's Shift Page Up as from the room's.
+    await room().keyboard.press("Control+c");
+    await room().keyboard.type("printf '\\033[?1000h\\033[?1006h'; clear; cat -v");
+    await room().keyboard.press("Enter");
+    await new Promise((done) => setTimeout(done, 500));
+    await view().keyboard.press("Shift+PageUp");
+    await until(room(), `${terminalText}.includes("^[[<64;")`);
+    await room().keyboard.press("Control+c");
+    await room().keyboard.type("clear; cat -v");
+    await room().keyboard.press("Enter");
+    await new Promise((done) => setTimeout(done, 500));
+    await room().keyboard.press("Shift+ArrowUp");
+    await until(room(), `${terminalText}.includes("^[[<64;")`);
+    // Out of cat, the mouse and the alternate screen, and back to the slide.
+    await room().keyboard.press("Control+c");
+    await room().keyboard.type("printf '\\033[?1000l\\033[?1006l\\033[?1049l'");
     await room().keyboard.press("Enter");
     await room().keyboard.press("Control+BracketRight");
   });

@@ -1060,8 +1060,9 @@ Up step, so a clicker never scrolls. The two windows scroll together: a scroll
 in one is sent through the server to the other, so the room reads the lines the
 presenter is reading. A key typed into the shell, or a step, brings both back
 to the bottom. A program on the alternate screen, such as vim, less or Claude
-Code's full-screen mode, keeps no lines above the screen; there the wheel goes
-to the program, from either window, and it scrolls itself.
+Code (whose main screen is drawn there), keeps no lines above the screen; there
+the wheel and the scroll keys go to the program as turns of the wheel, from
+either window, and it scrolls itself.
 
 **The presenter view drives demos too.** It lists the page's demos, each a
 button that opens it; the demo's steps, with the one on the input line marked

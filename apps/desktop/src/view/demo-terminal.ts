@@ -30,10 +30,16 @@
 //
 // The wheel is taken over from xterm.js rather than left to it: xterm.js scrolls its own view with
 // no word of it to anyone, and scrolls smoothly, a little at a time, so there is no one moment to
-// tell the other window. A program on the alternate screen (vim, less, Claude Code's full-screen
-// mode) has no lines above the screen to scroll back to, and one that asked for the mouse wants the
+// tell the other window. A program on the alternate screen (vim, less, Claude Code's own screen)
+// has no lines above the screen to scroll back to, and one that asked for the mouse wants the
 // wheel itself; both are left to xterm.js, which turns the wheel into keys or mouse codes for the
 // program. The presenter view passes only those on, as the room's window passes on everything.
+//
+// On the alternate screen the scroll keys turn the wheel too, a notch for Shift ↑ or ↓ and several
+// for Shift Page Up or Down, so the program scrolls itself. Claude Code's main screen is drawn
+// there, with the mouse taken: the scroll keys were first handed to it as plain keys, which it
+// ignores, so they did nothing in the very demo they were made for. A real terminal does no
+// better there (its scrollback is empty too); the wheel is the one thing such programs all take.
 //
 // While the demo browser shows one of the demo's pages, a live copy of it is laid over the
 // terminal: the pictures Chrome sends, with a dot where the presenter's mouse is, since the room
@@ -223,10 +229,10 @@ export class DemoTerminal {
     // In the setup terminal every key is the commands' but Ctrl ], the way out, and copy and paste;
     // in a demo, the window keeps a few.
     terminal.attachCustomKeyEventHandler((event) => {
-      // Shift with the arrows or the Page keys scrolls back, where there is anything to scroll back
-      // to; on the alternate screen they go to the program, which may have a use for them.
+      // Shift with the arrows or the Page keys scrolls back, or, on the alternate screen, turns the
+      // wheel for the program there (scrollBy).
       const scroll = scrollKey(event);
-      if (scroll !== undefined && terminal.buffer.active.type === "normal") {
+      if (scroll !== undefined) {
         if (event.type === "keydown") {
           // Kept from the page too, which Page Up would otherwise try to scroll.
           event.preventDefault();
@@ -334,16 +340,48 @@ export class DemoTerminal {
 
   /**
    * Scrolls the view by some lines or screens, negative to go back up, and tells the other window.
-   * False when there is nothing to scroll back through: on the alternate screen, where a program
-   * such as vim draws, the terminal keeps no lines above the screen.
+   * On the alternate screen, where a program such as vim or Claude Code draws and the terminal
+   * keeps no lines above the screen, the program is sent wheel turns instead, to scroll itself.
+   * False only with no terminal on show.
    */
   scrollBy(amount: { lines: number } | { pages: number }): boolean {
     const terminal = this.terminal;
-    if (terminal === undefined || terminal.buffer.active.type !== "normal") return false;
+    if (terminal === undefined) return false;
+    if (terminal.buffer.active.type !== "normal") {
+      // A notch for a line. For a screen, a notch for every three lines, as a program that scrolls
+      // by the wheel usually moves about three lines a notch; how far it goes is the program's.
+      const notches = "lines" in amount ? amount.lines : amount.pages * Math.max(1, Math.round((terminal.rows - 1) / 3));
+      this.turnWheel(notches);
+      return true;
+    }
     if ("lines" in amount) terminal.scrollLines(amount.lines);
     else terminal.scrollPages(amount.pages);
     this.tell();
     return true;
+  }
+
+  /**
+   * Turns the wheel over the middle of the terminal, `notches` times, negative for up: xterm.js
+   * makes of each what it makes of a real one, the mouse code for a program that took the mouse or
+   * an arrow key for one that did not. Without Shift, which xterm.js takes to mean the wheel is not
+   * for the program. Each goes through wheel() below, which lets the presenter view pass it on.
+   */
+  private turnWheel(notches: number): void {
+    const screen = this.host.querySelector<HTMLElement>(".xterm-screen");
+    if (screen === null) return;
+    const box = screen.getBoundingClientRect();
+    for (let notch = 0; notch < Math.abs(notches); notch++) {
+      screen.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaY: Math.sign(notches),
+          deltaMode: WheelEvent.DOM_DELTA_LINE,
+          clientX: box.left + box.width / 2,
+          clientY: box.top + box.height / 2,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }
   }
 
   /**
