@@ -50,8 +50,30 @@ jobs:
       - name: Install Electron for the app's tests
         run: pnpm --filter @burfdeck/desktop exec node -e "require('electron')"
 
+      # Ubuntu 24.04 stops programs from making the private spaces Chromium's sandbox runs in,
+      # unless a security profile names the program. Electron's Chromium then falls back to a
+      # helper that must be installed with root's rights, which it is not, and stops: on the
+      # first run here, every test that starts the app, the measurer or Chrome failed with "The
+      # SUID sandbox helper binary was found, but is not configured correctly". Lifting the
+      # restriction for this throwaway machine lets the sandbox start as it does on a
+      # developer's machine, so the tests run the app as people run it, sandbox and all.
+      - name: Let Chromium's sandbox start
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Unit tests
         run: pnpm test
+
+      # When a picture test fails, the pictures it drew and their differences from the
+      # references are kept for two weeks as the run's download, to look at before deciding
+      # whether the change is right. `pnpm test:ubuntu` draws the same pictures locally.
+      - name: Keep the pictures of failed picture tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: .vitest/attachments/
+          if-no-files-found: ignore
+          retention-days: 14
 
       # Ubuntu's own nvim package is older than the plugin needs (`nvim -l` arrived in 0.9),
       # so the current stable release is downloaded instead.

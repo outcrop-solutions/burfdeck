@@ -538,6 +538,13 @@ export type ClientMessage =
   | { type: "demo-resize"; demo: string; cols: number; rows: number }
   /** Put step `step` (from 0) on the demo's input line, replacing what is there, without running it. */
   | { type: "demo-step"; demo: string; step: number }
+  /**
+   * The presenter scrolled a demo's terminal in this window: `up` is how many lines its view now
+   * sits above the newest line, 0 at the bottom. The server passes it on to the other windows
+   * showing the demo, so the room reads the lines the presenter reads. Counted from the bottom, not
+   * the top, because a window that opened the demo later holds less of its past.
+   */
+  | { type: "demo-scroll"; demo: string; up: number }
   /** Throw the demo's container away and start a fresh one from its image (the presenter view's Reset). */
   | { type: "demo-reset"; demo: string }
   /**
@@ -757,6 +764,11 @@ export type ServerMessage =
    * before this window opened it, sent once on opening: the window clears its terminal first.
    */
   | { type: "demo-output"; demo: string; data: string; replay?: boolean }
+  /**
+   * Scroll a demo's terminal to `up` lines above its newest line (0 is the bottom): another window
+   * showing it scrolled, or a step was put on its input line, which brings both windows back down.
+   */
+  | { type: "demo-scroll"; demo: string; up: number }
   /** A demo's terminal's size in characters, so a window that only watches it draws it the same. */
   | { type: "demo-size"; demo: string; cols: number; rows: number }
   /** A demo's shell ended (`exit` typed, say). Showing the demo again starts a new one. */

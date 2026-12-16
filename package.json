@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:install": "playwright install chromium && pnpm --filter @burfdeck/desktop exec node -e \"require('electron')\"",
+    "test:ubuntu": "sh scripts/test-ubuntu.sh",
     "test:nvim": "nvim --headless -u NONE -l packages/nvim/tests/smoke.lua && nvim --headless -u NONE -l packages/nvim/tests/plugin.lua",
     "preview": "sh scripts/preview.sh",
     "serve": "sh scripts/serve.sh",

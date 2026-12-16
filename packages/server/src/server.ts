@@ -115,6 +115,7 @@ const DEMO_MESSAGES: readonly string[] = [
   "demo-input",
   "demo-resize",
   "demo-step",
+  "demo-scroll",
   "demo-reset",
   "demo-enter",
   "demo-browser-close",
@@ -946,6 +947,9 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         return;
       case "demo-step":
         demos.step(message.demo, message.step);
+        return;
+      case "demo-scroll":
+        demos.scroll(socket, message.demo, message.up);
         return;
       case "demo-reset":
         demos.reset(message.demo, socket).catch(failed);

@@ -10,6 +10,13 @@
 # and put in by after-pack.cjs. node-pty's sources and its macOS and Windows builds are left out.
 appId: dev.burfdeck.app
 productName: burfdeck
+# electron-builder never publishes anything itself: scripts/release.sh makes the GitHub release
+# with gh, after proving the AppImage. Without this line, electron-builder sets up publishing to
+# GitHub on its own whenever a GH_TOKEN is in its environment, which the release workflow sets
+# for gh, and then fails looking for the repository's address. That is what stopped the first
+# "Run workflow" release of 0.2.0 on the public repository, while the same build without a token
+# passed.
+publish: null
 directories:
   output: dist/release
 files:

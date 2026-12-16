@@ -30,7 +30,8 @@
 // Nothing here runs anything: the server runs the commands (packages/server/src/demos.ts), and
 // this draws the terminal it sends and sends back the keys typed into it.
 import type { ClientMessage, DemoQuestion, ServerMessage } from "../protocol.js";
-import { DemoTerminal, demoKey } from "./demo-terminal.js";
+import { demoKey } from "./demo-keys.js";
+import { DemoTerminal } from "./demo-terminal.js";
 import { findIn, shortLink } from "./setup-finds.js";
 import { copyText, openLink } from "./system.js";
 

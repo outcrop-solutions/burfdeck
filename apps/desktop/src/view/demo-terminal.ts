@@ -15,7 +15,25 @@
 // Every key goes to the shell except three, which the presenting window acts on: Page Down and
 // Page Up (the next and the previous step) and Ctrl ] (back to the slide). xterm.js is told to
 // leave those alone, so a presenter's clicker never types into the shell. Enter is left alone too
-// while the step on show opens a web page: that Enter opens it.
+// while the step on show opens a web page: that Enter opens it. Which keys those are is decided in
+// demo-keys.ts.
+//
+// Scrolling back. A step can print more than a screen (Claude Code asking nine questions, say), so
+// the presenter can scroll back through what ran off the top: Shift ↑ and ↓ a line, Shift Page Up
+// and Page Down a screen, and the mouse wheel or trackpad. Both windows draw their own copy of the
+// terminal, so a scroll in one would leave the other where it was, and the class would not see what
+// the presenter is reading. So every scroll the presenter makes is sent to the server, which tells
+// the other window, and that window scrolls to the same place without telling anyone back. The
+// place is counted in lines up from the newest line, because a window that opened the demo later
+// was sent less of the past, so its lines are numbered differently from the top. A key typed into
+// the shell brings both windows back to the bottom, and so does a step (the server sends that).
+//
+// The wheel is taken over from xterm.js rather than left to it: xterm.js scrolls its own view with
+// no word of it to anyone, and scrolls smoothly, a little at a time, so there is no one moment to
+// tell the other window. A program on the alternate screen (vim, less, Claude Code's full-screen
+// mode) has no lines above the screen to scroll back to, and one that asked for the mouse wants the
+// wheel itself; both are left to xterm.js, which turns the wheel into keys or mouse codes for the
+// program. The presenter view passes only those on, as the room's window passes on everything.
 //
 // While the demo browser shows one of the demo's pages, a live copy of it is laid over the
 // terminal: the pictures Chrome sends, with a dot where the presenter's mouse is, since the room
@@ -34,6 +52,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import type { ClientMessage } from "../protocol.js";
+import { demoKey, scrollKey } from "./demo-keys.js";
 import { copyText, openLink, pasteText } from "./system.js";
 
 /** How a demo's terminal looks: the theme's code style on the page it was opened from. */
@@ -48,22 +67,6 @@ export interface DemoLook {
   foreground: string;
   /** The layout set's canvas, which `size` is measured on. */
   canvas: { width: number; height: number };
-}
-
-/** What a presenting window does with the keys it keeps from the shell. */
-export type DemoKey = "next-step" | "previous-step" | "back" | "show-browser";
-
-/** The demo key a key press is, if it is one. */
-export function demoKey(event: KeyboardEvent): DemoKey | undefined {
-  if (event.key === "PageDown") return "next-step";
-  if (event.key === "PageUp") return "previous-step";
-  // By the key's place, not its character, so it is the same key on every keyboard layout.
-  if (event.ctrlKey && event.code === "BracketRight") return "back";
-  // Back to the demo browser, left running when Ctrl ] came back from it. Not plain B, which the
-  // presenter types in the terminal; with Ctrl and Shift, as copying and pasting are in the setup
-  // terminal, so a shell's own Ctrl B (back a character) still reaches it.
-  if (event.ctrlKey && event.shiftKey && !event.altKey && event.code === "KeyB") return "show-browser";
-  return undefined;
 }
 
 /** Copy or paste, by Ctrl Shift C and Ctrl Shift V, by the key's place as Ctrl ] is. */
@@ -85,6 +88,13 @@ function fromBase64(data: string): string | undefined {
 
 /** The presenter view draws its copy at this size and then scales it to fit; the setup terminal too. */
 const PRESENTER_FONT_SIZE = 14;
+
+/**
+ * How many lines a terminal keeps above its screen to scroll back through. xterm.js keeps 1,000 by
+ * default; the server replays up to 400,000 characters of a demo's past to a window that opens it
+ * (MAX_BACKLOG in packages/server/src/demos.ts), several thousand lines, so this keeps all of them.
+ */
+const SCROLLBACK = 10_000;
 
 /** The live copy of the page the demo browser shows, with the presenter's pointer. */
 class BrowserCopy {
@@ -149,6 +159,16 @@ export class DemoTerminal {
   selected: (some: boolean) => void = () => undefined;
   /** Told what the setup terminal put on the clipboard: what was selected, or what a program copied. */
   copied: (text: string) => void = () => undefined;
+  /** Whether the view is scrolled up from the bottom, by this window or the other one. */
+  private scrolledUp = false;
+  /** The part of a line the wheel has moved but not yet scrolled: a trackpad sends a pixel at a time. */
+  private wheelRest = 0;
+  /**
+   * True while a wheel event is passed on to a program on the alternate screen, or one that asked
+   * for the mouse: what xterm.js makes of it in that moment is the wheel's, for the presenter view
+   * to pass on.
+   */
+  private wheeling = false;
 
   /**
    * `holds` says which other keys the presenting window keeps from the shell, decided as each is
@@ -165,6 +185,8 @@ export class DemoTerminal {
     this.host.className = "demo-host";
     this.root.append(this.host, this.browser.root);
     new ResizeObserver(() => this.layout()).observe(this.root);
+    // Before xterm.js sees it, which is why it is caught on the way down to xterm's own elements.
+    this.host.addEventListener("wheel", (event) => this.wheel(event), { capture: true, passive: false });
   }
 
   /** Shows `demo`'s terminal, asking the server for it; a terminal already showing it is kept. */
@@ -182,6 +204,7 @@ export class DemoTerminal {
       fontSize: this.role === "audience" ? this.audienceFontSize(look) : PRESENTER_FONT_SIZE,
       lineHeight: Math.max(1, Math.min(1.6, look.lineHeight * 0.85)),
       cursorBlink: true,
+      scrollback: SCROLLBACK,
       // Nothing the shell prints can make a demo's window open a link. In the setup terminal, a
       // link a program marks as one (the OSC 8 code) opens in the presenter's browser when clicked.
       linkHandler: this.role === "setup" ? { activate: (_event, link) => openLink(link) } : null,
@@ -200,6 +223,17 @@ export class DemoTerminal {
     // In the setup terminal every key is the commands' but Ctrl ], the way out, and copy and paste;
     // in a demo, the window keeps a few.
     terminal.attachCustomKeyEventHandler((event) => {
+      // Shift with the arrows or the Page keys scrolls back, where there is anything to scroll back
+      // to; on the alternate screen they go to the program, which may have a use for them.
+      const scroll = scrollKey(event);
+      if (scroll !== undefined && terminal.buffer.active.type === "normal") {
+        if (event.type === "keydown") {
+          // Kept from the page too, which Page Up would otherwise try to scroll.
+          event.preventDefault();
+          this.scrollBy(scroll);
+        }
+        return false;
+      }
       if (this.role !== "setup") return demoKey(event) === undefined && !this.holds(event);
       const clipboard = clipboardKey(event);
       if (clipboard === undefined) return demoKey(event) !== "back";
@@ -239,12 +273,20 @@ export class DemoTerminal {
       terminal.loadAddon(this.fit);
       this.fit.fit();
       terminal.onData((data) => this.send({ type: "demo-input", demo, data }));
+      terminal.onKey(() => this.typed());
       terminal.onResize(({ cols, rows }) => this.send({ type: "demo-resize", demo, cols, rows }));
       this.send({ type: "demo-open", demo, cols: terminal.cols, rows: terminal.rows, role: "audience", screen: windowScreen() });
     } else {
-      // The presenter view sends only the keys pressed in it. Its terminal also answers what the
-      // shell asks a terminal (where the cursor is, say); passing those on too would answer twice.
-      terminal.onKey(({ key }) => this.send({ type: "demo-input", demo, data: key }));
+      // The presenter view sends only the keys pressed in it, and what the wheel makes for a
+      // program that takes the wheel itself. Its terminal also answers what the shell asks a
+      // terminal (where the cursor is, say); passing those on too would answer twice.
+      terminal.onKey(({ key }) => {
+        this.send({ type: "demo-input", demo, data: key });
+        this.typed();
+      });
+      terminal.onData((data) => {
+        if (this.wheeling) this.send({ type: "demo-input", demo, data });
+      });
       this.send({ type: "demo-open", demo, role: "presenter", screen: windowScreen() });
     }
     terminal.focus();
@@ -257,6 +299,8 @@ export class DemoTerminal {
     this.terminal = undefined;
     this.fit = undefined;
     this.demo = undefined;
+    this.scrolledUp = false;
+    this.wheelRest = 0;
     this.host.replaceChildren();
     this.browsing(false);
   }
@@ -286,6 +330,81 @@ export class DemoTerminal {
     if (demo !== this.demo || this.terminal === undefined) return;
     if (replay) this.terminal.reset();
     this.terminal.write(data);
+  }
+
+  /**
+   * Scrolls the view by some lines or screens, negative to go back up, and tells the other window.
+   * False when there is nothing to scroll back through: on the alternate screen, where a program
+   * such as vim draws, the terminal keeps no lines above the screen.
+   */
+  scrollBy(amount: { lines: number } | { pages: number }): boolean {
+    const terminal = this.terminal;
+    if (terminal === undefined || terminal.buffer.active.type !== "normal") return false;
+    if ("lines" in amount) terminal.scrollLines(amount.lines);
+    else terminal.scrollPages(amount.pages);
+    this.tell();
+    return true;
+  }
+
+  /**
+   * The other window scrolled to `up` lines above the newest line, or a step was put on the input
+   * line (`up` is 0): this one goes to the same place, and tells no one, so the two never echo.
+   */
+  scrollTo(demo: string, up: number): void {
+    const terminal = this.terminal;
+    if (demo !== this.demo || terminal === undefined) return;
+    const buffer = terminal.buffer.active;
+    terminal.scrollToLine(Math.max(0, buffer.baseY - up));
+    this.scrolledUp = up > 0;
+  }
+
+  /** How many lines the view sits above the newest line: 0 at the bottom. */
+  private linesUp(): number {
+    const buffer = this.terminal?.buffer.active;
+    return buffer === undefined ? 0 : Math.max(0, buffer.baseY - buffer.viewportY);
+  }
+
+  /** Tells the server where this window scrolled to, for the other window; the setup terminal has none. */
+  private tell(): void {
+    const up = this.linesUp();
+    this.scrolledUp = up > 0;
+    if (this.role !== "setup" && this.demo !== undefined) this.send({ type: "demo-scroll", demo: this.demo, up });
+  }
+
+  /**
+   * A key went to the shell: back to the bottom, in both windows, where what was typed shows.
+   * xterm.js brings its own view down on typing, but not the other window's.
+   */
+  private typed(): void {
+    if (!this.scrolledUp) return;
+    this.terminal?.scrollToBottom();
+    this.tell();
+  }
+
+  /** The mouse wheel or trackpad over the terminal: scrolls back through it, as the scroll keys do. */
+  private wheel(event: WheelEvent): void {
+    const terminal = this.terminal;
+    if (terminal === undefined) return;
+    if (terminal.buffer.active.type !== "normal" || terminal.modes.mouseTrackingMode !== "none") {
+      // The program's to have: xterm.js turns it into keys or mouse codes as it handles this event.
+      this.wheeling = true;
+      setTimeout(() => (this.wheeling = false), 0);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    // In lines. A pixel delta is divided by a line's height as drawn, which in the presenter view is
+    // after its copy is scaled down to fit.
+    const drawn = this.host.querySelector<HTMLElement>(".xterm-screen")?.getBoundingClientRect().height ?? 0;
+    const lineHeight = drawn > 0 ? drawn / terminal.rows : 16;
+    const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? event.deltaY * terminal.rows : event.deltaY / lineHeight;
+    // Turned round, the part of a line left over is dropped, so the first notch back moves at once.
+    if (Math.sign(lines) !== Math.sign(this.wheelRest)) this.wheelRest = 0;
+    this.wheelRest += lines;
+    const whole = Math.trunc(this.wheelRest);
+    if (whole === 0) return;
+    this.wheelRest -= whole;
+    this.scrollBy({ lines: whole });
   }
 
   /** The terminal's size, which the audience's window set: the presenter view draws the same. */

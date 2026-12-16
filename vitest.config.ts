@@ -39,6 +39,23 @@ const chromium = {
   // The presentation canvas's own size, so a whole slide is on screen at its real size.
   viewport: { width: 1920, height: 1080 },
   instances: [{ browser: "chromium" as const }],
+  // How closely a picture test's drawing must match its reference picture. The references are
+  // made on a developer's machine, and GitHub's Ubuntu machines smooth the edges of letters a
+  // little differently: every line breaks in the same place, but on the first run there, 61
+  // pictures differed at the edges of their letters (up to 1.3% of a picture's pixels).
+  //
+  // A share of pixels allowed to differ would have hidden that, but at more than 1% it would also
+  // hide a word moving to the next line. A difference of colour allowed per pixel does better:
+  // smoothing only softens an edge, while a real change puts ink where there was none. In the
+  // same Ubuntu image as GitHub's (`pnpm test:ubuntu`), 0.3 passed every smoothing difference
+  // and 0.25 did not, while 5 real changes (code panels gaining padding, a code line wrapping
+  // differently) still failed at 0.45. 0.35 leaves room above 0.3 in case GitHub's machines
+  // shift a little.
+  //
+  // On a developer's own machine (no CI variable) the comparison keeps Vitest's default of 0.1,
+  // which is where every change is checked before its pull request, so a change too small for
+  // GitHub to see is still seen there.
+  ...(process.env.CI ? { expect: { toMatchScreenshot: { comparatorName: "pixelmatch" as const, comparatorOptions: { threshold: 0.35 } } } } : {}),
 };
 
 export default defineConfig({

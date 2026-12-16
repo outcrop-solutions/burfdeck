@@ -1053,6 +1053,16 @@ is running in the terminal, such as vim. Leaving a demo keeps its session; going
 back to it finds it as it was left. On the slide, D opens the page's next demo
 after the last one shown.
 
+A step can print more than a screen, so the terminal scrolls back: Shift ↑ and
+Shift ↓ a line at a time, Shift Page Up and Shift Page Down a screen at a time,
+and the mouse wheel or trackpad, in either window. Only plain Page Down and Page
+Up step, so a clicker never scrolls. The two windows scroll together: a scroll
+in one is sent through the server to the other, so the room reads the lines the
+presenter is reading. A key typed into the shell, or a step, brings both back
+to the bottom. A program on the alternate screen, such as vim, less or Claude
+Code's full-screen mode, keeps no lines above the screen; there the wheel goes
+to the program, from either window, and it scrolls itself.
+
 **The presenter view drives demos too.** It lists the page's demos, each a
 button that opens it; the demo's steps, with the one on the input line marked
 and each step's `note` beside it, any of which can be clicked to put that step
@@ -1466,6 +1476,7 @@ properly.
 | What a demo needs from the presenter, and what it leaves behind | A demo may ask questions at Setup (`[[ask]]`, a file shown read-only or a value in a variable), answered once on each computer and kept there, never in the deck; run setup commands (`[[setup]]`) in a terminal only the presenter sees, for passphrases and logins; and run cleanup commands (`[[cleanup]]`) out of sight at Setup, on Reset and when burfdeck closes, never when presenting ends, each one whatever happened to the one before | Section 11 |
 | Showing a web page from a demo | A step may open a page (`open`): Enter opens it in Google Chrome, in kiosk mode on the presenter's own screen, with a profile of burfdeck's own that is signed in once; the room sees a live copy, with the pointer, in place of the terminal. Not a browser inside burfdeck (no logins), not the everyday profile (Chrome will not open it full screen or let it be steered), not a copy of the screen (it would show the presenter view) | Section 11 |
 | One demo through many slides | A step may name its slide (`page`), and the steps after it belong to the same slide. The presenter view lists only the slide on show's steps, ticks each once Enter has run it, and says when they are all done; a marker under the slide names the page's demos and how many of their steps have run. Chosen over one long list, where the presenter lost their place among forty steps, and over stopping Page Down at the slide's last step, which would stop a presenter running ahead on purpose | Section 11 |
+| Scrolling back through a demo's terminal | Shift with ↑ and ↓ or with Page Up and Page Down, and the mouse wheel, in either presenting window; the two windows keep one scroll position, passed through the server, and typing or a step brings both back to the bottom. Chosen over leaving each window's scrolling its own, where the class would not see what the presenter reads, and over plain Page Up, which a clicker sends to step | Section 11 |
 | How a demo's terminal looks | The theme's `code` role, in the look the theme's `[demo]` names, or the default look, at the `size` it gives, or the code role's largest; the same on every slide. Chosen over the look of the slide the demo is opened from, which changed the terminal's colours from slide to slide, and over the app's own fixed dark colours, which would take a colour away from the theme | Section 11 |
 | A code line too wide for its box | The block steps down through the code sizes, apart from the rest of the page, until it fits; if it is too wide even at the smallest, its long lines wrap, each continuation two characters past its line's own indent, and it is reported. Never cut off at the side, as it was until then without a word (#151) | Section 4 |
 

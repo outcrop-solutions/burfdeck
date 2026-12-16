@@ -39,6 +39,9 @@
 // While a demo is on show (summary, section 11, "Demos"), every key goes to its terminal except:
 //
 //   Page Down, Page Up              put the next or the previous step on the input line
+//   Shift ↑ ↓, Shift Page Up/Down   scroll the terminal back a line or a screen, and down again
+//                                   (the mouse wheel too); both windows scroll together, and a
+//                                   key typed or a step brings both back to the bottom
 //   Ctrl ]                          back to the slide
 //   Enter, on a step that opens     open it in the demo browser, full screen on the presenter's
 //   a web page                      screen; the room sees a copy in place of the terminal. Ctrl ]
@@ -58,7 +61,8 @@ import { buildsOf, DEFAULT_BUILD, showBuilds } from "./builds.js";
 import { DemoSetupDialog } from "./demo-setup-dialog.js";
 import { layoutOf, swapScreens } from "./transitions.js";
 import { clipTime, streaming, VideoStage, videosOf } from "./clips.js";
-import { DemoTerminal, demoKey, type DemoLook } from "./demo-terminal.js";
+import { demoKey, scrollKey } from "./demo-keys.js";
+import { DemoTerminal, type DemoLook } from "./demo-terminal.js";
 import { canvasOf, frameCanvas, laidOut, optionsFor, planOf, ready, themeFonts, themeOf } from "./pages.js";
 import { stepAside } from "./system.js";
 
@@ -513,6 +517,13 @@ export function startPresenting(address: string, startPage: string | undefined, 
       return;
     }
     if (state.demo !== undefined) {
+      // Shift with the arrows or Page keys scrolls the terminal back. Its own terminal does that
+      // when it has the keyboard; this is for when a button in the presenter view has it.
+      const scroll = scrollKey(event);
+      if (scroll !== undefined && !event.defaultPrevented && terminal.scrollBy(scroll)) {
+        event.preventDefault();
+        return;
+      }
       // A demo is on show: its terminal has every key but these four.
       const key = demoKey(event);
       if (key === undefined) return;
@@ -679,6 +690,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
         presenter?.demos(state);
       } else if (message.type === "demo-output") {
         terminal.output(message.demo, message.data, message.replay === true);
+      } else if (message.type === "demo-scroll") {
+        terminal.scrollTo(message.demo, message.up);
       } else if (message.type === "demo-size") {
         terminal.size(message.demo, message.cols, message.rows);
       } else if (message.type === "demo-ended") {
@@ -961,6 +974,7 @@ function presenterView(
         ? [["Ctrl ]", "In the browser: back to the terminal, the page left running"]]
         : [
             ["PgDn PgUp", "Next and previous step"],
+            ["Shift ↑↓ PgUp PgDn", "Scroll back, and down"],
             ["Enter", onLine?.open !== undefined ? "Open the page" : onLine?.showBrowser === true && showing.browserOpen ? "Show the browser" : "Run the step"],
             ...(showing.browserOpen ? [["Ctrl Shift B", "Back to the browser, as it was left"] as [string, string]] : []),
             ["Ctrl ]", "Back to slide"],

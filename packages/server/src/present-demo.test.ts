@@ -198,6 +198,82 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
     expect(await view().evaluate(`document.querySelector("#presenter .progress-row .demo-badge")?.textContent`)).toBe("DemoHello · steps done ✓D");
     await room().keyboard.press("d");
     await until(room(), `${terminalText}.includes("hello from the demo")`);
+  });
+
+  it("scrolls back through a long output in both windows together, and comes back down on typing", async () => {
+    /** The rows on show in a window's demo terminal, as text. */
+    const rows = (window: Page): Promise<string[]> => window.evaluate(`[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].map((row) => row.textContent.trimEnd())`);
+    const atBottom = (window: Page): Promise<boolean> => window.evaluate(`[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    /** Waits until both windows show the same rows, and gives them. */
+    const together = async (): Promise<string[]> => {
+      const deadline = Date.now() + 5_000;
+      for (;;) {
+        const [seen, read] = [await rows(room()), await rows(view())];
+        if (JSON.stringify(seen) === JSON.stringify(read)) return seen;
+        if (Date.now() > deadline) expect(read).toEqual(seen);
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    };
+    // Far more lines than a screen holds, on an emptied input line.
+    await room().keyboard.press("Control+e");
+    await room().keyboard.press("Control+u");
+    await room().keyboard.type("seq 1 200");
+    await room().keyboard.press("Enter");
+    await until(room(), `[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    await until(view(), `[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+
+    // Shift Page Up in the presenter view scrolls back a screen, and the room's window follows.
+    await view().keyboard.press("Shift+PageUp");
+    await until(view(), `![...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    const screenBack = await together();
+    expect(await atBottom(room())).toBe(false);
+    // Shift ↑ a line further.
+    await view().keyboard.press("Shift+ArrowUp");
+    await until(view(), `JSON.stringify([...document.querySelectorAll(".demo-terminal .xterm-rows > div")].map((row) => row.textContent.trimEnd())) !== ${JSON.stringify(JSON.stringify(screenBack))}`);
+    const lineBack = await together();
+    expect(lineBack).not.toEqual(screenBack);
+
+    // The wheel in the room's window scrolls further back, and the presenter view follows.
+    const box = await room().locator(".demo-terminal").boundingBox();
+    if (box === null) throw new Error("The room's demo terminal is not on show.");
+    await room().mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await room().mouse.wheel(0, -400);
+    await until(room(), `JSON.stringify([...document.querySelectorAll(".demo-terminal .xterm-rows > div")].map((row) => row.textContent.trimEnd())) !== ${JSON.stringify(JSON.stringify(lineBack))}`);
+    expect(await together()).not.toEqual(lineBack);
+
+    // A key typed into the shell brings both windows back to the bottom, where it shows.
+    await view().keyboard.press("x");
+    await until(room(), `[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    await together();
+    await view().keyboard.press("Backspace");
+
+    // Plain Page Up, a clicker's key, steps rather than scrolls, and the step brings both windows
+    // back down to the input line it is put on.
+    await room().keyboard.press("Shift+PageUp");
+    await until(view(), `![...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    await view().keyboard.press("PageUp");
+    await until(room(), `[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    await until(view(), `[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "200")`);
+    await room().keyboard.press("Control+e");
+    await room().keyboard.press("Control+u");
+  });
+
+  it("passes the wheel in the presenter view on to a program on the alternate screen", async () => {
+    // The alternate screen, as vim, less and Claude Code's full-screen mode use it, with cat
+    // showing what reaches it: with no lines above to scroll back to, xterm.js turns the wheel into
+    // the up arrow, which the terminal echoes as ^[[A.
+    await room().keyboard.type("printf '\\033[?1049h'; cat -v");
+    await room().keyboard.press("Enter");
+    await new Promise((done) => setTimeout(done, 500));
+    const box = await view().locator("#presenter .demo-terminal").boundingBox();
+    if (box === null) throw new Error("The presenter view's demo terminal is not on show.");
+    await view().mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await view().mouse.wheel(0, -100);
+    await until(room(), `${terminalText}.includes("^[[A")`);
+    // Out of cat and the alternate screen, and back to the slide.
+    await room().keyboard.press("Control+c");
+    await room().keyboard.type("printf '\\033[?1049l'");
+    await room().keyboard.press("Enter");
     await room().keyboard.press("Control+BracketRight");
   });
 });

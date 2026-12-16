@@ -548,6 +548,17 @@ export class DemoRoom<Client> {
   }
 
   /**
+   * One window showing `name` scrolled its terminal: the others showing it scroll to the same
+   * place, so the class reads the lines the presenter is reading. Not sent back to the window that
+   * scrolled, which is already there; sending it back could fight a presenter still scrolling.
+   */
+  scroll(client: Client, name: string, up: number): void {
+    if (!Number.isFinite(up)) return;
+    const message: ServerMessage = { type: "demo-scroll", demo: name, up: Math.max(0, Math.floor(up)) };
+    for (const watcher of this.watchers.get(name) ?? []) if (watcher !== client) this.clients.send(watcher, message);
+  }
+
+  /**
    * Puts step `index` on the demo's input line, replacing whatever is there, and never runs it:
    * Enter is always the presenter's. The line is cleared with Ctrl E and Ctrl U (to the line's end,
    * then everything before the cursor), which bash, zsh and Python's prompt all understand, and so
@@ -565,6 +576,9 @@ export class DemoRoom<Client> {
     if (step === undefined || session === undefined) return;
     this.steps.set(name, index);
     this.touched.set(name, false);
+    // Back to the bottom in every window, where the step is going: a presenter scrolled up to read
+    // an earlier output would otherwise not see the step arrive.
+    this.toWatchers(name, { type: "demo-scroll", demo: name, up: 0 });
     if (step.run === undefined) {
       // A step that opens a web page leaves the input line empty: Enter opens the page.
       session.pty.write("\x05\x15");
