@@ -118,6 +118,36 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 const markdown = unified().use(remarkParse).use(remarkGfm);
 
+/**
+ * A box's markdown exactly as the author wrote it, for a program that shows the box somewhere
+ * burfdeck does not draw: a phone used as a remote shows the page's `::: cues` and `::: notes`
+ * this way. Empty when the page has no such box, or nothing in it.
+ *
+ * Why the written lines and not the parsed items turned back into markdown: turning markdown back
+ * into text needs a second library that would write it its own way (a `*` bullet comes back as
+ * `-`, a numbered list renumbered), so the author would see notes that are not quite theirs. Every
+ * item already keeps its first and last line in the file, so the lines themselves are taken
+ * instead. `text` must be the same text `page` was read from, or the lines will be the wrong ones.
+ *
+ * Items on lines next to each other stay together (a list's bullets and sub-bullets, a long
+ * paragraph); anything further apart is separated by one blank line, which is how markdown tells
+ * two paragraphs apart. A box named twice in a page gives both blocks, in order, the same way.
+ */
+export function boxMarkdown(page: Page, text: string, box: string): string {
+  const items = page.boxes[box]?.items ?? [];
+  if (items.length === 0) return "";
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  // Each item's lines, as stretches of the file, in order, with stretches that touch or overlap
+  // joined into one. A bullet ends before its sub-bullets begin, so they touch rather than overlap.
+  const stretches: { from: number; to: number }[] = [];
+  for (const item of [...items].sort((a, b) => a.line - b.line)) {
+    const last = stretches.at(-1);
+    if (last !== undefined && item.line <= last.to + 1) last.to = Math.max(last.to, item.endLine);
+    else stretches.push({ from: item.line, to: item.endLine });
+  }
+  return stretches.map(({ from, to }) => lines.slice(from - 1, to).join("\n")).join("\n\n");
+}
+
 /** A stretch of the page that is all outside a box, or all inside one. */
 interface Part {
   box?: string;

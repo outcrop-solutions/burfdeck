@@ -778,9 +778,11 @@ function demosChanged(message: Extract<ServerMessage, { type: "demos" }>): void 
  * Presents from `page`. A demo that is not ready is said first, in a notice that stays, so it is
  * found now rather than at its slide; presenting starts anyway, since most slides need no demo.
  * With `slidesOnly` (Shift P), the slides alone, full screen on this window's screen, with no
- * presenter view: a quick look at how the slides present, from the desk.
+ * presenter view: a quick look at how the slides present, from the desk. With `presenter` (Ctrl P),
+ * the presenter view even on one screen, to rehearse with it at a desk (issue 225): there P alone
+ * gives it only when burfdeck was started with --presenter, which the author cannot see from here.
  */
-function present(page: string, slidesOnly = false): void {
+function present(page: string, slidesOnly = false, presenter = false): void {
   const waiting = (demos?.demos ?? []).filter((demo) => demo.state !== "ready");
   if (waiting.length > 0) {
     toast(
@@ -789,7 +791,7 @@ function present(page: string, slidesOnly = false): void {
       { stays: true, icon: "⚠" },
     );
   }
-  send({ type: "present", page, screen: windowScreen(), ...(slidesOnly ? { slidesOnly } : {}) });
+  send({ type: "present", page, screen: windowScreen(), ...(slidesOnly ? { slidesOnly } : presenter ? { presenter } : {}) });
 }
 
 /**
@@ -865,10 +867,11 @@ function windowScreen(): { x: number; y: number; width: number; height: number }
 
 /**
  * Presents the deck from the page on show: what P and the title bar's Present button both do.
- * Shift P, or Shift and the button, presents the slides alone.
+ * Shift P, or Shift and the button, presents the slides alone; Ctrl P, or Ctrl and the button, with
+ * the presenter view even on one screen.
  */
-function presentShown(slidesOnly = false): void {
-  if (shown !== undefined) present(shown.page, slidesOnly);
+function presentShown(slidesOnly = false, presenter = false): void {
+  if (shown !== undefined) present(shown.page, slidesOnly, presenter);
 }
 
 /** Gives the keyboard back to nvim, without a click, which nvim would take as a click in its text. */
@@ -951,6 +954,12 @@ function searchItems(query: string): SearchItem[] {
             label: "Present the slides only",
             detail: "From the page on show, full screen on this screen, with no presenter view: a quick look at the slides (Shift P)",
             run: () => presentShown(true),
+          },
+          {
+            kind: "App",
+            label: "Present with the presenter view",
+            detail: "From the page on show, with the presenter view even on one screen, over the slides: to rehearse at a desk (Ctrl P)",
+            run: () => presentShown(false, true),
           },
         ];
   const leave: SearchItem[] = [{ kind: "App", label: "Open another deck or project…", detail: "Close this deck, saving what you choose, and go back to the start screen", run: leaveDeck }];
@@ -1174,10 +1183,10 @@ function connect(address: string): void {
       return;
     }
     // P presents the deck from the page on show, in a window of its own (present.ts); Shift P,
-    // the slides alone, with no presenter view.
+    // the slides alone, with no presenter view; Ctrl P, with the presenter view even on one screen.
     if ((event.key === "p" || event.key === "P") && shown !== undefined) {
       event.preventDefault();
-      presentShown(event.shiftKey);
+      presentShown(event.shiftKey, event.ctrlKey);
       return;
     }
     const current = shown === undefined ? -1 : deck.pages.indexOf(shown.page);
@@ -1205,7 +1214,7 @@ if (mode === "terminal") {
 
 if (mode === "present" || mode === "presenter") {
   const address = parameters.get("server");
-  if (address !== null) startPresenting(address, parameters.get("page") ?? undefined, mode === "presenter" ? "presenter" : "audience");
+  if (address !== null) startPresenting(address, parameters.get("page") ?? undefined, mode === "presenter" ? "presenter" : "audience", parameters.get("alone") === "1");
 }
 
 if (mode === "window" && window.burfdeckTerminal !== undefined) {
@@ -1258,8 +1267,8 @@ if (mode === "window" && window.burfdeckTerminal !== undefined) {
   const port = new URL(parameters.get("server") ?? "ws://127.0.0.1:0/").port;
   bars = new AppBars(
     port,
-    (slidesOnly) => {
-      presentShown(slidesOnly);
+    (slidesOnly, presenter) => {
+      presentShown(slidesOnly, presenter);
     },
     () => {
       // The next page with problems after the one on show, round to the start.

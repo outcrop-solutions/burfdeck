@@ -293,3 +293,23 @@ function textOf(nodes: unknown[]): string {
     })
     .join("");
 }
+
+/**
+ * The steps of a demo that belong to a page, by index: a step naming the page in `page`, and the
+ * steps after it up to the next step naming a page. Undefined when the demo's steps name no pages
+ * at all, so every step is listed on every slide, as before steps could be grouped.
+ *
+ * Here rather than in the presenter view because two places list a slide's steps and must agree:
+ * the presenter view, and the server's answer to a phone used as a remote (`current_slide` while a
+ * demo is on show). Two copies of the rule could list different steps for the same slide.
+ */
+export function stepsForPage(steps: readonly { page?: string }[], page: string | undefined): number[] | undefined {
+  if (!steps.some((step) => step.page !== undefined)) return undefined;
+  let current: string | undefined;
+  const indexes: number[] = [];
+  steps.forEach((step, index) => {
+    current = step.page ?? current;
+    if (current !== undefined && current === page) indexes.push(index);
+  });
+  return indexes;
+}

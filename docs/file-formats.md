@@ -1606,7 +1606,7 @@ note = "Same cells, saltier water."
 | `run` in prepare | The command. The prepare commands run in order, and stop at the first that fails, which fails the demo | Required |
 | `[[step]]` | One step, in the order they are stepped through: a command, a web page to open, or the demo browser shown again. A demo may have none, and is then just a terminal | No steps |
 | `run` in a step | The command put on the terminal's input line. The app never presses Enter; the presenter does | One of `run`, `open` and `show-browser` is required |
-| `open` in a step | A web address (`http://` or `https://`) opened in the demo browser when the presenter presses Enter on the step | One of `run`, `open` and `show-browser` is required |
+| `open` in a step | A web address (`http://` or `https://`) opened in the demo browser when the presenter presses Enter on the step, or as soon as it is stepped to while the demo browser is on show | One of `run`, `open` and `show-browser` is required |
 | `show-browser` in a step | `true`: Enter on the step shows the demo browser again exactly as Ctrl ] left it, the same page, not loaded again. For a demo where something in the terminal changes the page the browser has open | One of `run`, `open` and `show-browser` is required |
 | `note` in a step | What to say about it, beside the step in the presenter view only | No note |
 | `page` in a step | The page this step belongs to, by its file name without `.md`, as `deck.toml` lists it; the steps after it belong to the same page until another step names one. The presenter view then lists only the page on show's steps, and says when they have all been run. For a demo that runs through several slides. It must be a page of the deck | Every step is listed on every page naming the demo |
@@ -1724,7 +1724,10 @@ drive it without turning round. The room sees a live copy in place of the termin
 the presenter's mouse is. Ctrl ] in the browser comes back to the terminal and leaves the browser
 running, hidden, with its page as it was: its place on the page, what the page is connected to and
 what its scripts are doing. Ctrl Shift B in the terminal, or a `show-browser` step, shows it again,
-not loaded again; an `open` step goes to its own address, as always. The browser closes when the
+not loaded again; an `open` step goes to its own address, as always. While the browser is on show
+the steps move it too: stepping to another `open` step goes straight to that page in the same
+browser, with no Enter and no trip back to the terminal, and stepping to a `run` step comes back to
+the terminal with the command on its input line, as Ctrl ] would, ready for Enter. The browser closes when the
 presenter closes it (Alt F4, or "Close browser" in the presenter view), at Reset, when presenting
 ends, when another demo opens a page, and when burfdeck closes. While hidden it is not slowed down,
 so a page that keeps a connection open, such as Penpot connected to Claude Code in the terminal, is

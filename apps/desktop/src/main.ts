@@ -515,14 +515,26 @@ function answerSystem(): void {
   // was told to minimise, while a desktop always minimises and restores an ordinary window. A
   // restored window is brought to the front and given the keyboard, so Chrome, left running full
   // screen, ends up behind it.
+  // A full-screen window (the slides' own, presenting on one screen) came back from minimised as an
+  // ordinary window, with the desktop's panel over the top of the slides; it is made full screen again.
+  const wasFullScreen = new WeakSet<BrowserWindow>();
   ipcMain.on("system:step-aside", (event, aside: unknown) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (window === null || window.isDestroyed()) return;
     if (aside === true) {
+      if (window.isFullScreen()) wasFullScreen.add(window);
       window.minimize();
       return;
     }
     if (window.isMinimized()) window.restore();
+    if (wasFullScreen.delete(window)) {
+      // Asked at once, KDE Plasma dropped it while still restoring the window; asked again a moment
+      // later, it holds.
+      window.setFullScreen(true);
+      setTimeout(() => {
+        if (!window.isDestroyed() && !window.isFullScreen()) window.setFullScreen(true);
+      }, 300);
+    }
     window.show();
     window.moveTop();
     window.focus();
@@ -652,9 +664,19 @@ async function showPresenting(server: string, page: string | undefined, display:
   // which the browser would otherwise refuse: it lets a video play sound only in a window that was
   // itself clicked or typed in.
   const webPreferences = { autoplayPolicy: "no-user-gesture-required" } as const;
-  const audience = new BrowserWindow({ show: false, ...placed.audience.bounds, backgroundColor: "#000000", autoHideMenuBar: true, title: "burfdeck · presenting", webPreferences });
+  // Alone (one screen, no presenter view), the slides' window steps aside for the demo browser and
+  // comes back over it itself (view/present.ts), which needs the preload's stepAside.
+  const alone = placed.presenter === undefined;
+  const audience = new BrowserWindow({
+    show: false,
+    ...placed.audience.bounds,
+    backgroundColor: "#000000",
+    autoHideMenuBar: true,
+    title: "burfdeck · presenting",
+    webPreferences: alone ? { ...webPreferences, preload: PRELOAD } : webPreferences,
+  });
   streamers.add(audience.webContents.id);
-  const showing = audience.loadFile(VIEW, { query: { mode: "present", ...query } });
+  const showing = audience.loadFile(VIEW, { query: { mode: "present", ...query, ...(alone ? { alone: "1" } : {}) } });
   if (placed.presenter === undefined) {
     await placeOn(audience, placed.audience, "full screen");
     await showing;

@@ -840,6 +840,15 @@ presenter view; the keys are the same, and Esc comes back. On the author's own
 screen rather than the other, because it is a check, not a talk: the author is
 looking at their own screen, and nobody may be looking at the other.
 
+**Ctrl P forces the presenter view.** With one screen, P opens the slides alone
+unless burfdeck was started with `--presenter`, and nothing in the window says
+how it was started. A lecturer rehearsing at a desk, wanting the notes, timers
+and a demo's steps, pressed P and got the slides, with no way to ask for more
+short of restarting burfdeck, which also starts every live demo over. Ctrl P (or
+Ctrl-click on Present, or "Present with the presenter view" in Ctrl K) asks for
+the presenter view whatever the screens: on one screen it opens as a window over
+the full-screen slides, as `--presenter` does. P and Shift P are unchanged.
+
 **The notes are drawn as written.** A lecturer's notes use markdown as the rest
 of a page does: a bold label to find a section, a bulleted summary, a quoted line
 to say word for word, a command in `code`. The presenter view draws all of it,
@@ -1259,7 +1268,27 @@ minimising and restoring burfdeck's own ordinary window always works. Chrome is
 started so that a covered page is not slowed down; otherwise its timers are held back, the connection's
 heartbeat goes stale and the site counts the tab as gone. It closes when the
 presenter closes it, at Reset, when presenting ends, when another demo opens a
-page, and when burfdeck closes. The room sees the terminal while it is hidden:
+page, and when burfdeck closes.
+
+While Chrome is on show, stepping moves it as well. Two pages in a row used to
+mean Ctrl ] back to the terminal, a step, and Enter to bring Chrome back for the
+next page; from a phone remote there is no Ctrl ] at all. So a step to another
+`open` step loads that page in the same Chrome and counts it as run, and a step
+to a `run` step hides Chrome, as Ctrl ] does, and puts the command on the input
+line without running it. Enter in the hidden terminal would run a command nobody
+can see, so a remote's run-step key is refused for a command while Chrome is on
+show, and works for a page.
+
+Presenting on one screen, as when rehearsing at a desk, there is no presenter
+view: the slides' own full-screen window is the only presenting window, and
+Chrome opens over it. Nothing brought that window back, so after Ctrl ] or a
+step back to a command Chrome stayed in front, though burfdeck had gone back to
+the terminal behind it. When it has no presenter view beside it, the slides'
+window now makes way for Chrome and comes back over it as the presenter view
+does. Restored from minimised, it came back as an ordinary window with the
+desktop's panel across the top, so it is made full screen again; KDE Plasma
+dropped the first request while still restoring it, so it is asked once more a
+moment later. The room sees the terminal while it is hidden:
 seeing the page change while the presenter types (a split view, say) is not
 built.
 
@@ -1357,6 +1386,13 @@ because only the windows know whether the screen is blank, which demo was shown
 last, and which videos the screen holds. Asking both windows would press a
 toggle twice. The presenter view is asked when there is one, since only it has
 the timing plan, and it tells the room's window, as it does for a key.
+A remote can show the presenter the page's cues and notes too: `show_slide` and
+`current_slide` give them, when asked, as the author wrote them, taken from the
+lines of the page's text so nothing is rewritten on the way. While a demo is on
+show, the same answers say which, and list the slide's steps as the presenter
+view lists them (stepsForPage, shared by both), so a phone can show the demo's
+commands in place of the slide; `presenting_action`'s `demo-run-step` presses
+Enter on the demo's input line.
 
 These tools move the author's own burfdeck, never one the tools started for
 themselves, which has no window. Slides are named by the number in their
@@ -1551,7 +1587,8 @@ properly.
 |---|---|---|
 | Which burfdeck server the assistant tools ask | The one the author has running for the same deck, so the assistant sees unsaved typing too; otherwise one the tools start for themselves, on a free port, and stop when they stop. The tools never fit or draw anything themselves | [assistant.md](assistant.md) |
 | How Claude Code starts the tools | `sh <burfdeck>/scripts/mcp.sh <deck folder>`, over stdio, one deck per connection. Now the second way: see the next row | [assistant.md](assistant.md) |
-| Pressing the presenting keys from outside | One tool, `presenting_action`, with the key as an enum (`blank`, `timing`, `demo`, `video`, `pause`, `close`, `demo-next-step`, `demo-previous-step`), answered with what happened and the slide on show. The server hands each press to one presenting window, the presenter view first, which does what the key does and tells the other; running a demo's step (Enter) is not offered | Section 12, [assistant.md](assistant.md) |
+| Pressing the presenting keys from outside | One tool, `presenting_action`, with the key as an enum (`blank`, `timing`, `demo`, `video`, `pause`, `close`, `demo-next-step`, `demo-previous-step`, `demo-run-step`), answered with what happened and the slide on show. The server hands each press to one presenting window, the presenter view first, which does what the key does and tells the other; running the step on a demo's input line (Enter) was added later, for a phone driving a demo, and still never moves on to the next step | Section 12, [assistant.md](assistant.md) |
+| Cues and notes for a remote | `notes: true` on `show_slide` and `current_slide`, rather than a tool of their own: the remote already asks where the presentation is, and the notes belong to that slide. They come as the author's own markdown lines, each box in a part of the answer starting `Cues:` or `Notes:`, rather than drawn or rewritten, so a phone draws them for its own screen | Section 12, [assistant.md](assistant.md) |
 | How an assistant reaches the tools | The app serves them over HTTP at `http://127.0.0.1:7331/mcp` while it is open (`BURFDECK_MCP_PORT` moves it), one address for every deck it has open. Only the app's main process serves them, never the measurer, the presenting windows or the exports. Localhost only; foreign `Host` and `Origin` refused; no sign-in. A taken port is said in the status bar and the app opens as usual. A call is about the deck in the window used last, named in every answer when several are open | Section 12, [assistant.md](assistant.md) |
 | Which nvim the app's editor panel runs | burfdeck's own configuration (`packages/nvim/app/`): core nvim, writing comforts, the plugin and the app's colours, isolated with `NVIM_APPNAME=burfdeck`. A few personal settings can go in `~/.config/burfdeck/init.lua`. For a full configuration, the author's own nvim with the plugin, beside the window | Section 11; [packages/nvim/README.md](../packages/nvim/README.md) |
 | The phone canvas | 390 by 844 pixels, upright: the width a common modern phone gives a web page, so text sized for it reads at a normal size on most phones. The height matters less, since a phone copy is read by scrolling from screen to screen | [file-formats.md](file-formats.md), section 3 |

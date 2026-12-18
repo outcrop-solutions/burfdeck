@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RootContent } from "mdast";
 import { describe, expect, it } from "vitest";
-import { readPage, type Item } from "./index.js";
+import { boxMarkdown, readPage, type Item } from "./index.js";
 
 /** Joins lines into a page, so each test's page reads like a file with known line numbers. */
 const page = (...lines: string[]): string => lines.join("\n") + "\n";
@@ -245,6 +245,51 @@ describe("rule 5: ::: notes is speaker notes", () => {
     const read = readPage(page("# Title", "", "::: notes", "Ask who remembers osmosis.", ":::"));
     expect(kinds(read.boxes.notes?.items ?? [])).toEqual(["paragraph"]);
     expect(read.body).toEqual([]);
+  });
+});
+
+describe("a box's markdown as written (boxMarkdown)", () => {
+  const markdownOf = (text: string, box: string): string => boxMarkdown(readPage(text), text, box);
+
+  it("gives a box's lines as written, marks and all", () => {
+    const text = page("# Title", "", "::: notes", "**Ask:** who remembers *osmosis*?", ":::");
+    expect(markdownOf(text, "notes")).toBe("**Ask:** who remembers *osmosis*?");
+  });
+
+  it("keeps a list as written: its bullet marks, numbers and sub-bullets' indents", () => {
+    const text = page("::: notes", "* First", "  * Under it", "* Second", "", "3. Third", "4. Fourth", ":::");
+    expect(markdownOf(text, "notes")).toBe(["* First", "  * Under it", "* Second", "", "3. Third", "4. Fourth"].join("\n"));
+  });
+
+  it("separates paragraphs by one blank line, however many the author left", () => {
+    const text = page("::: cues", "Next: the demo.", "", "", "", "Check the time.", ":::");
+    expect(markdownOf(text, "cues")).toBe("Next: the demo.\n\nCheck the time.");
+  });
+
+  it("keeps a code block whole, with its fences", () => {
+    const text = page("::: notes", "Type:", "", "```sh", "git log --oneline", "```", ":::");
+    expect(markdownOf(text, "notes")).toBe(["Type:", "", "```sh", "git log --oneline", "```"].join("\n"));
+  });
+
+  it("gives both blocks of a box named twice, in order, and nothing of the page between", () => {
+    const text = page("::: notes", "One", ":::", "", "Body text", "", "::: notes", "Two", ":::");
+    expect(markdownOf(text, "notes")).toBe("One\n\nTwo");
+  });
+
+  it("reads lines after front matter at their place in the file", () => {
+    const text = page("---", "type: text-dark", "---", "# Title", "", "::: notes", "A note", ":::");
+    expect(markdownOf(text, "notes")).toBe("A note");
+  });
+
+  it("gives nothing for a box the page does not have, or one with nothing in it", () => {
+    const text = page("# Title", "", "::: cues", "", ":::");
+    expect(markdownOf(text, "notes")).toBe("");
+    expect(markdownOf(text, "cues")).toBe("");
+  });
+
+  it("reads Windows line endings", () => {
+    const text = "# Title\r\n\r\n::: notes\r\nOne\r\n\r\nTwo\r\n:::\r\n";
+    expect(markdownOf(text, "notes")).toBe("One\n\nTwo");
   });
 });
 

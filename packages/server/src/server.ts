@@ -38,9 +38,10 @@
 // browser on the same computer cannot read a deck through it.
 import { projectFolder, startMeasurer, themeIn, type Measurer } from "@burfdeck/desktop";
 import { exportDeck } from "@burfdeck/desktop/export";
-import { DEFAULT_PORT, themeFamily, type ClientMessage, type LayoutSetInput, type PageFit, type PageReport, type PageTypeInfo, type PresentingAction, type ProjectInput, type ServerMessage, type ThemeInput, type TimingPlan } from "@burfdeck/desktop/protocol";
+import { DEFAULT_PORT, themeFamily, type ClientMessage, type LayoutSetInput, type PageFit, type PageReport, type PageDemo, type PageTypeInfo, type PresentingAction, type ProjectInput, type ServerMessage, type ShownDemo, type ThemeInput, type TimingPlan } from "@burfdeck/desktop/protocol";
 import {
   addPageLine,
+  boxMarkdown,
   checkCompatibility,
   checkPage,
   demosOf,
@@ -51,6 +52,7 @@ import {
   readLayoutSet,
   readPage,
   readTheme,
+  stepsForPage,
   themeExtends,
   type Compatibility,
   type FileProblem,
@@ -89,9 +91,9 @@ export interface ServerOptions {
    * can start windows (the command line); without it, the server says it cannot present. `screen`
    * is the screen the asking window is on, when it said, passed on so the presenter view opens
    * where the author is working (issue 161). `slidesOnly` asks for the slides alone, with no
-   * presenter view (Shift P).
+   * presenter view (Shift P); `presenter`, for the presenter view even on one screen (Ctrl P).
    */
-  present?: (page: string, screen?: { x: number; y: number; width: number; height: number }, slidesOnly?: boolean) => void;
+  present?: (page: string, screen?: { x: number; y: number; width: number; height: number }, slidesOnly?: boolean, presenter?: boolean) => void;
   /** The Docker command the deck's demos are run with; "docker" unless given. */
   docker?: string;
   /** burfdeck's settings folder, for the demos' answers and the demo browser; ~/.config/burfdeck unless given. */
@@ -381,6 +383,10 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   // what they say as they move, so the assistant tools can step the presentation on (`navigate`).
   const presenters = new Set<WebSocket>();
   let presentingAt: { page: string; screen: number } | undefined;
+  // The live demo the presenting windows show in place of the slide, by name, from what they say
+  // as they move; undefined while the slide is on show. Only for the assistant tools' answers: a
+  // phone driving the lecture shows the demo's steps in place of the slide picture.
+  let presentingDemo: string | undefined;
   // Which of them are presenter views, so the assistant tools' key presses go to one of those
   // first (`pressInWindow`, below): only the presenter view has the timing plan.
   const presenterViews = new Set<WebSocket>();
@@ -912,6 +918,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       // Every presenting window ends, as Esc in one of them ends both.
       broadcast({ type: "presenting", ended: true });
       presentingAt = undefined;
+      presentingDemo = undefined;
     }
     const presenting = presenters.size > 0 && presentingAt !== undefined && request.present !== "stop";
     // Where the author is looking: the presenting windows' screen while presenting; otherwise the
@@ -975,6 +982,8 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       // beside nvim pays no attention to this message.
       if (presenting) {
         presentingAt = { ...at };
+        // The windows close a demo when told to move without one, so the slide is on show again.
+        presentingDemo = undefined;
         for (const other of sockets.clients) if (other !== from) send(other, { type: "presenting", page: at.page, screen: at.screen, blank: false });
       }
     }
@@ -993,17 +1002,72 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       if (each === at.page) slide = slides + at.screen + 1;
       slides += await screensOf(each);
     }
+    // The page as the author sees it now, unsaved typing included, as the window and the
+    // presenter view show it.
+    const text = textOf(at.page);
+    const read = readText(at.page, text);
+    const shownDemo = presenting && presentingDemo !== undefined && request.present !== "start" ? demoOnShow(presentingDemo, at.page) : undefined;
+    const pageDemos = demosOnPage(read);
     return {
       type: "shown",
       page: at.page,
       number: deck.pages.indexOf(at.page) + 1,
-      title: readText(at.page, textOf(at.page)).title?.text ?? "",
+      title: read.title?.text ?? "",
       screen: at.screen,
       screens,
       slide,
       slides,
       presenting: presenting || request.present === "start",
       ...(note === undefined && pressed === undefined ? {} : { note: note ?? pressed }),
+      ...(request.notes === true ? { cues: boxMarkdown(read, text, "cues"), notes: boxMarkdown(read, text, "notes") } : {}),
+      ...(shownDemo === undefined ? {} : { demo: shownDemo }),
+      ...(pageDemos.length === 0 ? {} : { pageDemos }),
+    };
+  };
+
+  /** The demos `page` names that the deck has, in order, as the presenting windows' D key finds them. */
+  const demosOnPage = (page: Page): PageDemo[] => {
+    const message = demos.message();
+    const known = message.type === "demos" ? message.demos : [];
+    return demosOf(page).flatMap(({ name }) => {
+      const info = known.find((each) => each.name === name);
+      return info === undefined ? [] : [{ name, title: info.title, ready: info.state === "ready" }];
+    });
+  };
+
+  /**
+   * The demo `name` as a remote shows it while it is on show on `page`: the steps the presenter view
+   * lists for that slide (stepsForPage: the slide's own when the demo's steps name their slides,
+   * otherwise all of them), which is on the input line, and which have run. The same choice as the
+   * presenter view's, so the phone and the lectern list the same steps.
+   */
+  const demoOnShow = (name: string, page: string): ShownDemo | undefined => {
+    const message = demos.message();
+    const info = message.type === "demos" ? message.demos.find((each) => each.name === name) : undefined;
+    if (info === undefined) return undefined;
+    const group = stepsForPage(info.steps, page);
+    const grouped = group !== undefined && group.length > 0;
+    const listed = grouped ? group : info.steps.map((_, index) => index);
+    const ran = new Set(info.ran);
+    return {
+      name,
+      title: info.title,
+      step: info.step,
+      total: info.steps.length,
+      steps: listed.map((index) => {
+        const { run, open, showBrowser, note } = info.steps[index] ?? {};
+        return {
+          number: index + 1,
+          ...(run === undefined ? {} : { run }),
+          ...(open === undefined ? {} : { open }),
+          ...(showBrowser === true ? { showBrowser } : {}),
+          ...(note === undefined ? {} : { note }),
+          ran: ran.has(index),
+        };
+      }),
+      before: grouped ? (listed[0] ?? 0) : 0,
+      after: grouped ? info.steps.length - 1 - (listed[listed.length - 1] ?? 0) : 0,
+      browsing: info.browsing,
     };
   };
 
@@ -1106,6 +1170,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       for (const press of pressing.values()) if (press.window === socket) press.answered(new Error("The presenting window closed before it said what it did."));
       if (presenters.delete(socket) && presenters.size === 0) {
         presentingAt = undefined;
+        presentingDemo = undefined;
         // Presenting has ended, so the demos have: the demo browser, which goes on running
         // hidden while the presenter is in a demo's terminal, closes now.
         demos.closeBrowser().catch(() => undefined);
@@ -1128,8 +1193,14 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       if (message.type === "presenting") {
         // The audience's window and the presenter view keep step: one moved, so the others follow.
         for (const other of sockets.clients) if (other !== socket) send(other, message);
-        if (message.ended === true) presentingAt = undefined;
-        else if (message.page !== undefined) presentingAt = { page: message.page, screen: message.screen ?? 0 };
+        if (message.ended === true) {
+          presentingAt = undefined;
+          presentingDemo = undefined;
+        } else if (message.page !== undefined) {
+          presentingAt = { page: message.page, screen: message.screen ?? 0 };
+          // Every move says what is on show in full, so a move without a demo means the slide is.
+          presentingDemo = message.demo;
+        }
         return;
       }
       if (isDemoMessage(message)) {
@@ -1220,7 +1291,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         } else if (options.present === undefined) {
           send(socket, { type: "error", message: "This burfdeck cannot open a presenting window: start it with pnpm app or pnpm present." });
         } else {
-          options.present(message.page, message.screen, message.slidesOnly === true);
+          options.present(message.page, message.screen, message.slidesOnly === true, message.presenter === true);
         }
         return;
       }

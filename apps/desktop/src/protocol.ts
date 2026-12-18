@@ -246,8 +246,37 @@ export type Reply =
  * presenting windows (whether the screen is blank, which demo was shown last, the videos found on
  * the screen as it was drawn), so the server hands them to a window to press.
  */
-export const PRESENTING_ACTIONS = ["blank", "timing", "demo", "video", "pause", "close", "demo-next-step", "demo-previous-step"] as const;
+export const PRESENTING_ACTIONS = ["blank", "timing", "demo", "video", "pause", "close", "demo-next-step", "demo-previous-step", "demo-run-step"] as const;
 export type PresentingAction = (typeof PRESENTING_ACTIONS)[number];
+
+/** A live demo a page names: a remote shows that its slide has one, and whether it is set up. */
+export interface PageDemo {
+  name: string;
+  title: string;
+  /** Set up and ready to show. Otherwise D shows it saying so, until Setup has run. */
+  ready: boolean;
+}
+
+/**
+ * The live demo on show while presenting, as the assistant tools give it to a remote (a phone
+ * driving the lecture shows it in place of the slide): the steps the presenter view lists for the
+ * slide on show, which one is on the input line, and which have run.
+ */
+export interface ShownDemo {
+  name: string;
+  title: string;
+  /** The step on the input line, from 0 in the whole demo; -1 before one is put there. */
+  step: number;
+  /** How many steps the whole demo has. */
+  total: number;
+  /** The slide's steps, numbered from 1 in the whole demo, as the presenter view numbers them. */
+  steps: { number: number; run?: string; open?: string; showBrowser?: boolean; note?: string; ran: boolean }[];
+  /** How many of the demo's steps belong to slides before this one, and after it. */
+  before: number;
+  after: number;
+  /** The demo browser is on show in place of the terminal. */
+  browsing: boolean;
+}
 
 /** Where presenting is, sent by the presenting window that moved and passed on to the others. */
 export interface Presenting {
@@ -488,6 +517,7 @@ export type ClientMessage =
    * `action`, alone, presses one of the presenting windows' other keys (`PresentingAction`); the
    * server passes it to one presenting window (`present-action`), and `note` in the answer says what
    * that window did. Answered with `shown`, saying what is on show now, or an error with `id`.
+   * `notes: true` asks for the page's cues and notes too, in the answer's `cues` and `notes`.
    */
   | {
       type: "navigate";
@@ -498,6 +528,7 @@ export type ClientMessage =
       move?: "next" | "previous";
       present?: "start" | "stop";
       action?: PresentingAction;
+      notes?: boolean;
     }
   /** The presenting window: one page, sent to it alone, without changing the page on show. */
   | { type: "get"; page: string }
@@ -507,8 +538,10 @@ export type ClientMessage =
    * and the screen's size): the presenter view opens there and the audience's window on another
    * screen (issue 161, apps/desktop/src/displays.ts). `slidesOnly` (Shift P) leaves the presenter
    * view out and puts the slides full screen on the window's own screen, for a quick look.
+   * `presenter` (Ctrl P) asks for the presenter view even on one screen, where P gives it only when
+   * burfdeck was started with --presenter (issue 225).
    */
-  | { type: "present"; page: string; screen?: { x: number; y: number; width: number; height: number }; slidesOnly?: boolean }
+  | { type: "present"; page: string; screen?: { x: number; y: number; width: number; height: number }; slidesOnly?: boolean; presenter?: boolean }
   /** The window: take nvim to `line` of `page` (a problem clicked in the fit report). */
   | { type: "goto"; page: string; line: number }
   /**
@@ -801,6 +834,21 @@ export type ServerMessage =
       /** The deck is being presented, and this is the screen the presenting windows show. */
       presenting: boolean;
       note?: string;
+      /**
+       * Only when the request asked for them (`notes: true`): the page's `::: cues` and
+       * `::: notes` as the author wrote them, from the text as typed or saved, each empty when the
+       * page has none. They belong to the page, not the screen, as in the presenter view, so every
+       * screen of a page that spilled gives the same ones.
+       */
+      cues?: string;
+      notes?: string;
+      /** While presenting, the live demo shown in place of the slide, if one is. */
+      demo?: ShownDemo;
+      /**
+       * The live demos the page names in its `::: demo` box, in order, that the deck has: what the
+       * presenting windows' D key (and a remote's `demo`) shows. Left out when there are none.
+       */
+      pageDemos?: PageDemo[];
     }
   /** Every page type of the deck's theme, answering a `page-types` request with its `id`. */
   | {

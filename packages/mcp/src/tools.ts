@@ -53,18 +53,76 @@ function shownText(shown: Shown, window: boolean): string {
   return shown.note === undefined ? where : `${shown.note} ${where}`;
 }
 
-/** The answer to a navigation, with a picture of the screen on show when one was asked for. */
+/**
+ * The page's cues and notes, when they were asked for, each as a part of the answer of its own
+ * that starts with a fixed first line, "Cues:" or "Notes:", and then the markdown as written. A
+ * program reading the answer (a phone used as a remote, showing them during a talk) finds each by
+ * that first line, so the words around them can change without breaking it. A page with neither
+ * says so in one part, so an assistant is never left wondering whether it asked.
+ */
+function notesParts(shown: Shown): { type: "text"; text: string }[] {
+  if (shown.cues === undefined && shown.notes === undefined) return [];
+  const parts = [
+    ...(shown.cues ? [{ type: "text" as const, text: `Cues:\n${shown.cues}` }] : []),
+    ...(shown.notes ? [{ type: "text" as const, text: `Notes:\n${shown.notes}` }] : []),
+  ];
+  return parts.length > 0 ? parts : [{ type: "text", text: "This page has no cues and no notes." }];
+}
+
+/**
+ * The live demo on show in place of the slide, while presenting, in words: which demo, the step on
+ * its input line, and the steps the presenter view lists for the slide, each marked ✓ once run and
+ * ▸ while on the input line. A program gets the same as data, in the answer's structured part.
+ */
+function demoParts(shown: Shown): { type: "text"; text: string }[] {
+  const demo = shown.demo;
+  if (demo === undefined) return [];
+  const where = demo.step >= 0 ? `step ${demo.step + 1} of ${demo.total} on its input line` : `${demo.total} steps, none on its input line yet`;
+  const around = [demo.before > 0 ? `${demo.before} before them` : "", demo.after > 0 ? `${demo.after} after them` : ""].filter((each) => each !== "").join(", ");
+  const lines = demo.steps.map((step) => {
+    const mark = step.number === demo.step + 1 ? "▸" : step.ran ? "✓" : " ";
+    const what = step.run ?? (step.open !== undefined ? `opens ${step.open} in the demo browser` : step.showBrowser === true ? "shows the demo browser again" : "");
+    return `${mark} ${step.number}. ${what.replace(/\n/g, "\n     ")}${step.note === undefined ? "" : `  (${step.note})`}`;
+  });
+  const head = `Demo on show in place of the slide: "${demo.title}" (${demo.name}), ${where}${demo.browsing ? "; the demo browser is on show" : ""}.`;
+  return [{ type: "text", text: [head, `The slide's steps${around === "" ? "" : ` (${around})`}:`, ...lines].join("\n") }];
+}
+
+/**
+ * The live demos the page on show names, in words, and whether each is set up: a remote lights its
+ * Demo key on a slide that has one. Said only when there are some. A program gets them as data too.
+ */
+function pageDemoParts(shown: Shown): { type: "text"; text: string }[] {
+  const demos = shown.pageDemos ?? [];
+  if (demos.length === 0) return [];
+  const each = demos.map((demo) => `"${demo.title}" (${demo.name})${demo.ready ? "" : ", not set up yet"}`);
+  return [{ type: "text", text: `This page's live ${demos.length === 1 ? "demo" : "demos"}, which demo shows: ${each.join("; ")}.` }];
+}
+
+/**
+ * The answer to a navigation: the slide on show in words, with a picture of it before them and
+ * its page's cues and notes after them, when those were asked for, and the demo on show, if one is.
+ */
 async function shownResult(connection: DeckConnection, shown: Shown, window: boolean, picture: boolean | undefined): Promise<CallToolResult> {
   const text = { type: "text" as const, text: shownText(shown, window) };
-  if (picture !== true) return { content: [text] };
+  // pageDemos is always there, empty on a slide with none, so a remote can tell "no demo here" from
+  // a burfdeck too old to say, and leave its Demo key alone for the second.
+  const structured = { structuredContent: { ...(shown.demo === undefined ? {} : { demo: shown.demo }), pageDemos: shown.pageDemos ?? [] } };
+  const parts = [...pageDemoParts(shown), ...demoParts(shown), ...notesParts(shown)];
+  if (picture !== true) return { content: [text, ...parts], ...structured };
   const shot = await connection.picture(shown.page, shown.screen, await connection.viewing());
-  return { content: [{ type: "image", data: shot.png, mimeType: "image/png" }, text] };
+  return { content: [{ type: "image", data: shot.png, mimeType: "image/png" }, text, ...parts], ...structured };
 }
 
 const PICTURE = z
   .boolean()
   .optional()
   .describe("Also return a picture of the screen on show, as render_slide draws it. Leave it out when the author is describing what they see: pictures cost far more than the words.");
+
+const NOTES = z
+  .boolean()
+  .optional()
+  .describe('Also return the page\'s cues and notes (its `::: cues` and `::: notes` boxes) as the author wrote them, unsaved typing included: each in a part of its own that starts with a line "Cues:" or "Notes:", then the markdown. Every screen of a page has the same ones. For a phone or tablet showing them during a talk, or when the author asks about what they meant to say here.');
 
 /**
  * The tools, on one deck (`DeckConnection`, as the standard-input tools are) or on whichever deck
@@ -173,10 +231,11 @@ export function createTools(source: DeckConnection | Decks, version = "0.0.0"): 
         screen: z.number().int().min(1).optional().describe("With `page`: which of its screens, from 1; the first unless given."),
         move: z.enum(["next", "previous"]).optional().describe("Step one screen forward or back from the slide on show."),
         picture: PICTURE,
+        notes: NOTES,
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    ({ slide, page, screen, move, picture }) =>
+    ({ slide, page, screen, move, picture, notes }) =>
       onDeck(async (connection) => {
         const given = [slide, page, move].filter((each) => each !== undefined).length;
         if (given !== 1) throw new Error("Give exactly one of `slide`, `page` or `move`. current_slide says which slide is on show without moving.");
@@ -187,7 +246,7 @@ export function createTools(source: DeckConnection | Decks, version = "0.0.0"): 
             : slide !== undefined
               ? { slide }
               : { move: move ?? "next" };
-        const { shown, window } = await connection.navigate(request);
+        const { shown, window } = await connection.navigate({ ...request, ...(notes === true ? { notes } : {}) });
         return await shownResult(connection, shown, window, picture);
       }),
   );
@@ -243,18 +302,19 @@ export function createTools(source: DeckConnection | Decks, version = "0.0.0"): 
         "`video` (V) plays the slide's next video in place of it;",
         "`pause` (K) pauses the video playing, or plays it on;",
         "`close` (Ctrl ]) goes back from a demo or a video to the slide, or from the demo browser to the demo's terminal;",
-        "`demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo) put the demo's next or previous step on its input line, without running it.",
+        "`demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo) put the demo's next or previous step on its input line, without running it;",
+        "`demo-run-step` (Enter in a demo) runs what is on the demo's input line, the step put there unless the presenter has typed over it, or opens the step's web page in the demo browser; it does not move on to the next step.",
         "Answers with what happened, or why nothing did (no demo on this page, say), and the slide on show. Moving between slides is show_slide's; starting and ending, start_presenting's and stop_presenting's. Refused when the deck is not being presented.",
       ].join(" "),
       inputSchema: {
-        action: z.enum(PRESENTING_ACTIONS).describe("The key to press: blank, timing, demo, video, pause, close, demo-next-step or demo-previous-step."),
+        action: z.enum(PRESENTING_ACTIONS).describe("The key to press: blank, timing, demo, video, pause, close, demo-next-step, demo-previous-step or demo-run-step."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     ({ action }) =>
       onDeck(async (connection) => {
         const { shown, window } = await connection.navigate({ action });
-        return { content: [{ type: "text", text: shownText(shown, window) }] };
+        return await shownResult(connection, shown, window, false);
       }),
   );
 
@@ -312,13 +372,14 @@ export function createTools(source: DeckConnection | Decks, version = "0.0.0"): 
       title: "Which slide the author is looking at",
       description: [
         "The slide on show in the author's burfdeck window, the one nvim's cursor is in: its footer number, its page and its screen. Call it when the author talks about \"this slide\" or \"here\", before editing, so you change the page they mean.",
+        "While presenting with a live demo on show in place of the slide, it also says which demo, which step is on its input line, and the slide's steps, marked as run or not (as data too, in the structured part, for a remote that shows them).",
       ].join(" "),
-      inputSchema: { picture: PICTURE },
+      inputSchema: { picture: PICTURE, notes: NOTES },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ picture }) =>
+    ({ picture, notes }) =>
       onDeck(async (connection) => {
-        const { shown, window } = await connection.navigate({});
+        const { shown, window } = await connection.navigate(notes === true ? { notes } : {});
         return await shownResult(connection, shown, window, picture);
       }),
   );

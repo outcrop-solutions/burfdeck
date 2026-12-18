@@ -305,12 +305,15 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
     await until(room(), `document.querySelector("#stage [data-burfdeck='canvas']")?.dataset.page === "one-long-list"`);
     const assistant = await Client.connect(server.url);
     let id = 0;
+    /** The server's last answer, for what it says about the demo on show. */
+    let shown: Extract<ServerMessage, { type: "shown" }> | undefined;
     /** Presses `action` as presenting_action does, and gives back what the presenting window said it did. */
     const pressing = async (action: PresentingAction): Promise<string> => {
       const asked = ++id;
       const from = assistant.messages.length;
       assistant.send({ type: "navigate", id: asked, action });
       const answer = await assistant.next((message): message is Extract<ServerMessage, { type: "shown" | "error" }> => (message.type === "shown" || message.type === "error") && message.id === asked, from, 15_000);
+      shown = answer.type === "shown" ? answer : undefined;
       return answer.type === "shown" ? (answer.note ?? "") : `refused: ${answer.message}`;
     };
     try {
@@ -319,14 +322,38 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
       // Back to the first step, whichever the tests above left on the line, then on one.
       for (let press = 0; press < 4 && !(await pressing("demo-previous-step")).includes("first step is already"); press++);
       await until(view(), `document.querySelector("#presenter li.on-line code")?.textContent === "cat greeting.txt"`);
-      expect(await pressing("demo-next-step")).toBe("Step 2 of 3 is on the demo's input line: `echo $((6 * 7))`. It runs when Enter is pressed in a presenting window.");
+      expect(await pressing("demo-next-step")).toBe("Step 2 of 3 is on the demo's input line: `echo $((6 * 7))`. demo-run-step runs it.");
       await until(view(), `document.querySelector("#presenter li.on-line code")?.textContent === "echo $((6 * 7))"`);
+      // The answer says which demo is on show and lists the slide's steps, as the presenter view
+      // does: the first page's two, both run by the test above, and one more for a later slide.
+      expect(shown?.demo).toEqual({
+        name: "hello",
+        title: "Hello",
+        step: 1,
+        total: 3,
+        steps: [
+          { number: 1, run: "cat greeting.txt", note: "Read the file.", ran: true },
+          { number: 2, run: "echo $((6 * 7))", ran: true },
+        ],
+        before: 0,
+        after: 1,
+        browsing: false,
+      });
+      // Enter from outside: on into the next slide's step, as Page Down allows, and run it.
+      await pressing("demo-next-step");
+      expect(await pressing("demo-run-step")).toBe('Pressed Enter in the demo "Hello", with step 3 of 3 on its input line: `echo three`. demo-next-step puts the next one there.');
+      await until(room(), `[...document.querySelectorAll(".demo-terminal .xterm-rows > div")].some((row) => row.textContent.trim() === "three")`);
       // Blanking works over a demo from outside, where at the keyboard B goes to the shell.
       expect(await pressing("blank")).toBe("The room's screen is blank. blank again brings it back.");
       await until(room(), `!document.getElementById("blank").hidden`);
       expect(await pressing("blank")).toBe('The room\'s screen is back, showing the demo "Hello".');
       await until(room(), `document.getElementById("blank").hidden`);
       expect(await pressing("close")).toBe('Back to the slide from the demo "Hello". Its terminal carries on, for going back to.');
+      expect(shown?.demo).toBeUndefined();
+      // Back on the slide, the answer still says the slide has a demo, and that it is set up: a
+      // phone lights its Demo key from that.
+      expect(shown?.pageDemos).toEqual([{ name: "hello", title: "Hello", ready: true }]);
+      expect(await pressing("demo-run-step")).toBe("No demo is on show, so there is no step to run. demo shows this page's next demo.");
       await until(room(), `document.querySelector("#stage [data-burfdeck='canvas']")?.dataset.page === "one-long-list"`);
       await until(view(), `!document.getElementById("presenter").classList.contains("in-demo")`);
     } finally {

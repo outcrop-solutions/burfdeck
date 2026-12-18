@@ -2,7 +2,7 @@
 // demos in, with the warnings a page gets about them while it is written.
 import { describe, expect, it } from "vitest";
 import { checkPage, type CheckContext } from "./checks.js";
-import { demosOf, readDemo } from "./demo.js";
+import { demosOf, readDemo, stepsForPage } from "./demo.js";
 import { readLayout } from "./files.js";
 import { readPage } from "./page.js";
 
@@ -223,3 +223,18 @@ describe("the demo box in the page checks", () => {
     expect(check("# A", "", "- B", "", "::: demo", "![x](https://example.com/x.png)", ":::").map(({ code }) => code)).not.toContain("web-picture");
   });
 });
+
+describe("a slide's demo steps (stepsForPage)", () => {
+  const steps = [{ page: "intro" }, {}, { page: "commit" }, {}, {}, { page: "intro" }];
+
+  it("gives a page's steps: one naming it, and those after it until another names a page", () => {
+    expect(stepsForPage(steps, "intro")).toEqual([0, 1, 5]);
+    expect(stepsForPage(steps, "commit")).toEqual([2, 3, 4]);
+    expect(stepsForPage(steps, "elsewhere")).toEqual([]);
+  });
+
+  it("gives nothing to choose from when no step names a page, so every step is listed", () => {
+    expect(stepsForPage([{}, {}], "intro")).toBeUndefined();
+  });
+});
+

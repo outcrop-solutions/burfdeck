@@ -58,6 +58,7 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
   let keyFile = "";
   let site: Server;
   let siteAddress = "";
+  const asked: string[] = [];
   const everyone: ServerMessage[] = [];
   const cleaned = (): Extract<ServerMessage, { type: "demo-cleaned" }>[] =>
     everyone.filter((message): message is Extract<ServerMessage, { type: "demo-cleaned" }> => message.type === "demo-cleaned");
@@ -82,9 +83,12 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
     await writeFile(keyFile, "the presenter's key\n");
     // The page presses Ctrl ] itself, once, a moment after it loads, as the presenter would to go
     // back to the terminal. Loaded again, it would press it again.
-    site = createServer((_request, response) =>
-      response.end(`<h1>The repository</h1><script>setTimeout(() => dispatchEvent(new KeyboardEvent("keydown", { ctrlKey: true, code: "BracketRight", key: "]" })), 1500)</script>`),
-    );
+    // Pages under /stay/ press nothing, so the browser stays on show; each request is kept.
+    site = createServer((request, response) => {
+      asked.push(request.url ?? "");
+      if (request.url?.startsWith("/stay/") === true) response.end(`<h1>${request.url}</h1>`);
+      else response.end(`<h1>The repository</h1><script>setTimeout(() => dispatchEvent(new KeyboardEvent("keydown", { ctrlKey: true, code: "BracketRight", key: "]" })), 1500)</script>`);
+    });
     await new Promise<void>((done) => site.listen(0, "127.0.0.1", done));
     const address = site.address();
     siteAddress = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/`;
@@ -111,6 +115,13 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
         `open = "${siteAddress}"`,
         "[[step]]",
         "show-browser = true",
+        // Two pages in a row, then a command: the browser moves with the steps while on show.
+        "[[step]]",
+        `open = "${siteAddress}stay/one"`,
+        "[[step]]",
+        `open = "${siteAddress}stay/two"`,
+        "[[step]]",
+        'run = "echo back in the terminal"',
         // Stands up what the demo works on: here a file, standing in for a repository on GitHub.
         "[[prepare]]",
         'run = "echo standing up; date +%s%N > /tmp/prepared"',
@@ -262,6 +273,26 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
     await room.closeBrowser();
     await until(() => latest()?.browserOpen === false, "the browser to close");
     expect(latest()?.browsing).toBe(false);
+  });
+
+  it.skipIf(chrome === undefined)("moves the browser from page to page as the steps move while it is on show, and goes back to the terminal for a command", async () => {
+    await room.open(window, "repo", { cols: 100, rows: 24 });
+    room.step("repo", 3);
+    await room.enter("repo");
+    expect(latest()).toMatchObject({ browsing: true, browserOpen: true });
+    // The next page opens in the same browser on the step alone, with no Enter, and counts as run.
+    room.step("repo", 4);
+    await until(() => asked.includes("/stay/two"), "the next page to load");
+    await until(() => latest()?.ran.includes(4) === true, "the page step to count as run");
+    expect(latest()).toMatchObject({ browsing: true, browserOpen: true });
+    // A command: back to the terminal, the browser left running behind it, the command not run.
+    room.step("repo", 5);
+    await until(() => latest()?.browsing === false, "back to the terminal");
+    expect(latest()?.browserOpen).toBe(true);
+    await until(() => window.screen("repo").includes("echo back in the terminal"), "the command on the input line");
+    expect(window.screen("repo")).not.toContain("back in the terminal\r\n");
+    await room.closeBrowser();
+    await until(() => latest()?.browserOpen === false, "the browser to close");
   });
 
   it("cleans up every running demo when asked, without closing, and stops its container", async () => {

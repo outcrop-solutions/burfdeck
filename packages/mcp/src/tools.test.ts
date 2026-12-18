@@ -7,7 +7,7 @@ import { messageText, startServer, type Server } from "@burfdeck/server";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -216,6 +216,41 @@ describe("the assistant tools, with the author's server running", () => {
     expect(textIn(await call(client(), "show_slide", { slide: 99 }))).toBe("There is no slide 99: the slides are numbered 1 to 16.");
     const picture = pngIn(await call(client(), "show_slide", { slide: 1, picture: true }));
     expect([picture.width, picture.height]).toEqual([1920, 1080]);
+  }, 30_000);
+
+  it("show_slide and current_slide give the page's cues and notes as written, unsaved typing included, when asked", async () => {
+    if (running === undefined) throw new Error("The server did not start.");
+    // nvim, with cues and notes typed into a page and not saved: the tools must give what the
+    // author sees, not the file on disk, which has neither.
+    const nvim = new WebSocket(running.url);
+    await new Promise((open) => nvim.once("open", open));
+    const file = join(project, "deck", "pages", "lead-ins.md");
+    const saved = await readFile(file, "utf8");
+    const cues = ["**Ask:** hands up if you have split a page by hand.", "", "* Next: the demo"].join("\n");
+    const notes = ["Lead-ins stay with their lists.", "", "```sh", "git log --oneline", "```"].join("\n");
+    nvim.send(JSON.stringify({ type: "edit", file, text: `${saved}\n::: cues\n${cues}\n:::\n\n::: notes\n${notes}\n:::\n` }));
+    try {
+      // The typing reaches the server on a connection of its own, so ask until it has arrived.
+      const deadline = Date.now() + 10_000;
+      let parts: string[] = [];
+      while (Date.now() < deadline) {
+        const result = await call(client(), "show_slide", { page: "lead-ins", notes: true });
+        parts = result.content.filter((part) => part.type === "text").map((part) => part.text);
+        if (parts.some((part) => part.startsWith("Cues:"))) break;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+      expect(parts[0]).toMatch(/^Slide \d+ of 16: page 5, .* \(lead-ins\), screen 1 of/);
+      expect(parts.slice(1)).toEqual([`Cues:\n${cues}`, `Notes:\n${notes}`]);
+      // current_slide gives the same; without asking, neither gives them.
+      const current = await call(client(), "current_slide", { notes: true });
+      expect(current.content.filter((part) => part.type === "text").slice(1).map((part) => part.text)).toEqual([`Cues:\n${cues}`, `Notes:\n${notes}`]);
+      expect(textIn(await call(client(), "current_slide"))).not.toMatch(/Cues:|Notes:/);
+      // A page with neither says so, rather than leaving the answer looking cut short.
+      expect(textIn(await call(client(), "show_slide", { page: "one-long-list", notes: true }))).toMatch(/\nThis page has no cues and no notes\.$/);
+    } finally {
+      nvim.send(JSON.stringify({ type: "revert", file }));
+      nvim.close();
+    }
   }, 30_000);
 
   it("list_page_types gives every page type, how a page writes each box, and how much it holds", async () => {

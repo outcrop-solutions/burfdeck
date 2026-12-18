@@ -23,6 +23,8 @@ const presented: string[] = [];
 const presentedFrom = new Map<string, { x: number; y: number; width: number; height: number } | undefined>();
 /** The pages presented with the slides alone (Shift P). */
 const slidesOnlyFrom: string[] = [];
+/** The pages presented asking for the presenter view even on one screen (Ctrl P). */
+const presenterFrom: string[] = [];
 
 beforeAll(async () => {
   deck = await mkdtemp(join(tmpdir(), "burfdeck-present-"));
@@ -33,10 +35,11 @@ beforeAll(async () => {
     deck,
     port: 0,
     measurer,
-    present: (page, screen, slidesOnly) => {
+    present: (page, screen, slidesOnly, presenter) => {
       presented.push(page);
       presentedFrom.set(page, screen);
       if (slidesOnly === true) slidesOnlyFrom.push(page);
+      if (presenter === true) presenterFrom.push(page);
     },
   });
   nvim = await Client.connect(server.url);
@@ -643,6 +646,15 @@ describe("the server, for presenting", () => {
     const deadline = Date.now() + 5000;
     while (!presented.includes("one-long-list") && Date.now() < deadline) await new Promise((done) => setTimeout(done, 20));
     expect(slidesOnlyFrom).toEqual(["one-long-list"]);
+    expect(presenterFrom).toEqual([]);
+  });
+
+  it("passes on Ctrl P's asking for the presenter view, even on one screen (issue 225)", async () => {
+    nvim?.send({ type: "present", page: "code-too-big", presenter: true });
+    const deadline = Date.now() + 5000;
+    while (!presented.includes("code-too-big") && Date.now() < deadline) await new Promise((done) => setTimeout(done, 20));
+    expect(presenterFrom).toEqual(["code-too-big"]);
+    expect(slidesOnlyFrom).not.toContain("code-too-big");
   });
 });
 

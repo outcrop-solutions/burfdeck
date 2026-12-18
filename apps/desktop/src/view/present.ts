@@ -69,7 +69,7 @@
 //
 // Nothing here reaches the network: the main process refuses every request but the connection to
 // the server on this computer (main.ts), and pictures come from the deck's folder.
-import { demosOf, readPage, transitionFor, type Page } from "@burfdeck/format";
+import { demosOf, readPage, stepsForPage, transitionFor, type Page } from "@burfdeck/format";
 import { drawFooter, drawScreen, picturesDecoded, type DrawnCanvas } from "@burfdeck/engine";
 import type { ClientMessage, DemoInfo, LayoutSetInput, PresentingAction, ServerMessage, ThemeInput, TimingPlan } from "../protocol.js";
 import { buildsOf, DEFAULT_BUILD, showBuilds } from "./builds.js";
@@ -163,22 +163,6 @@ function demosOnPage(state: Presenting, index = state.at.page): DemoInfo[] {
   return demosOf(readPage(page.text))
     .map(({ name: demo }) => state.demos.find((each) => each.name === demo))
     .filter((demo): demo is DemoInfo => demo !== undefined);
-}
-
-/**
- * The steps of a demo that belong to a page, by index: a step naming the page in `page`, and the
- * steps after it up to the next step naming a page. Undefined when the demo's steps name no pages
- * at all, so every step is listed on every slide, as before steps could be grouped.
- */
-export function stepsForPage(demo: Pick<DemoInfo, "steps">, page: string | undefined): number[] | undefined {
-  if (!demo.steps.some((step) => step.page !== undefined)) return undefined;
-  let current: string | undefined;
-  const indexes: number[] = [];
-  demo.steps.forEach((step, index) => {
-    current = step.page ?? current;
-    if (current !== undefined && current === page) indexes.push(index);
-  });
-  return indexes;
 }
 
 /** "1 step" or "3 steps". */
@@ -321,9 +305,10 @@ const clock = (): string => new Date().toLocaleTimeString([], { hour: "2-digit",
 
 /**
  * Presents the deck at `address`, from `startPage`: as the audience sees it, or as the presenter
- * view.
+ * view. `alone` is the audience's window with no presenter view beside it (one screen, rehearsing):
+ * it then makes way for the demo browser and comes back over it, as the presenter view does.
  */
-export function startPresenting(address: string, startPage: string | undefined, role: "audience" | "presenter"): void {
+export function startPresenting(address: string, startPage: string | undefined, role: "audience" | "presenter", alone = false): void {
   const state: Presenting = {
     pages: new Map(),
     at: { page: 0, screen: 0 },
@@ -583,6 +568,11 @@ export function startPresenting(address: string, startPage: string | undefined, 
       case "step":
         stepTo(decided.index);
         break;
+      case "run":
+        // The same message Enter sends from a presenting window: the server presses Enter on the
+        // demo's terminal, or opens the step's web page, and records the step as run.
+        send({ type: "demo-enter", demo: decided.name });
+        break;
       case "nothing":
       case "refused":
         break;
@@ -769,8 +759,12 @@ export function startPresenting(address: string, startPage: string | undefined, 
         // The demo browser opens full screen on the presenter's own screen, where this window is.
         // This window minimises itself to show it, and comes back over it, with the keyboard, when
         // the presenter goes back to the terminal; Chrome goes on running behind it.
-        if (!wasBrowsing && browsing && role === "presenter") stepAside(true);
-        if (wasBrowsing && !browsing && role === "presenter") {
+        // With one screen and no presenter view, Chrome opens over the slides' window instead, and
+        // that window has to do this: nothing else brings it back over Chrome, which then stayed in
+        // front after Ctrl ] or a step back to a command, the terminal hidden behind it.
+        const makesWay = role === "presenter" || alone;
+        if (!wasBrowsing && browsing && makesWay) stepAside(true);
+        if (wasBrowsing && !browsing && makesWay) {
           stepAside(false);
           window.focus();
           terminal.focus();
@@ -1032,7 +1026,7 @@ function presenterView(
         ? []
         : onPage.map((demo) => {
             const badge = button("", "demo-badge", () => controls.demo(demo.name));
-            const group = stepsForPage(demo, state.deck?.pages[state.at.page]);
+            const group = stepsForPage(demo.steps, state.deck?.pages[state.at.page]);
             const ran = group?.filter((index) => demo.ran.includes(index)).length ?? 0;
             const progress =
               group === undefined || group.length === 0 ? "" : ran === group.length ? " · steps done ✓" : ` · ${ran} of ${stepCount(group.length)} run`;
@@ -1072,7 +1066,7 @@ function presenterView(
     // One demo can run through a whole lecture, a few steps a slide. When its steps name their
     // slides, only the slide on show's steps are listed, with a count of the others either side,
     // so the presenter is not hunting through forty commands for where they are.
-    const group = stepsForPage(showing, state.deck?.pages[state.at.page]);
+    const group = stepsForPage(showing.steps, state.deck?.pages[state.at.page]);
     const listed = group === undefined || group.length === 0 ? showing.steps.map((_, index) => index) : group;
     const ran = new Set(showing.ran);
     const earlier = listed.length === 0 ? 0 : listed[0] ?? 0;

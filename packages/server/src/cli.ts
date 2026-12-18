@@ -38,7 +38,9 @@ const server = await startServer({
   ...(page === undefined ? {} : { page }),
   ...(port === undefined ? {} : { port: Number(port) }),
   // P in the window: a presenting window, which stops by itself when the presentation ends.
-  present: (from, screen, slidesOnly) => openWindow(url, { page: from, ...presentOn, ...(screen === undefined ? {} : { from: screen }), ...(slidesOnly === true ? { slidesOnly } : {}) }),
+  // Ctrl P asks for the presenter view whatever --presenter said; Shift P, for none.
+  present: (from, screen, slidesOnly, presenter) =>
+    openWindow(url, { page: from, ...presentOn, ...(screen === undefined ? {} : { from: screen }), ...(slidesOnly === true ? { slidesOnly } : {}), ...(presenter === true ? { presenter } : {}) }),
 });
 url = server.url;
 console.log(`burfdeck is serving ${deck} at ${server.url}`);

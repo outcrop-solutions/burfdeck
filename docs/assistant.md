@@ -127,11 +127,11 @@ too: a burfdeck started with `pnpm serve` cannot open the presenting windows, an
 | `list_page_types` | Every page type of the deck's theme: its layout and look, which is the default, and for each box how a page writes it (`# Title`, the page's text, `::: name`), whether it is required, its sizes, and roughly how much it holds at each size: one-line points, lines and characters a line for the text that spills, characters a line and any line limit for the rest. Measured by the measurer in the theme's own fonts. Page types that cannot be chosen, because their layout is missing from one of the theme's layout sets, are left out and named last with why | `layout_set`: `presentation` unless given, or any other set the theme supports and the project has |
 | `check_deck` | The fit report as text: a line of totals, then for each page whether it fits, shrank, spilled onto a second screen, or spilled onto three or more; its screens, each box's size, how full the text box is on each screen (on a set that stacks its pages down a sheet, such as the sample's `paper`, how much of a sheet each screen takes instead, and a page spills only when it is taller than a whole sheet), and its problems by line. It ends with the pages worth fixing. Problems with the project as a whole, such as a layout missing from one of the theme's sets, come first | `layout_set`: `presentation` unless given, or any other set the theme supports and the project has |
 | `render_slide` | A PNG of one screen, on the layout set's canvas (1920×1080 for presentation), footer and screen number included, and a line saying which page, which screen of how many, and the layout | `page` (name or number), `screen` (from 1; the first unless given), `layout_set` |
-| `show_slide` | Brings a slide up in your window, in the layout set it shows, and takes nvim to the first line of its text, as clicking it in the filmstrip does. While presenting, it moves the presentation instead. Says which slide is on show: its number in the footer, its page and which screen of the page | Exactly one of `slide` (the footer's number), `page` (name or number, with `screen` from 1), or `move` (`next` or `previous`, by one screen, as → and ← do); `picture` to get the slide back as a PNG too |
-| `current_slide` | Which slide you are looking at: in the window, the screen nvim's cursor is in; while presenting, the presentation's. Moves nothing | `picture` |
+| `show_slide` | Brings a slide up in your window, in the layout set it shows, and takes nvim to the first line of its text, as clicking it in the filmstrip does. While presenting, it moves the presentation instead. Says which slide is on show: its number in the footer, its page and which screen of the page | Exactly one of `slide` (the footer's number), `page` (name or number, with `screen` from 1), or `move` (`next` or `previous`, by one screen, as → and ← do); `picture` to get the slide back as a PNG too; `notes` to get the page's cues and notes too |
+| `current_slide` | Which slide you are looking at: in the window, the screen nvim's cursor is in; while presenting, the presentation's. While presenting with a live demo on show in place of the slide, also the demo: which step is on its input line, and the slide's steps as the presenter view lists them, each marked as run or not; the same is in the answer's structured part (`structuredContent.demo`) for a program. The live demos the slide's page names, and whether each is set up, are said in words and listed in `structuredContent.pageDemos` (empty when there are none), so a remote can light its Demo key on a slide that has one. Moves nothing | `picture`; `notes`, for the page's cues and notes as written, unsaved typing included: each in a part of the answer of its own, starting with a line `Cues:` or `Notes:` and then the markdown. A page with neither says so in one part |
 | `start_presenting` | Presents the deck, as P does: the room's window full screen on the other display and the presenter view on yours. Refused while the deck is already presented | `slide` or `page` to start from; the slide on show unless given |
 | `stop_presenting` | Ends presenting, as Esc does. Your window and nvim are taken to the slide the presentation had got to | Nothing |
-| `presenting_action` | While presenting, does what one of the presenting windows' keys does, and says what happened (or why nothing did: no demo on this page, the last step already on the line), then the slide on show. Refused when the deck is not being presented, and for `timing` when there is no presenter view or no timing plan | `action`: `blank` (B, blank the room's screen or bring it back), `timing` (T, the timing plan in the presenter view, or the next slide again), `demo` (D, the page's next live demo), `video` (V, the slide's next video), `pause` (K, pause or play the video), `close` (Ctrl ], from a demo or video back to the slide, or from the demo browser back to the demo's terminal), `demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo: the next or previous step onto its input line, not run) |
+| `presenting_action` | While presenting, does what one of the presenting windows' keys does, and says what happened (or why nothing did: no demo on this page, the last step already on the line), then the slide on show. Refused when the deck is not being presented, and for `timing` when there is no presenter view or no timing plan | `action`: `blank` (B, blank the room's screen or bring it back), `timing` (T, the timing plan in the presenter view, or the next slide again), `demo` (D, the page's next live demo), `video` (V, the slide's next video), `pause` (K, pause or play the video), `close` (Ctrl ], from a demo or video back to the slide, or from the demo browser back to the demo's terminal), `demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo: the next or previous step onto its input line, not run), `demo-run-step` (Enter in a demo: runs what is on the input line, or opens the step's web page; it does not move on) |
 | `list_decks` | Every deck in the project (the folder holding `layouts/` and `themes/`): its folder and title, with the one the tools are on marked | Nothing |
 | `open_deck` | Opens burfdeck's window on a deck, with nvim beside it, unless it is open already. Another deck than the tools' own becomes theirs for the rest of the session: every tool works on it from then on | `deck`: its folder, as `list_decks` gives it or in full; the tools' own deck unless given |
 
@@ -161,7 +161,21 @@ was shown last, which videos the screen holds), so the server hands each press t
 window, the presenter view when there is one, and that window does what the key does and tells
 the other. A press from outside differs from the keyboard in two ways: `blank` blanks over a demo
 too (at the keyboard B goes to the demo's shell), and `close` leaves the demo browser for the
-demo's terminal, as the presenter view's button does.
+demo's terminal, as the presenter view's button does. While the demo browser is on show,
+`demo-next-step` and `demo-previous-step` move it: to the next page in the same browser, or back to
+the terminal for a command, which is put on the input line and not run.
+
+A remote can also show the presenter what the presenter view shows them: `current_slide` with
+`notes` gives the page's cues and notes, and with `picture` the slide itself. Both belong to the
+page or the screen on show, so a remote that asks only when the slide number changes, rather than
+on every check, asks for the picture about once a slide. The notes come as the author wrote them,
+in markdown, rather than drawn: the remote draws them in its own way, for its own screen.
+
+While a demo is on show, a remote can show its steps in place of the slide: every answer then
+says which demo it is and lists the slide's steps, as the presenter view does, with the one on
+the input line and the ones run. `demo-run-step` runs the step on the line, as Enter does; it does
+not put the next one there, so a remote that wants "run, then the next" presses
+`demo-next-step` after it, as the presenter presses Page Down.
 
 **The address is for programs on this computer.** burfdeck listens on 127.0.0.1 alone and refuses
 requests from web pages (see "Who can reach the address" above), so a phone's browser cannot
@@ -198,6 +212,6 @@ badly, a picture crowding the text, half a slide left empty.
   left to you.
 - Through the app, the status bar says an assistant is connected only once the assistant has
   called a tool on that deck: connecting alone leaves nothing open to count.
-- `presenting_action` puts a demo's step on its input line but does not run it: Enter is still
-  pressed in a presenting window. Typing into a demo's terminal, scrolling it, and showing the
-  demo browser again (Ctrl Shift B) are not offered either.
+- Typing into a demo's terminal, scrolling it, putting a step on the input line by its number (a
+  click in the presenter view), and showing the demo browser again (Ctrl Shift B) are not offered
+  through `presenting_action`. Running the step on the line is (`demo-run-step`).

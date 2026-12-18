@@ -417,11 +417,12 @@ describe("the editor panel", { timeout: 30_000 }, () => {
     await view().keyboard.press("Control+k");
     await until(`document.querySelector(".search-overlay")?.hidden === false && document.activeElement?.classList.contains("search-input") === true`);
     // Every page, then the deck file, the theme, the 8 layouts of each of the 3 sets, "Present",
-    // "Present the slides only", "Export…" and "Open another deck".
-    expect(await view().evaluate<number>(`document.querySelectorAll(".search-item").length`)).toBe(8 + 26 + 4);
+    // "Present the slides only", "Present with the presenter view", "Export…" and "Open another deck".
+    expect(await view().evaluate<number>(`document.querySelectorAll(".search-item").length`)).toBe(8 + 26 + 5);
     expect(await view().evaluate<string[]>(`[...document.querySelectorAll(".search-item .label")].map((label) => label.textContent).filter((label) => label.startsWith("Present"))`)).toEqual([
       "Present",
       "Present the slides only",
+      "Present with the presenter view",
     ]);
     await view().keyboard.type("lead");
     expect(await view().evaluate<string[]>(`[...document.querySelectorAll(".search-item .label")].map((label) => label.textContent)`)).toEqual(["lead-ins", 'New page "lead"']);

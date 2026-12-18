@@ -152,7 +152,8 @@ of every file.
 - **Present:** P presents from the page on show, full screen. With a second display plugged in, the
   presenter view (the next screen, your notes and timers) opens on the screen the burfdeck window
   is on, and the slides go to the other one, whichever your system calls primary. → or Space moves
-  on, ← goes back, B blanks the screen, Esc ends.
+  on, ← goes back, B blanks the screen, Esc ends. Shift P presents the slides alone; Ctrl P, with
+  the presenter view even on one screen, over the slides, to rehearse at a desk.
 
   A tiling script (Karousel on KDE, for example) places every new window itself, and can send
   both windows to the same screen. Tell it to leave burfdeck's two presenting windows floating.

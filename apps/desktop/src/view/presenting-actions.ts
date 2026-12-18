@@ -64,6 +64,7 @@ export type Press =
   | { kind: "close-browser"; note: string }
   | { kind: "close-video"; note: string }
   | { kind: "step"; index: number; note: string }
+  | { kind: "run"; name: string; note: string }
   | { kind: "nothing"; note: string }
   | { kind: "refused"; note: string };
 
@@ -131,7 +132,29 @@ export function press(action: PresentingAction, situation: Situation): Press {
       const index = action === "demo-next-step" ? demo.step + 1 : Math.max(0, demo.step - 1);
       if (index >= count) return { kind: "nothing", note: `The demo's last step (${count} of ${count}) is already on its input line.` };
       if (index === demo.step) return { kind: "nothing", note: "The demo's first step is already on its input line." };
-      return { kind: "step", index, note: `Step ${index + 1} of ${count} is on the demo's input line: ${stepText(demo.steps[index])}. It runs when Enter is pressed in a presenting window.` };
+      const next = demo.steps[index];
+      // With the demo browser on show, the browser moves with the steps (the server's DemoRoom.step).
+      if (demo.browsing && next?.open !== undefined) return { kind: "step", index, note: `Step ${index + 1} of ${count} is on show in the demo browser: ${next.open}.` };
+      if (demo.browsing && next?.run !== undefined) {
+        return { kind: "step", index, note: `Back to the demo's terminal, with step ${index + 1} of ${count} on its input line: ${stepText(next)}. demo-run-step runs it.` };
+      }
+      return { kind: "step", index, note: `Step ${index + 1} of ${count} is on the demo's input line: ${stepText(next)}. demo-run-step runs it.` };
+    }
+    case "demo-run-step": {
+      // Enter, as the presenter presses it on the demo's terminal: whatever is on the input line
+      // runs, which is the step put there unless the presenter has typed over it since. A step that
+      // opens a web page opens it in the demo browser instead, as Enter does.
+      if (demo === undefined) return { kind: "nothing", note: "No demo is on show, so there is no step to run. demo shows this page's next demo." };
+      const step = demo.steps[demo.step];
+      // In the browser, Enter can only mean the browser's own step: a command typed in the hidden
+      // terminal would run where nobody can see it.
+      if (demo.browsing && step?.run !== undefined) return { kind: "nothing", note: `The demo browser is on show for "${demo.title}": close goes back to its terminal, where demo-run-step runs the step on the input line.` };
+      if (step === undefined) return { kind: "nothing", note: `No step of the demo "${demo.title}" is on its input line. demo-next-step puts the first one there.` };
+      return {
+        kind: "run",
+        name: demo.name,
+        note: `Pressed Enter in the demo "${demo.title}", with step ${demo.step + 1} of ${demo.steps.length} on its input line: ${stepText(step)}. demo-next-step puts the next one there.`,
+      };
     }
   }
 }

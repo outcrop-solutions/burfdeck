@@ -230,7 +230,8 @@ export class DeckConnection {
    * just says which screen is on show. Only a server the author has running has a window: when the
    * tools are on their own server, `window` is false and nothing anyone sees has moved. `action`
    * presses one of the presenting windows' other keys (blank, a demo, a video) while presenting;
-   * the answer's `note` says what the window did.
+   * the answer's `note` says what the window did. `notes: true` adds the page's cues and notes,
+   * as written, to the answer.
    */
   async navigate(request: {
     page?: string;
@@ -239,6 +240,7 @@ export class DeckConnection {
     move?: "next" | "previous";
     present?: "start" | "stop";
     action?: PresentingAction;
+    notes?: boolean;
   }): Promise<{ shown: Shown; window: boolean }> {
     await this.preferRunning();
     const answer = await this.ask({ type: "navigate", id: 0, ...request });

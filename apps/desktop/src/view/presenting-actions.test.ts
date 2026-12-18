@@ -85,11 +85,31 @@ describe("a presenting window's key pressed from outside", () => {
     expect(press("demo-next-step", on({ demo: demo("git", 0) }))).toEqual({
       kind: "step",
       index: 1,
-      note: "Step 2 of 3 is on the demo's input line: open https://github.com in the demo browser. It runs when Enter is pressed in a presenting window.",
+      note: "Step 2 of 3 is on the demo's input line: open https://github.com in the demo browser. demo-run-step runs it.",
     });
     expect(press("demo-previous-step", on({ demo: demo("git", 2) }))).toMatchObject({ kind: "step", index: 1 });
     expect(press("demo-next-step", on({ demo: demo("git", 2) })).kind).toBe("nothing");
     expect(press("demo-previous-step", on({ demo: demo("git", 0) })).kind).toBe("nothing");
     expect(press("demo-next-step", on())).toMatchObject({ kind: "nothing", note: expect.stringMatching(/^No demo is on show/) as unknown });
+  });
+
+  it("says the browser moves with the steps while it is on show", () => {
+    expect(press("demo-next-step", on({ demo: demo("git", 0, true) })).note).toBe("Step 2 of 3 is on show in the demo browser: https://github.com.");
+    expect(press("demo-next-step", on({ demo: demo("git", 1, true) })).note).toBe("Back to the demo's terminal, with step 3 of 3 on its input line: `git log`. demo-run-step runs it.");
+  });
+
+  it("runs the step on the input line, as Enter does, and only in the demo's terminal", () => {
+    expect(press("demo-run-step", on({ demo: demo("git", 2) }))).toEqual({
+      kind: "run",
+      name: "git",
+      note: 'Pressed Enter in the demo "The git demo", with step 3 of 3 on its input line: `git log`. demo-next-step puts the next one there.',
+    });
+    // A step that opens a web page is run too: Enter opens it in the demo browser.
+    expect(press("demo-run-step", on({ demo: demo("git", 1) }))).toMatchObject({ kind: "run", note: expect.stringMatching(/open https:\/\/github\.com in the demo browser/) as unknown });
+    expect(press("demo-run-step", on())).toMatchObject({ kind: "nothing", note: expect.stringMatching(/^No demo is on show/) as unknown });
+    // With the browser on show, a command would run unseen behind it; a page step opens in it.
+    expect(press("demo-run-step", on({ demo: demo("git", 0, true) }))).toMatchObject({ kind: "nothing", note: expect.stringMatching(/^The demo browser is on show/) as unknown });
+    expect(press("demo-run-step", on({ demo: demo("git", 1, true) }))).toMatchObject({ kind: "run" });
+    expect(press("demo-run-step", on({ demo: demo("git", -1) }))).toMatchObject({ kind: "nothing", note: expect.stringMatching(/demo-next-step puts the first one there/) as unknown });
   });
 });

@@ -71,7 +71,7 @@ export class AppBars {
    */
   constructor(
     private readonly port: string,
-    present: (slidesOnly: boolean) => void,
+    present: (slidesOnly: boolean, presenter: boolean) => void,
     toProblems: () => void,
     search: () => void,
     leave: () => void,
@@ -93,8 +93,8 @@ export class AppBars {
     this.git.hidden = true;
     const presentButton = element("button", "present", "Present");
     presentButton.type = "button";
-    presentButton.title = "Present from the page on show (P). Shift-click, or Shift P, for the slides only, on this screen, with no presenter view";
-    presentButton.addEventListener("click", (event) => present(event.shiftKey));
+    presentButton.title = "Present from the page on show (P). Shift-click, or Shift P, for the slides only, on this screen, with no presenter view. Ctrl-click, or Ctrl P, for the presenter view even on one screen";
+    presentButton.addEventListener("click", (event) => present(event.shiftKey, event.ctrlKey));
     const exportButton = element("button", "export", "Export");
     exportButton.type = "button";
     exportButton.title = "Make a PDF or pictures of the deck";

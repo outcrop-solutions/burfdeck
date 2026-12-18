@@ -569,6 +569,14 @@ export class DemoRoom<Client> {
    * pasted text, when the shell has asked for that (bash does), so its line breaks land on the line
    * rather than pressing Enter. Every step is not pasted because bash draws pasted text highlighted,
    * which the room would see on every step.
+   *
+   * While the demo browser is on show for this demo, stepping moves what the room sees with it:
+   * onto a step that opens a page, the page opens in the same browser at once; onto a command, the
+   * browser goes behind the terminal (left running, as Ctrl ] leaves it) with the command on the
+   * input line. Without this, a run of pages meant leaving the browser for the terminal, stepping,
+   * and opening the browser again for every page, a dozen presses for what the room sees as "next
+   * page". Opening a page runs nothing, so stepping still never runs a command: Enter is still the
+   * only way a command runs.
    */
   step(name: string, index: number): void {
     const steps = this.folders.find((folder) => folder.name === name)?.demo?.steps ?? [];
@@ -580,11 +588,24 @@ export class DemoRoom<Client> {
     // Back to the bottom in every window, where the step is going: a presenter scrolled up to read
     // an earlier output would otherwise not see the step arrive.
     this.toWatchers(name, { type: "demo-scroll", demo: name, up: 0 });
+    const browsing = this.browsing === name;
     if (step.run === undefined) {
       // A step that opens a web page leaves the input line empty: Enter opens the page.
       session.pty.write("\x05\x15");
       this.clients.broadcast(this.message());
+      if (browsing && step.open !== undefined) {
+        const url = step.open;
+        // Opened as Enter opens it, so it counts as run.
+        this.openBrowser(name, url).then(
+          () => this.markRan(name),
+          (error: unknown) => this.clients.broadcast({ type: "error", demo: name, message: error instanceof Error ? error.message : String(error) }),
+        );
+      }
       return;
+    }
+    if (browsing) {
+      this.browser?.hide();
+      this.browsing = undefined;
     }
     const text = session.bracketed && step.run.includes("\n") ? `\x1b[200~${step.run}\x1b[201~` : step.run;
     session.pty.write(`\x05\x15${text}`);

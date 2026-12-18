@@ -1,7 +1,7 @@
 // Reads burfdeck's files — pages, and the deck, layout set, layout and theme files — and works
 // out what the engine needs from them. Runs in Node (the server) and in Chromium (the engine), so
 // the code that reads a page exists once (docs/mvp-plan.md, section 3).
-export { readPage } from "./page.js";
+export { boxMarkdown, readPage } from "./page.js";
 export type { Box, Item, ItemKind, Page, Problem, Title } from "./page.js";
 
 export { BUILD_EFFECTS, BULLET_SHAPES, PLACES, TRANSITION_EFFECTS, readDeck, readLayout, readLayoutSet, readTheme, ROLES, SLOTS, themeExtends, transitionFor } from "./files.js";
@@ -48,7 +48,7 @@ export type { ResolvedPageType, StyleProblem } from "./resolve.js";
 export { addPageLine, isPageName, newPageText } from "./deck-edit.js";
 
 export { checkPage } from "./checks.js";
-export { DEMO_NAME, demosOf, readDemo } from "./demo.js";
+export { DEMO_NAME, demosOf, readDemo, stepsForPage } from "./demo.js";
 export type { Demo, DemoAsk, DemoCommand, DemoName, DemoStep } from "./demo.js";
 export { checkCompatibility } from "./compatibility.js";
 export type { Compatibility } from "./compatibility.js";
