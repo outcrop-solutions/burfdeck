@@ -47,6 +47,11 @@ describe("checkPage", () => {
     expect(warnings(withoutTheme, "# A title", "", "- A point", "", "::: notes", "Say this.", ":::")).toEqual([]);
   });
 
+  it("never warns about the presenter's cues, which every layout has too", () => {
+    expect(warnings(withoutTheme, "# A title", "", "- A point", "", "::: cues", "**Ask:** hands up.", ":::")).toEqual([]);
+    expect(warnings(withoutTheme, "---", "type: text-image", "---", "# A title", "", "- A point", "", "::: figure", "![x](x.png)", ":::", "", "::: cues", "Next: the demo.", ":::")).toEqual([]);
+  });
+
   it("warns about each required box left empty", () => {
     // title-body needs a title and some text; text-image needs a figure.
     expect(codes(withoutTheme, "Only text, no title.")).toEqual([["empty-box", 1]]);

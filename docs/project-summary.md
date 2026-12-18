@@ -301,7 +301,12 @@ so it splits where it would anyway, but it is then drawn only as tall as its
 content, and the pages go down each sheet in the deck's order, each under a
 thin rule labelled with the slide number the audience saw ("Slide 12"). A page
 that does not fit in the room left starts the next sheet; a page is never cut
-between sheets. Its text keeps one size and spills rather than shrinking, so
+between sheets. A picture in a page is at most half the sheet tall, and drawn
+smaller, down to a quarter, when the page with its notes would otherwise be
+taller than a sheet; a text page that fills its whole sheet, with no room for
+the label above it, continues on the next sheet. Nothing is drawn over the
+sheet's footer, and the fit report says when a picture was made smaller or,
+rarely, a page still too tall was cut short. Its text keeps one size and spills rather than shrinking, so
 the whole handout reads at one size. A title or section page can still take a
 sheet of its own (`whole-sheet`). The sheets, like spilled screens, exist only
 in the app and its exports. The label and its rule are the theme's, like the
@@ -615,7 +620,9 @@ The five rules:
 4. **`---` on a line of its own forces a new screen.** With one file per page
    it is not needed as a page separator, so it is free for this.
 5. **`::: notes` is speaker notes.** It exists on every layout and never
-   appears on the slide.
+   appears on the slide. `::: cues` is the same for prompts meant for the
+   presenter alone, which are also kept off handouts (section 11, "Cues are for
+   the presenter alone").
 
 **A title can break where the author says.** A `#` line ending in `\` carries
 the title on to the next line, and the title breaks there, so "Breaking Down /
@@ -832,6 +839,90 @@ Ctrl K) opens the slides alone, full screen on the author's own screen, with no
 presenter view; the keys are the same, and Esc comes back. On the author's own
 screen rather than the other, because it is a check, not a talk: the author is
 looking at their own screen, and nobody may be looking at the other.
+
+**The notes are drawn as written.** A lecturer's notes use markdown as the rest
+of a page does: a bold label to find a section, a bulleted summary, a quoted line
+to say word for word, a command in `code`. The presenter view draws all of it,
+lists with their bullets and sub-lists indented, through the same engine code
+that draws a box's items on a slide and the notes at the foot of a handout, so
+the notes keep the same things everywhere rather than being read by a second
+markdown reader that could disagree. They keep the presenter view's own type and
+colours, sized to read at a glance, not the theme's. A link is shown as text and
+opens nothing, and pictures in notes are left out.
+
+**Cues are for the presenter alone.** A page's notes serve two readers: the
+presenter at the lectern, and the student reading the handout, where the notes
+print at the foot of each page. The prompts a lecturer wants while presenting
+("**Ask:** hands up if…", "**Next:** …", a reminder to check something on the
+day) mean nothing to a student, so they go in a second box, `::: cues`. The
+presenter view shows the cues first, above the notes and in the same pane, so ↑
+and ↓ scroll both together. They are set apart by a cobalt bar and a "Cues"
+label, and formatted exactly as the notes are. Cues are never drawn anywhere
+else: not on a slide, not on a handout, not in any export, and not in the
+room's window. A page with only cues has no notes box on its handout, as a page
+with no notes has none. Like notes, every page may have cues whatever its
+layout; a layout may not have a box named `cues`, so no theme can print them by
+mistake.
+
+**The presenter view says whether the lecture is on time.** Elapsed and Clock
+are true, but mid-lecture the question is "am I on time?", and answering it
+from them means remembering when each part should start and doing the sum while
+talking. So a deck can give its lecture a timing plan in `deck.toml`
+(`[timing]`, `docs/file-formats.md`, section 6): its sections, each starting at
+a page and given some minutes, and optionally the time of day it starts. The
+times are not written on the slides ("be here by 7:07"), because they are wrong
+as soon as a lecture starts at another time or a part's minutes change; the
+deck knows its pages and their order, so it does the sums. With a plan, the top
+bar adds the section the lecture is in, by name, with the time left in it (and
+how far over, once it runs over), and how far ahead or behind the lecture is,
+in whole minutes: "on time", "2 min ahead", "3 min behind". Running over or
+being behind by more than a minute changes the timer's colour, so it is seen at
+a glance without flickering at every planned change. T shows the whole plan in
+place of the next screen: each section with its minutes and planned start, the
+finished ones ticked with how long they took, the current one marked. It takes
+the next screen's place, not a place of its own, so the notes and cues keep all
+their room.
+
+The plan starts at its time of day, or without one when its first section's
+page is first shown, not when presenting begins: a lecturer often puts the
+title slide up while the room fills, and a schedule counting from then would be
+behind before a word was said. Pages before the first section are never timed.
+The start time counts only when the first section is reached within 30 minutes
+of it, either way; further off, the lecturer is rehearsing, and the schedule
+runs from the first section as if there were no start time, with "rehearsing"
+on the schedule's label. That was chosen over a rehearse switch, one more thing
+to forget on the night, and over editing `deck.toml` for each rehearsal. It is
+decided when the first section's page is first shown, never from the clock on
+the title slide: until then the bar gives the start time if it is still to come
+today, so a title put up at 18:15 for 19:00 says "Starts at 19:00" throughout
+rather than "rehearsing" until 18:30.
+Each section is timed from when it was first reached: being late to a section
+is behind from that moment, and each minute it runs over adds one. The lecture
+is in the furthest section reached, so going back a few slides to answer a
+question moves nothing back. A plan with a mistake (a page the deck does not
+have, sections out of order) is a problem on `deck.toml`, said by `check_deck`
+and in the window; the presenter view then shows no timing and says why.
+Nothing about timing reaches the room's window, a slide, a handout or an export.
+
+"4 minutes left" still cannot be turned into a pace without knowing how many
+slides remain, and slides are not equal: a live demo takes several minutes
+where most slides take one, so running behind in a section that ends in a demo
+means rushing the slides before it to save the demo. So with a plan, a section
+bar sits over the slide: the section's name, the slide's number and the
+section's first and last ("Part 5 · slide 47 · 44–54", numbered as the footer
+numbers them), and a progress bar with each demo's page marked on it. A demo's
+`demo.toml` may give its length (`minutes = 6`); when one still to come in the
+current section has one, the bar says how long the slides before it have: the
+section's time left less the demo's minutes ("4 min for 6 slides, then the
+demo, 6 min"), in amber once that runs out. With several timed demos still to
+come, all their minutes are kept back ("6 min for 4 slides, then 2 demos, 14
+min"), since keeping back only the next one's would offer the later demos'
+time to the slides. The plan's minutes are taken to
+include the demo, so its length never moves the plan; T's list notes each
+section's demos. The bar sits over the slide rather than across the window,
+because the slide's pane is limited by its width and has height to spare,
+while the notes and cues use every line of theirs. Demos are the only slides
+marked for now, but each mark carries its kind, so others can be added.
 
 ### Transitions, builds, video and sound
 
@@ -1256,6 +1347,17 @@ the slide it had got to, since that is the one about to be changed.
 `list_decks` and `open_deck` find a deck in the project and open the app on it,
 and a deck opened that way becomes the one every tool works on.
 
+`presenting_action` presses the presenting windows' other keys while presenting:
+blank the screen, the timing plan, a page's live demo and its steps, a slide's
+video, and back to the slide. With it, a remote control (a dashboard on a phone,
+relayed by a program on the presenting computer) drives a whole lecture through
+the same tools. Moving between slides stays in the server, which knows where the
+presentation is; these presses are handed to one presenting window instead,
+because only the windows know whether the screen is blank, which demo was shown
+last, and which videos the screen holds. Asking both windows would press a
+toggle twice. The presenter view is asked when there is one, since only it has
+the timing plan, and it tells the room's window, as it does for a key.
+
 These tools move the author's own burfdeck, never one the tools started for
 themselves, which has no window. Slides are named by the number in their
 footer, as the author reads it off the screen, rather than by page and screen,
@@ -1449,6 +1551,7 @@ properly.
 |---|---|---|
 | Which burfdeck server the assistant tools ask | The one the author has running for the same deck, so the assistant sees unsaved typing too; otherwise one the tools start for themselves, on a free port, and stop when they stop. The tools never fit or draw anything themselves | [assistant.md](assistant.md) |
 | How Claude Code starts the tools | `sh <burfdeck>/scripts/mcp.sh <deck folder>`, over stdio, one deck per connection. Now the second way: see the next row | [assistant.md](assistant.md) |
+| Pressing the presenting keys from outside | One tool, `presenting_action`, with the key as an enum (`blank`, `timing`, `demo`, `video`, `pause`, `close`, `demo-next-step`, `demo-previous-step`), answered with what happened and the slide on show. The server hands each press to one presenting window, the presenter view first, which does what the key does and tells the other; running a demo's step (Enter) is not offered | Section 12, [assistant.md](assistant.md) |
 | How an assistant reaches the tools | The app serves them over HTTP at `http://127.0.0.1:7331/mcp` while it is open (`BURFDECK_MCP_PORT` moves it), one address for every deck it has open. Only the app's main process serves them, never the measurer, the presenting windows or the exports. Localhost only; foreign `Host` and `Origin` refused; no sign-in. A taken port is said in the status bar and the app opens as usual. A call is about the deck in the window used last, named in every answer when several are open | Section 12, [assistant.md](assistant.md) |
 | Which nvim the app's editor panel runs | burfdeck's own configuration (`packages/nvim/app/`): core nvim, writing comforts, the plugin and the app's colours, isolated with `NVIM_APPNAME=burfdeck`. A few personal settings can go in `~/.config/burfdeck/init.lua`. For a full configuration, the author's own nvim with the plugin, beside the window | Section 11; [packages/nvim/README.md](../packages/nvim/README.md) |
 | The phone canvas | 390 by 844 pixels, upright: the width a common modern phone gives a web page, so text sized for it reads at a normal size on most phones. The height matters less, since a phone copy is read by scrolling from screen to screen | [file-formats.md](file-formats.md), section 3 |
@@ -1519,6 +1622,15 @@ properly.
 | Question | Decision | Where |
 |---|---|---|
 | The empty band on a short page | A layout box may follow the box above (`follow = "body"`), drawn one gap under its last line on each screen, and may be only as tall as its content (`height = "content"`), level with the boxes in its row that say the same. Worked out once the page is fitted, so sizes and splits are unchanged and a full page looks as before; not on a set that stacks its pages. Chosen over a preferred text size that steps up on short pages, which changes type size from slide to slide and leaves cards as tall as before | Section 7 |
+
+### Decided on 17 December 2026
+
+| Question | Decision | Where |
+|---|---|---|
+| A stacked page taller than a sheet, with its picture and notes | Its picture is drawn smaller, by as much as the page is too tall, down to a quarter of the sheet; the notes are not split, since they are one box and a page is read in one piece. A text page that fills its whole sheet is fitted again in the room a page has under its label, so it continues on the next sheet. Judged by where the content ends, so a layout's empty last row is not counted. A page still too tall is cut at the room, and reported, rather than drawn over the footer (#212) | Section 7 |
+| Prompts for the presenter that a handout should not print | A second box, `::: cues`, on every layout, shown only in the presenter view, first and set apart, above the notes. A layout may not have a `cues` box, so nothing else can draw them. Notes stay where they were: the presenter view and the foot of a handout | Section 11 |
+| Whether the lecture is on time | A timing plan in `deck.toml` (`[timing]`): sections from a page each, with minutes, and an optional start time. The presenter view's top bar shows the section, its time left and ahead or behind in whole minutes, warning past a minute; T shows the whole plan with what each finished section took. Timed from the first section's page (or the start time, when the first section is reached within 30 minutes of it; further off is a rehearsal, timed as if there were none), not from when presenting begins, so a title slide left up while the room fills is not counted; each section from when it was first reached, so lateness shows on arrival, and going back moves nothing. Chosen over times written on the slides, wrong whenever a lecture moves, and over reading the schedule off the clock alone, which could not show a late section until it had run past its planned end. Never shown to the room | Section 11 |
+| How far through a section, and whether the demo still fits | A section bar over the slide in the presenter view: the section's slide numbers, a progress bar with its demos marked, and, for a demo with `minutes` in its `demo.toml`, the time left for the slides before it (the section's time left less the demo's). Chosen over a row under the timers across the window, which would cost the notes and cues a line, and over adding demo lengths to the plan's minutes, which already include them. Never shown to the room | Section 11 |
 
 ### Still open
 

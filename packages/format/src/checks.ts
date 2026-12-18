@@ -84,10 +84,12 @@ export interface CheckContext {
 
 /**
  * Boxes every page may write whatever its layout, which are never drawn on a slide: speaker notes,
- * and the demos the page shows in place of its slide while presenting. A layout may still draw
- * notes (the paper set's handouts do); no layout draws demos.
+ * the presenter's cues (prompts only the presenter sees, shown with the notes in the presenter
+ * view), and the demos the page shows in place of its slide while presenting. A layout may still
+ * draw notes (the paper set's handouts do); no layout may draw cues (readLayout refuses a `cues`
+ * box), and none draws demos.
  */
-const ON_EVERY_LAYOUT = ["notes", "demo"];
+const ON_EVERY_LAYOUT = ["notes", "cues", "demo"];
 
 /** The layout a page uses when there is no theme to look its page type up in. */
 const WITHOUT_A_THEME = "title-body";
@@ -139,7 +141,7 @@ export function checkPage(page: Page, context: CheckContext): PageWarning[] {
   if (layout !== undefined) {
     const boxes = Object.values(layout.boxes);
     const names = boxes.map((box) => box.name);
-    // Boxes the page writes that its layout does not have. Notes and demos are on every layout.
+    // Boxes the page writes that its layout does not have. Notes, cues and demos are on every layout.
     for (const box of Object.values(page.boxes)) {
       if (ON_EVERY_LAYOUT.includes(box.name) || names.includes(box.name)) continue;
       const others = names.filter((name) => name !== "title" && !boxes.find((each) => each.name === name)?.flows);
@@ -176,7 +178,7 @@ export function checkPage(page: Page, context: CheckContext): PageWarning[] {
   return warnings.sort((a, b) => a.line - b.line);
 }
 
-/** Every markdown node the page draws on its slide, nested ones included: not its notes or demos. */
+/** Every markdown node the page draws on its slide, nested ones included: not its notes, cues or demos. */
 function drawnNodes(page: Page): RootContent[] {
   const items = [...page.body, ...Object.values(page.boxes).filter((box) => !ON_EVERY_LAYOUT.includes(box.name)).flatMap((box) => box.items)];
   const nodes: RootContent[] = [];

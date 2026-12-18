@@ -36,6 +36,8 @@ export type {
   Style,
   Theme,
   ThemeSource,
+  Timing,
+  TimingSection,
   TransitionStyle,
   Transitions,
 } from "./files.js";

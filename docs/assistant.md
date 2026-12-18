@@ -10,12 +10,15 @@ Three look at the deck. `list_page_types` says, before anything is written, whic
 theme offers and roughly how much each of their boxes holds. `check_deck` reports how every page
 fitted. `render_slide` draws any screen as a picture.
 
-Six move what you see, so you and the assistant can go through a deck together: "open the git
+Seven move what you see, so you and the assistant can go through a deck together: "open the git
 lecture", "show me slide 15", "next slide", "present it from here". `list_decks` and `open_deck`
 find a deck and open burfdeck's window on it. `show_slide` brings a slide up in the window and
 takes nvim to its text, and `current_slide` says which one you are looking at, so "this slide is
 too busy" needs no number. `start_presenting` and `stop_presenting` present the deck, as P does,
-for a rehearsal the assistant can step through.
+for a rehearsal the assistant can step through, and `presenting_action` presses the presenting
+windows' other keys: blank the screen, show the timing plan, open a live demo and step it, play
+a video, and go back to the slide. Together they let another program drive a whole lecture, as
+"Driving a presentation from another program" below shows.
 
 The assistant still changes a deck the way you do: by editing its markdown files. No tool
 changes a file. They report on the files as they are, and draw them exactly as the app, the
@@ -128,11 +131,42 @@ too: a burfdeck started with `pnpm serve` cannot open the presenting windows, an
 | `current_slide` | Which slide you are looking at: in the window, the screen nvim's cursor is in; while presenting, the presentation's. Moves nothing | `picture` |
 | `start_presenting` | Presents the deck, as P does: the room's window full screen on the other display and the presenter view on yours. Refused while the deck is already presented | `slide` or `page` to start from; the slide on show unless given |
 | `stop_presenting` | Ends presenting, as Esc does. Your window and nvim are taken to the slide the presentation had got to | Nothing |
+| `presenting_action` | While presenting, does what one of the presenting windows' keys does, and says what happened (or why nothing did: no demo on this page, the last step already on the line), then the slide on show. Refused when the deck is not being presented, and for `timing` when there is no presenter view or no timing plan | `action`: `blank` (B, blank the room's screen or bring it back), `timing` (T, the timing plan in the presenter view, or the next slide again), `demo` (D, the page's next live demo), `video` (V, the slide's next video), `pause` (K, pause or play the video), `close` (Ctrl ], from a demo or video back to the slide, or from the demo browser back to the demo's terminal), `demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo: the next or previous step onto its input line, not run) |
 | `list_decks` | Every deck in the project (the folder holding `layouts/` and `themes/`): its folder and title, with the one the tools are on marked | Nothing |
 | `open_deck` | Opens burfdeck's window on a deck, with nvim beside it, unless it is open already. Another deck than the tools' own becomes theirs for the rest of the session: every tool works on it from then on | `deck`: its folder, as `list_decks` gives it or in full; the tools' own deck unless given |
 
 Pages are named by their file name without `.md`, and numbered from 1 in the deck's order, as
 `check_deck` lists them.
+
+## Driving a presentation from another program
+
+A remote control, such as a dashboard on a phone or tablet, can drive a lecture through the same
+address the assistant uses: `start_presenting`, then `show_slide` with `move` to step through,
+`presenting_action` for everything else the keyboard does while presenting, and `stop_presenting`
+at the end. Each press is one HTTP request, a JSON-RPC `tools/call`; no `initialize` is needed
+first, because the app answers every request on its own:
+
+```sh
+curl -s http://127.0.0.1:7331/mcp \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"presenting_action","arguments":{"action":"blank"}}}'
+```
+
+The answer's text says what happened and where the presentation is: "The room's screen is blank.
+blank again brings it back. Presenting slide 4 of 31: page 3, …".
+
+Moving between slides is done in burfdeck's server, which knows where the presentation is. The
+other keys act on what only the presenting windows know (whether the screen is blank, which demo
+was shown last, which videos the screen holds), so the server hands each press to one presenting
+window, the presenter view when there is one, and that window does what the key does and tells
+the other. A press from outside differs from the keyboard in two ways: `blank` blanks over a demo
+too (at the keyboard B goes to the demo's shell), and `close` leaves the demo browser for the
+demo's terminal, as the presenter view's button does.
+
+**The address is for programs on this computer.** burfdeck listens on 127.0.0.1 alone and refuses
+requests from web pages (see "Who can reach the address" above), so a phone's browser cannot
+call it directly. The dashboard needs a small program on the presenting computer that receives
+its presses and passes them on, with no `Origin` header.
 
 ## How an assistant should use them
 
@@ -164,3 +198,6 @@ badly, a picture crowding the text, half a slide left empty.
   left to you.
 - Through the app, the status bar says an assistant is connected only once the assistant has
   called a tool on that deck: connecting alone leaves nothing open to count.
+- `presenting_action` puts a demo's step on its input line but does not run it: Enter is still
+  pressed in a presenting window. Typing into a demo's terminal, scrolling it, and showing the
+  demo browser again (Ctrl Shift B) are not offered either.

@@ -2,6 +2,8 @@
 # server on a real GitHub board; this one runs in a sandbox with a made-up board and no network.
 # You play the model, as on "You are the model": each step is the request an assistant would send.
 title = "An MCP server, by hand"
+# How long it takes in the lecture: the presenter view keeps this much of its section for it.
+minutes = 8
 
 [[step]]
 run  = "mcp tools/list"

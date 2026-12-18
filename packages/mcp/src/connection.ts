@@ -25,7 +25,7 @@
 // they are given no `start`, and this file does not load the server's code itself: the app carries
 // these tools in its main process, and the server, with its file watching and demos, has no
 // business there.
-import { DEFAULT_PORT, type ClientMessage, type PageReport, type PageTypeInfo, type ServerMessage } from "@burfdeck/desktop/protocol";
+import { DEFAULT_PORT, type ClientMessage, type PageReport, type PageTypeInfo, type PresentingAction, type ServerMessage } from "@burfdeck/desktop/protocol";
 import type { Server } from "@burfdeck/server";
 import { existsSync } from "node:fs";
 import { realpath } from "node:fs/promises";
@@ -228,9 +228,18 @@ export class DeckConnection {
    * Shows a screen in the author's window and takes their nvim there (a page and a screen of it,
    * from 0; a slide by its footer number; or the next or previous screen), or, asked for nothing,
    * just says which screen is on show. Only a server the author has running has a window: when the
-   * tools are on their own server, `window` is false and nothing anyone sees has moved.
+   * tools are on their own server, `window` is false and nothing anyone sees has moved. `action`
+   * presses one of the presenting windows' other keys (blank, a demo, a video) while presenting;
+   * the answer's `note` says what the window did.
    */
-  async navigate(request: { page?: string; screen?: number; slide?: number; move?: "next" | "previous"; present?: "start" | "stop" }): Promise<{ shown: Shown; window: boolean }> {
+  async navigate(request: {
+    page?: string;
+    screen?: number;
+    slide?: number;
+    move?: "next" | "previous";
+    present?: "start" | "stop";
+    action?: PresentingAction;
+  }): Promise<{ shown: Shown; window: boolean }> {
     await this.preferRunning();
     const answer = await this.ask({ type: "navigate", id: 0, ...request });
     if (answer.type !== "shown") throw new Error("The burfdeck server did not answer with the slide on show.");

@@ -13,7 +13,9 @@
 # rather than shrinking, so the type is one size through the handout. The layouts' rows only
 # matter for that fitting. Once fitted, the engine sizes every row to its content, so the notes
 # come straight after the content, and caps a picture at half the sheet so its caption stays
-# beside it.
+# beside it. A page that is then still taller than the room on a sheet (a tall picture with long
+# notes) has its picture drawn smaller, down to a quarter of the sheet, so nothing runs over the
+# footer; the fit report says when it was.
 canvas = { width = 794, height = 1123 }
 print = "A4"
 stack = true

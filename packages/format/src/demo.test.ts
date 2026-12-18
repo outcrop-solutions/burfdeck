@@ -34,6 +34,17 @@ describe("readDemo", () => {
     expect(readDemo("", "demo.toml")).toEqual({ value: { shell: "bash", network: false, asks: [], setup: [], prepare: [], steps: [], cleanup: [] }, problems: [] });
   });
 
+  it("reads how many minutes the demo takes, and reports a length that is not a number above 0", () => {
+    expect(readDemo("minutes = 6\n", "demo.toml").value?.minutes).toBe(6);
+    expect(readDemo("minutes = 2.5\n", "demo.toml").value?.minutes).toBe(2.5);
+    for (const bad of ["minutes = 0", "minutes = -3", 'minutes = "six"']) {
+      const read = readDemo(`title = "Sim"\n${bad}\n`, "demo.toml");
+      expect(read.value?.minutes).toBeUndefined();
+      expect(read.problems).toHaveLength(1);
+      expect(read.problems[0]?.line).toBe(2);
+    }
+  });
+
   it("keeps a step's lines but drops the last line break, which would be an Enter", () => {
     // In ''' quotes, as the guide says to write them: in """ quotes TOML itself joins a line ending
     // in a backslash to the next, and the shell would never see the backslash.

@@ -37,7 +37,7 @@
 import type { Box, Item, Page } from "@burfdeck/format";
 import { drawBox, fitBox, type BoxProblem, type BoxStyle } from "./boxes.js";
 import { roomOf, sizeAt } from "./draw.js";
-import { asBlock, asSheet, leaveOutEmpty, takesWholeSheet, tracksOf, type DrawnCanvas } from "./grid.js";
+import { asSheet, fitBlock, leaveOutEmpty, takesWholeSheet, tracksOf, type BlockFit, type DrawnCanvas } from "./grid.js";
 import { clearPlacement, contentHeights, followMoves, placeBoxes } from "./placement.js";
 import { applyStep, drawItems, fitFlow, flowColumns, setRoom, type CodeWidths, type DrawOptions, type FitResult, type FlowStyles, type Piece } from "./fit.js";
 import { splitItems } from "./keep.js";
@@ -70,6 +70,13 @@ export interface PageOptions extends DrawOptions {
    * height as a block (`PagePlan.heights`).
    */
   stack?: boolean;
+  /**
+   * With `stack`, on a set that stacks onto sheets (not one that scrolls): the most a screen's
+   * block may be, the room inside a sheet's safe area less the header line drawn above each block.
+   * A block taller than this has its picture drawn smaller, or is cut (grid.ts, fitBlock), and the
+   * plan's problems say so.
+   */
+  blockRoom?: number;
 }
 
 /** The layout a spilled page's later screens use, ready to measure and draw in. */
@@ -85,10 +92,13 @@ export interface Continuation {
  * the smallest code size, whose long lines are wrapped (`code-wrapped`), or a table too wide for the
  * box, whose cells' words are broken to fit (`table-wrapped`). Or the page's text has nowhere to be
  * drawn, because its layout has no box that flows (`text-not-drawn`), or it cannot be fitted,
- * because the box that flows sits in a row as tall as its content (`text-box-unsized`).
+ * because the box that flows sits in a row as tall as its content (`text-box-unsized`). On a
+ * stacked handout sheet, a page whose picture was drawn smaller so the page fits on a sheet is
+ * `picture-scaled` too, and one too tall for a sheet even so, cut at the sheet's room, is
+ * `page-cut`.
  */
 export interface ItemProblem {
-  code: "item-too-big" | "picture-scaled" | "code-wrapped" | "table-wrapped" | "text-not-drawn" | "text-box-unsized";
+  code: "item-too-big" | "picture-scaled" | "code-wrapped" | "table-wrapped" | "text-not-drawn" | "text-box-unsized" | "page-cut";
   message: string;
   /** The item's first line in the page. */
   line: number;
@@ -187,15 +197,68 @@ const DEFAULT_CONTINUED = "(continued)";
 export async function fitPage(canvas: DrawnCanvas, page: Page, given: PageStyles, options: PageOptions = {}): Promise<PagePlan> {
   const plan = await fitOnSheet(canvas, page, given, options);
   if (options.stack !== true) return plan;
-  // Each screen drawn and measured as a block. A later screen of a page that continues in another
-  // layout is drawn in that layout's canvas.
+  const first = await asBlocks(canvas, page, given, plan, options);
+  // A page whose block is still too tall for the room on a sheet once its picture is as small as it
+  // goes (or with no picture to shrink) would be cut. Most often it is a text page that filled its
+  // whole sheet: fitted on the whole safe area, it is taller by the header line drawn above each
+  // block, and its last line landed on the footer's rule. Fitted again in the room a block really
+  // has, its text continues on the next sheet, as any page too long for a sheet does.
+  //
+  // Only such pages are fitted again. Fitting every page in the smaller room changed pages that
+  // already fitted: a page of cards shares the sheet's height among its rows, so with less height
+  // its notes stepped down a size, though as a block it fitted with room to spare.
+  if (options.blockRoom === undefined || !first.cut) return first.plan;
+  const again = await fitOnSheet(canvas, page, given, options, options.blockRoom);
+  return (await asBlocks(canvas, page, given, again, options)).plan;
+}
+
+/**
+ * Each screen of a fitted page drawn and measured as a block, for a set that stacks: the plan with
+ * the blocks' heights and anything done to fit them added (`blockProblems`), and whether any block
+ * had to be cut. A later screen of a page that continues in another layout is drawn in that
+ * layout's canvas.
+ */
+async function asBlocks(canvas: DrawnCanvas, page: Page, given: PageStyles, plan: PagePlan, options: PageOptions): Promise<{ plan: PagePlan; cut: boolean }> {
   const heights: number[] = [];
+  const problems: PageProblem[] = [];
+  let cut = false;
   for (const index of plan.screens.keys()) {
     const target = index > 0 && plan.later !== undefined && options.continuation !== undefined ? options.continuation.canvas : canvas;
     drawScreen(target, page, given, plan, index, options);
-    heights.push(await asBlock(target));
+    const block = await fitBlock(target, options.blockRoom);
+    heights.push(block.height);
+    cut ||= block.cut === true;
+    problems.push(...blockProblems(page, block, index, plan.screens.length));
   }
-  return { ...plan, heights };
+  return { plan: { ...plan, heights, problems: [...plan.problems, ...problems].sort((a, b) => a.line - b.line) }, cut };
+}
+
+/**
+ * What the fit report says about a block that had to be made to fit a sheet (fitBlock): its picture
+ * drawn smaller, said on the picture's line, or the block cut, said on the notes' line, since the
+ * notes are what usually runs past the sheet. Without these the report said the page took 100% of
+ * a sheet and nothing more, while its notes ran over the footer (issue 212).
+ */
+function blockProblems(page: Page, block: BlockFit, index: number, screens: number): PageProblem[] {
+  const which = screens > 1 ? ` (its screen ${index + 1})` : "";
+  const figure = page.boxes.figure;
+  const problems: PageProblem[] = [];
+  if (block.picture !== undefined) {
+    problems.push({
+      code: "picture-scaled",
+      line: figure?.items[0]?.line ?? figure?.line ?? 1,
+      message: `This page${which} is taller than a sheet with its picture at half the sheet's height, so the picture is drawn at ${Math.round(block.picture * 100)}% of it, to keep the page on one sheet.`,
+    });
+  }
+  if (block.cut === true) {
+    const notes = page.boxes.notes;
+    problems.push({
+      code: "page-cut",
+      line: notes?.line ?? figure?.line ?? 1,
+      message: `This page${which} is taller than a sheet${block.picture === undefined ? "" : " even with its picture at its smallest"}, so it is cut at the foot of the sheet and its last lines are not printed. Shorten its notes or its text.`,
+    });
+  }
+  return problems;
 }
 
 /**
@@ -211,8 +274,11 @@ function firstSizeOnly(styles: PageStyles): PageStyles {
   return { ...styles, flow: { ...styles.flow, body: { ...styles.flow.body, sizes: styles.flow.body.sizes.slice(0, 1) } } };
 }
 
-/** Works out a page's screens on a whole sheet (fitPage, before any screen is drawn as a block). */
-async function fitOnSheet(canvas: DrawnCanvas, page: Page, given: PageStyles, options: PageOptions): Promise<PagePlan> {
+/**
+ * Works out a page's screens on a whole sheet (fitPage, before any screen is drawn as a block), or,
+ * with `height`, on a sheet whose safe area is only that tall, from its top.
+ */
+async function fitOnSheet(canvas: DrawnCanvas, page: Page, given: PageStyles, options: PageOptions, height?: number): Promise<PagePlan> {
   const stacking = options.stack === true && !takesWholeSheet(canvas.layout);
   const styles = stacking ? firstSizeOnly(given) : given;
   if (stacking && options.continuation !== undefined) {
@@ -220,6 +286,10 @@ async function fitOnSheet(canvas: DrawnCanvas, page: Page, given: PageStyles, op
   }
   asSheet(canvas);
   if (options.continuation !== undefined) asSheet(options.continuation.canvas);
+  // A shorter sheet, for a stacked page fitted again in the room its block has (fitPage says why).
+  if (height !== undefined) {
+    for (const each of [canvas, options.continuation?.canvas]) if (each !== undefined) each.grid.style.height = `${height}px`;
+  }
   // Measured with every box in its place in the grid, as the layout draws it, whatever screen the
   // canvas was last showing.
   clearPlacement(canvas);

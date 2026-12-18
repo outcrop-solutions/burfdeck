@@ -52,6 +52,7 @@ describe("the sample lecture's deck file", () => {
     const read = readDeck(readFileSync(path, "utf8"), "examples/mcp-lecture/deck.toml");
     expect(at(read)).toEqual([]);
     expect(read.value?.pages.length).toBe(35);
+    expect(read.value?.timing?.sections.map((section) => section.minutes)).toEqual([5, 15, 15, 20, 15, 10]);
   });
 
   it("lets a deck allow its videos to stream from the web, and only with true or false", () => {
@@ -185,6 +186,12 @@ describe("layouts", () => {
 
   it("gives a notes box the caption role", () => {
     expect(readLayout(lines('areas = """', "body notes", '"""'), "t.toml", "t").value?.boxes.notes?.role).toBe("caption");
+  });
+
+  it("refuses a cues box, which is for the presenter alone and never drawn", () => {
+    const read = readLayout(lines('areas = """', "body cues", '"""'), "t.toml", "t");
+    expect(read.problems[0]?.message).toMatch(/^A layout cannot have a `cues` box/);
+    expect(read.value?.boxes.cues).toBeUndefined();
   });
 
   it("rejects a box that is not a rectangle, and rows of different widths", () => {
@@ -691,5 +698,65 @@ describe("decks", () => {
 
   it("rejects fields a deck file does not have, such as a layout set", () => {
     expect(readDeck(lines('title = "T"', 'theme = "b"', 'pages = ["a"]', 'set = "paper"'), "deck.toml").problems[0]?.message).toBe("Unknown field `set`.");
+  });
+});
+
+describe("a deck's timing plan", () => {
+  const deck = (...plan: string[]) => readDeck(lines('title = "T"', 'theme = "b"', 'pages = ["title", "agenda", "part-1", "part-2"]', ...plan), "deck.toml");
+
+  it("is left out of a deck that gives none", () => {
+    expect(deck().value?.timing).toBeUndefined();
+    expect(deck().value?.timingProblems).toBeUndefined();
+  });
+
+  it("reads its start and its sections, a name being optional", () => {
+    const read = deck(
+      "[timing]",
+      'start = "19:00"',
+      "[[timing.section]]",
+      'name = "Opening"',
+      'from = "agenda"',
+      "minutes = 7",
+      "[[timing.section]]",
+      'from = "part-1"',
+      "minutes = 10.5",
+    );
+    expect(at(read)).toEqual([]);
+    expect(read.value?.timing).toEqual({
+      start: "19:00",
+      sections: [
+        { name: "Opening", from: "agenda", minutes: 7 },
+        { from: "part-1", minutes: 10.5 },
+      ],
+    });
+  });
+
+  it("reports a section starting at a page the deck does not have, on its line, and leaves the plan out", () => {
+    const read = deck("[timing]", "[[timing.section]]", 'from = "agenda"', "minutes = 7", "[[timing.section]]", 'name = "Part 1"', 'from = "part-one"', "minutes = 10");
+    expect(at(read)).toEqual([{ line: 10, message: 'Section "Part 1" starts at page "part-one", which is not in `pages`.' }]);
+    expect(read.value?.timing).toBeUndefined();
+    expect(read.value?.timingProblems).toEqual(read.problems);
+    // The rest of the deck reads as usual: presenting goes on without the plan.
+    expect(read.value?.pages).toHaveLength(4);
+  });
+
+  it("reports sections out of order, and two starting at the same page", () => {
+    const outOfOrder = deck("[timing]", "[[timing.section]]", 'from = "part-1"', "minutes = 7", "[[timing.section]]", 'from = "agenda"', "minutes = 10");
+    expect(at(outOfOrder)).toEqual([
+      { line: 9, message: 'Section 2 starts at page "agenda", which comes before "part-1", where the section before it starts. List the sections in the order of `pages`.' },
+    ]);
+    expect(outOfOrder.value?.timing).toBeUndefined();
+    const same = deck("[timing]", "[[timing.section]]", 'from = "agenda"', "minutes = 7", "[[timing.section]]", 'from = "agenda"', "minutes = 10");
+    expect(at(same)[0]?.message).toBe('Section 2 starts at page "agenda", as the section before it does. Each section starts at a later page than the one before.');
+  });
+
+  it("reports a start that is not a time of day, minutes that are not more than 0, and a plan with no sections", () => {
+    expect(at(deck("[timing]", 'start = "7pm"', "[[timing.section]]", 'from = "agenda"', "minutes = 7"))).toEqual([
+      { line: 5, message: '`start` in [timing] must be a time of day on a 24-hour clock, such as "19:00" or "9:30", not "7pm".' },
+    ]);
+    expect(at(deck("[timing]", "[[timing.section]]", 'from = "agenda"', "minutes = 0"))[0]?.message).toBe("Section 1 must be given more than 0 minutes.");
+    expect(at(deck("[timing]", "[[timing.section]]", 'from = "agenda"'))[0]?.message).toBe("`minutes` in [timing.section.0] is required.");
+    expect(at(deck("[timing]", 'start = "9:30"'))[0]?.message).toMatch(/^\[timing\] has no sections/);
+    expect(at(deck("[timing]", "[[timing.section]]", 'from = "agenda"', "minits = 7"))[0]?.message).toBe("Unknown field `minits` in [timing.section.0]. Did you mean `minutes`?");
   });
 });

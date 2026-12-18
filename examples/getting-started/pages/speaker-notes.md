@@ -12,3 +12,7 @@
 ::: notes
 These are this page's notes. On a handout they are printed under the page; while presenting with two screens, they are in the presenter view.
 :::
+
+::: cues
+**These are this page's cues:** prompts for you alone, such as **Ask:** or **Next:**. They show above the notes in the presenter view, and are never printed on a handout.
+:::

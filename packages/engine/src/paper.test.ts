@@ -149,6 +149,37 @@ describe("speaker notes on a page that spills", () => {
   });
 });
 
+describe("the presenter's cues on a handout", () => {
+  // `::: cues` are prompts for the presenter alone ("Ask: hands up if…"). A handout prints the
+  // notes and nothing of the cues, and gives them no room (issue 211).
+  const CUES = "::: cues\n**Ask:** hands up if you have seen a soap bubble up close.\n:::\n";
+  const slide = CONTENT["title-body"] ?? "";
+
+  it("prints the notes but not the cues, and the notes take the room they would without cues", async () => {
+    const plain = await drawOnPaper("title-body", `${slide}\n${NOTES}`);
+    const notesHeight = plain.canvas.boxes.notes?.getBoundingClientRect().height ?? 0;
+    const bodyHeight = plain.canvas.boxes.body?.getBoundingClientRect().height ?? 0;
+    drawn.splice(0).forEach((element) => element.remove());
+
+    const { canvas } = await drawOnPaper("title-body", `${slide}\n${CUES}\n${NOTES}`);
+    expect(canvas.boxes.notes?.textContent).toContain("Ask who has seen a cell");
+    expect(canvas.canvas.textContent).not.toContain("soap bubble");
+    expect(canvas.boxes.notes?.getBoundingClientRect().height).toBe(notesHeight);
+    expect(canvas.boxes.body?.getBoundingClientRect().height).toBe(bodyHeight);
+  });
+
+  it("has no notes box on a page with only cues: the row closes up, as with no notes", async () => {
+    const plain = await drawOnPaper("title-body", slide);
+    const bodyHeight = plain.canvas.boxes.body?.getBoundingClientRect().height ?? 0;
+    drawn.splice(0).forEach((element) => element.remove());
+
+    const { canvas } = await drawOnPaper("title-body", `${slide}\n${CUES}`);
+    expect(canvas.canvas.textContent).not.toContain("soap bubble");
+    expect(canvas.boxes.notes?.style.display).toBe("none");
+    expect(canvas.boxes.body?.getBoundingClientRect().height).toBe(bodyHeight);
+  });
+});
+
 describe("the eight paper layouts, as drawn", () => {
   for (const layout of Object.keys(LAYOUT_FILES)) {
     it(`look as drawn: ${layout}`, async () => {

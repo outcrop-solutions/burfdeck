@@ -92,8 +92,10 @@ const textIn = (result: CallToolResult): string =>
     .map((part) => part.text)
     .join("\n");
 
-/** A raw POST to the tools with the headers given, for the refusals; gives the status. */
-function post(port: number, headers: Record<string, string>): Promise<{ status: number; body: string }> {
+const INITIALIZE = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } };
+
+/** A raw POST to the tools with the headers given (an `initialize` unless another body is), for the refusals; gives the status. */
+function post(port: number, headers: Record<string, string>, body: unknown = INITIALIZE): Promise<{ status: number; body: string }> {
   return new Promise((done, failed) => {
     const sent = httpRequest(
       { host: "127.0.0.1", port, path: "/mcp", method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers } },
@@ -104,17 +106,17 @@ function post(port: number, headers: Record<string, string>): Promise<{ status: 
       },
     );
     sent.on("error", failed);
-    sent.end(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } }));
+    sent.end(JSON.stringify(body));
   });
 }
 
 describe("the assistant tools served over HTTP", { timeout: 90_000 }, () => {
-  it("offer all nine tools, and work on the one deck open", async () => {
+  it("offer all ten tools, and work on the one deck open", async () => {
     const app = new StandInApp();
     app.open_ = [await serverFor(join(project, "week-1"))];
     const { client } = await connect(app);
     const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    expect(names).toEqual(["check_deck", "current_slide", "list_decks", "list_page_types", "open_deck", "render_slide", "show_slide", "start_presenting", "stop_presenting"]);
+    expect(names).toEqual(["check_deck", "current_slide", "list_decks", "list_page_types", "open_deck", "presenting_action", "render_slide", "show_slide", "start_presenting", "stop_presenting"]);
     const report = textIn(await call(client, "check_deck"));
     // One deck open: the answer is the report alone, with no line naming the deck.
     expect(report.split("\n")[0]).toMatch(/^Spill tests, presentation layouts: 8 pages/);
@@ -179,6 +181,20 @@ describe("the assistant tools served over HTTP", { timeout: 90_000 }, () => {
     // A name pointed at this computer by someone else's site (DNS rebinding).
     expect((await post(port, { host: `rebound.example:${port}` })).status).toBe(403);
     expect((await post(port, { host: "127.0.0.1:1" })).status).toBe(403);
+  });
+
+  it("answer a single tools/call with no session before it, as a remote control on this computer sends one", async () => {
+    // A program that presses a presenting key (a phone's dashboard, relayed by something on this
+    // computer) sends one POST per press, with no initialize first: each request is answered on its
+    // own (http.ts), so it needs none.
+    const app = new StandInApp();
+    app.open_ = [await serverFor(join(project, "week-1"))];
+    const { port } = await connect(app);
+    const answer = await post(port, {}, { jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "presenting_action", arguments: { action: "blank" } } });
+    expect(answer.status).toBe(200);
+    expect(answer.body).toContain('"id":7');
+    expect(answer.body).toContain('"isError":true');
+    expect(answer.body).toContain("The deck is not being presented: start_presenting first.");
   });
 
   it("say when their port is taken, so the app can", async () => {

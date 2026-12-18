@@ -12,7 +12,7 @@ import titleBodyToml from "../../../examples/layouts/paper/title-body.toml?raw";
 import titleToml from "../../../examples/layouts/paper/title.toml?raw";
 import noneSvg from "../../../examples/themes/burfdeck/backgrounds/none.svg?raw";
 import themeToml from "../../../examples/themes/burfdeck/theme.toml?raw";
-import { asBlock, BLOCK_PICTURE_SHARE, drawScreen, fitPage, loadThemeFonts, pageStylesOf, takesWholeSheet, themedCanvas, type DrawnCanvas, type PageOptions, type PagePlan } from "./index.js";
+import { asBlock, BLOCK_PICTURE_LEAST, BLOCK_PICTURE_SHARE, drawScreen, fitBlock, fitPage, loadThemeFonts, pageStylesOf, takesWholeSheet, themedCanvas, type DrawnCanvas, type PageOptions, type PagePlan } from "./index.js";
 
 const A4 = { width: 794, height: 1123 };
 const LAYOUT_FILES: Record<string, string> = { title: titleToml, "title-body": titleBodyToml, "text-image": textImageToml, "full-image": fullImageToml };
@@ -58,7 +58,7 @@ function tallPicture(): string {
 }
 
 /** A page of `pageType` on paper, fitted, stacking or not; `layout` replaces its layout when given. */
-async function fit(pageType: string, text: string, stack: boolean, options: { picture?: string; layout?: Layout } = {}): Promise<{ canvas: DrawnCanvas; plan: PagePlan; resolved: ResolvedPageType; pageOptions: PageOptions; styles: ReturnType<typeof pageStylesOf>; page: ReturnType<typeof readPage> }> {
+async function fit(pageType: string, text: string, stack: boolean, options: { picture?: string; layout?: Layout; blockRoom?: number } = {}): Promise<{ canvas: DrawnCanvas; plan: PagePlan; resolved: ResolvedPageType; pageOptions: PageOptions; styles: ReturnType<typeof pageStylesOf>; page: ReturnType<typeof readPage> }> {
   const resolved = resolvePageType(theme, "paper", pageType, layouts).value;
   if (resolved === undefined) throw new Error(`${pageType} did not resolve on paper`);
   const layout = options.layout ?? layouts[resolved.layout];
@@ -71,7 +71,7 @@ async function fit(pageType: string, text: string, stack: boolean, options: { pi
   drawn.push(canvas.canvas);
   const styles = pageStylesOf(resolved, layout);
   const picture = options.picture;
-  const pageOptions: PageOptions = { ...(picture === undefined ? {} : { pictureUrl: () => picture }), ...(stack ? { stack: true } : {}) };
+  const pageOptions: PageOptions = { ...(picture === undefined ? {} : { pictureUrl: () => picture }), ...(stack ? { stack: true } : {}), ...(options.blockRoom === undefined ? {} : { blockRoom: options.blockRoom }) };
   return { canvas, plan: await fitPage(canvas, page, styles, pageOptions), resolved, pageOptions, styles, page };
 }
 
@@ -178,6 +178,90 @@ describe("a page on a layout set that stacks", () => {
     // The caption sits under the picture, not far below it.
     const caption = canvas.boxes.caption?.getBoundingClientRect();
     expect((caption?.top ?? 0) - (picture?.bottom ?? 0)).toBeLessThan(40);
+  });
+
+  // Issue 212: a portrait book cover with 19 lines of notes was a block taller than a sheet, and its
+  // last lines of notes were printed over the sheet's footer.
+  /** A page with the tall picture and `lines` lines of notes. */
+  const tallWithNotes = (lines: number): string =>
+    `# A tall picture\n\n- One point beside it\n\n::: figure\n![Tall](tall.png)\n:::\n\n::: notes\n${Array.from({ length: lines }, (_, index) => `- Note ${index + 1}: what to say about the picture, at some length`).join("\n")}\n:::\n`;
+  /** The room in a sheet's safe area, less about what a header line above a block takes. */
+  const roomFor = (canvas: DrawnCanvas): number => A4.height - canvas.frame.safeArea.top - canvas.frame.safeArea.bottom - 40;
+
+  it("draws the picture smaller when the page with its notes would be taller than the room on a sheet, and says so", async () => {
+    const probe = await fit("text-image", tallWithNotes(19), true, { picture: tallPicture() });
+    const room = roomFor(probe.canvas);
+    // Without a room to keep to, the block runs past it: this is the page that overran the footer.
+    expect(probe.plan.heights?.[0] ?? 0).toBeGreaterThan(room);
+    drawn.splice(0).forEach((element) => element.remove());
+
+    const { canvas, plan, page, styles, pageOptions } = await fit("text-image", tallWithNotes(19), true, { picture: tallPicture(), blockRoom: room });
+    expect(plan.heights?.[0] ?? Infinity).toBeLessThanOrEqual(room);
+    expect(plan.problems.map((problem) => problem.code)).toEqual(["picture-scaled"]);
+    expect(plan.problems[0]?.message).toMatch(/drawn at \d+% of it, to keep the page on one sheet/);
+    // Drawn again as the handout draws it, the block is that height, with every line of notes in it.
+    drawScreen(canvas, page, styles, plan, 0, pageOptions);
+    const block = await fitBlock(canvas, room);
+    expect(block.height).toBe(plan.heights?.[0]);
+    expect(block.cut).toBeUndefined();
+    const inner = A4.height - (canvas.frame.safeArea.top + canvas.frame.safeArea.bottom);
+    const picture = canvas.boxes.figure?.querySelector("img")?.getBoundingClientRect().height ?? 0;
+    expect(picture).toBeLessThan(inner * BLOCK_PICTURE_SHARE - 1);
+    expect(picture).toBeGreaterThanOrEqual(inner * BLOCK_PICTURE_LEAST - 1);
+    expect(canvas.boxes.notes?.getBoundingClientRect().bottom ?? Infinity).toBeLessThanOrEqual(block.height + 0.5);
+  });
+
+  it("cuts a page too tall for a sheet even with its picture at its smallest, and says so, rather than drawing past the room", async () => {
+    const probe = await fit("text-image", tallWithNotes(40), true, { picture: tallPicture() });
+    const room = roomFor(probe.canvas);
+    drawn.splice(0).forEach((element) => element.remove());
+    const { plan } = await fit("text-image", tallWithNotes(40), true, { picture: tallPicture(), blockRoom: room });
+    expect(plan.heights?.[0]).toBe(Math.floor(room));
+    expect(plan.problems.map((problem) => problem.code)).toContain("page-cut");
+  });
+
+  it("continues a text page that fills its whole sheet on another, rather than cutting it, when the header line leaves it too little room", async () => {
+    // The fewest bullets that fit on a whole sheet as one screen, but make a block taller than the
+    // room a block has under its header line. Before, such a page's last line was printed on the
+    // footer's rule.
+    let found: { count: number; room: number } | undefined;
+    for (let count = 10; count < 60 && found === undefined; count++) {
+      const { canvas, plan } = await fit("title-body", bullets(count), true);
+      const room = roomFor(canvas);
+      if (plan.screens.length === 1 && (plan.heights?.[0] ?? 0) > room) found = { count, room };
+      drawn.splice(0).forEach((element) => element.remove());
+    }
+    if (found === undefined) throw new Error("no page fills a whole sheet but not the room under its header line");
+    const { plan } = await fit("title-body", bullets(found.count), true, { blockRoom: found.room });
+    expect(plan.screens).toHaveLength(2);
+    for (const height of plan.heights ?? []) expect(height).toBeLessThanOrEqual(found.room);
+    expect(plan.problems).toEqual([]);
+  });
+
+  it("trims blank space past the room at a block's foot without calling the page cut", async () => {
+    // A layout that ends in an empty row, as paper's cards do: as a block, the gap before that row
+    // is blank paper under the notes.
+    const layout = readLayout(['areas = """', "title", "body", "notes", ".", '"""', 'rows = "auto 1fr auto 1fr"', "[box.body]", "flows = true", ""].join("\n"), "t.toml", "title-body").value;
+    if (layout === undefined) throw new Error("the layout did not read");
+    const { canvas, plan, page, styles, pageOptions } = await fit("title-body", SHORT, true, { layout });
+    drawScreen(canvas, page, styles, plan, 0, pageOptions);
+    const height = await asBlock(canvas);
+    const notes = canvas.boxes.notes?.getBoundingClientRect().bottom ?? 0;
+    const content = Math.ceil(notes - canvas.canvas.getBoundingClientRect().top);
+    expect(height).toBeGreaterThan(content + 1);
+    drawScreen(canvas, page, styles, plan, 0, pageOptions);
+    const block = await fitBlock(canvas, content + 1);
+    expect(block).toEqual({ height: content + 1 });
+  });
+
+  it("leaves a block that fits the room as it was", async () => {
+    const text = "# A tall picture\n\n- One point beside it\n\n::: figure\n![Tall](tall.png)\n:::\n\n::: caption\nA tall picture\n:::\n";
+    const free = await fit("text-image", text, true, { picture: tallPicture() });
+    const room = roomFor(free.canvas);
+    drawn.splice(0).forEach((element) => element.remove());
+    const kept = await fit("text-image", text, true, { picture: tallPicture(), blockRoom: room });
+    expect(kept.plan.heights).toEqual(free.plan.heights);
+    expect(kept.plan.problems).toEqual([]);
   });
 
   it("gives a layout that takes a whole sheet the whole sheet's height", async () => {

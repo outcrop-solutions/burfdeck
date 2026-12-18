@@ -28,7 +28,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 };
 
 /** Problems that stop something being shown as written, rather than warn about it. */
-const ERRORS = new Set(["item-too-big", "title-too-long"]);
+const ERRORS = new Set(["item-too-big", "title-too-long", "page-cut"]);
 
 /** One box's outcome, in a word and a kind. */
 function outcomeOf(box: PageReport["boxes"][number], report: PageReport, flows: boolean): { kind: Outcome; label: string } {

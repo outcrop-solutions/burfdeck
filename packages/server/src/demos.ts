@@ -239,6 +239,7 @@ export class DemoRoom<Client> {
       return {
         name: folder.name,
         title: folder.demo?.title ?? folder.name,
+        ...(folder.demo?.minutes === undefined ? {} : { minutes: folder.demo.minutes }),
         network: folder.demo?.network ?? false,
         steps: (folder.demo?.steps ?? []).map(({ run, open, showBrowser, note, page }) => ({
           ...(run === undefined ? {} : { run }),

@@ -238,6 +238,14 @@ export function readLayout(text: string, file: string, layoutName: string): Read
   let flowing: string | undefined;
   for (const boxName of [...inDrawing, ...drawnOver.filter((boxName) => !inDrawing.has(boxName))]) {
     const path = ["box", boxName];
+    // A page's `::: cues` are prompts for the presenter alone ("Ask the room…", "Next: …"), shown
+    // in the presenter view and nowhere else. If a layout could have a box named `cues`, a theme
+    // would print them on a handout or the projector, which is the one place their author wrote
+    // them not to go. So the name is refused here, and the box is left out of the layout.
+    if (boxName === "cues") {
+      check.problem(path, "A layout cannot have a `cues` box: a page's cues are for the presenter alone, and are shown only in the presenter view. Give the box another name.");
+      continue;
+    }
     const table = isTable(boxTables[boxName]) ? boxTables[boxName] : {};
     if (boxTables[boxName] !== undefined && !isTable(boxTables[boxName])) check.problem(path, `[box.${boxName}] must be a table.`);
     check.onlyKnown(table, BOX_FIELDS, path);
@@ -1451,13 +1459,107 @@ export interface Deck {
    * placeholder (CLAUDE.md, rule 4).
    */
   streamVideos?: boolean;
+  /**
+   * The lecture's timing plan (`[timing]`), for the presenter view's top bar: which section the
+   * slide on show is in, its time left, and whether the lecture is ahead or behind. Left out when
+   * the deck has none, and when the plan has a mistake (`timingProblems` says which), so a plan
+   * that would give wrong sums is never shown as though it were right.
+   */
+  timing?: Timing;
+  /**
+   * The timing plan's mistakes, also among the reader's problems. Kept apart as well so the
+   * presenter view can say why it shows no timing, rather than leaving the presenter to wonder.
+   */
+  timingProblems?: FileProblem[];
+}
+
+/**
+ * A lecture's timing plan: its sections in order, each from a page of the deck up to the next
+ * section's page, and how many minutes each is given. A section's planned start is the sum of the
+ * minutes of those before it, so changing one section's minutes moves every later one with it,
+ * and the same plan serves a lecture whatever time it starts.
+ */
+export interface Timing {
+  /**
+   * The time of day the lecture starts, "HH:MM" on a 24-hour clock, such as "19:00". Without it,
+   * the plan starts when presenting begins, as the presenter view's Elapsed does.
+   */
+  start?: string;
+  sections: TimingSection[];
+}
+
+export interface TimingSection {
+  /** Its name as written; without one, the presenter view shows its first page's title. */
+  name?: string;
+  /** The page it starts at, by name, as in `pages`. */
+  from: string;
+  /** How long it is given, in minutes; more than 0, and halves and quarters are fine. */
+  minutes: number;
+}
+
+/** "HH:MM" on a 24-hour clock: "9:05" and "19:00", not "7pm" or "25:00". */
+const TIME_OF_DAY = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * Reads `[timing]` and its `[[timing.section]]`s. The plan is checked against the deck's own
+ * `pages`, which are in the same file: a section must start at a page the deck has, after the page
+ * the section before it starts at. Two sections out of order would give one of them a negative
+ * share of the deck, and every sum after it would be wrong, so either mistake leaves the plan out
+ * rather than showing it half right; presenting goes on without it.
+ */
+function readTiming(check: Checker, top: Table, pages: string[]): Timing | undefined {
+  const table = check.table(top, "timing", []);
+  if (table === undefined) return undefined;
+  const before = check.problems.length;
+  check.onlyKnown(table, ["start", "section"], ["timing"]);
+  const timing: Timing = { sections: [] };
+  const start = check.string(table, "start", ["timing"]);
+  if (start !== undefined) {
+    if (TIME_OF_DAY.test(start.trim())) timing.start = start.trim();
+    else check.problem(["timing", "start"], `\`start\` in [timing] must be a time of day on a 24-hour clock, such as "19:00" or "9:30", not "${start}".`);
+  }
+  const listed = table.section;
+  if (listed === undefined || (Array.isArray(listed) && listed.length === 0)) {
+    check.problem(["timing"], "[timing] has no sections: give each a `[[timing.section]]` with the page it starts at (`from`) and its `minutes`.");
+  } else if (!Array.isArray(listed) || !listed.every(isTable)) {
+    check.problem(["timing", "section"], "Each section of the plan is a `[[timing.section]]` table, with `from` and `minutes`.");
+  } else {
+    let previous: { page: string; at: number } | undefined;
+    listed.forEach((section, index) => {
+      const path = ["timing", "section", index];
+      check.onlyKnown(section, ["name", "from", "minutes"], path);
+      const name = check.string(section, "name", path);
+      const from = check.string(section, "from", path, true);
+      const minutes = check.number(section, "minutes", path, { required: true });
+      const called = name === undefined ? `Section ${index + 1}` : `Section "${name}"`;
+      if (minutes !== undefined && minutes <= 0) check.problem([...path, "minutes"], `${called} must be given more than 0 minutes.`);
+      if (from === undefined) return;
+      const at = pages.indexOf(from);
+      if (at === -1) {
+        check.problem([...path, "from"], `${called} starts at page "${from}", which is not in \`pages\`.`);
+        return;
+      }
+      if (previous !== undefined && at <= previous.at) {
+        check.problem(
+          [...path, "from"],
+          at === previous.at
+            ? `${called} starts at page "${from}", as the section before it does. Each section starts at a later page than the one before.`
+            : `${called} starts at page "${from}", which comes before "${previous.page}", where the section before it starts. List the sections in the order of \`pages\`.`,
+        );
+      }
+      previous = { page: from, at };
+      if (minutes === undefined || minutes <= 0) return;
+      timing.sections.push({ ...(name === undefined ? {} : { name }), from, minutes });
+    });
+  }
+  return check.problems.length === before ? timing : undefined;
 }
 
 export function readDeck(text: string, file: string): Read<Deck> {
   const check = new Checker(file, text);
   const top = parse(text, check);
   if (top === undefined) return { problems: check.problems };
-  check.onlyKnown(top, ["title", "theme", "pages", "footer", "continued", "stream-videos"], []);
+  check.onlyKnown(top, ["title", "theme", "pages", "footer", "continued", "stream-videos", "timing"], []);
   const title = check.string(top, "title", [], true);
   const theme = name(check, check.string(top, "theme", [], true), ["theme"], "Theme");
   const listed = check.strings(top, "pages", [], true) ?? [];
@@ -1475,5 +1577,9 @@ export function readDeck(text: string, file: string): Read<Deck> {
   const continued = check.string(top, "continued", []);
   if (continued !== undefined) deck.continued = continued;
   if (check.boolean(top, "stream-videos", []) === true) deck.streamVideos = true;
+  const before = check.problems.length;
+  const timing = readTiming(check, top, pages);
+  if (timing !== undefined) deck.timing = timing;
+  if (check.problems.length > before) deck.timingProblems = check.problems.slice(before);
   return { value: deck, problems: check.problems };
 }

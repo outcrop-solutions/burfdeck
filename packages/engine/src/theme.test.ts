@@ -65,13 +65,13 @@ const CONTENT: Record<string, string> = {
   code: "# Counting the integrations\n\n```\nconst apps = 5;\nconst tools = 20;\nconsole.log(apps * tools); // 100\n```\n",
 };
 
-/** A page of `pageType`, fitted and its first screen drawn, with the footer, on the page. */
-async function drawPageType(pageType: string): Promise<{ canvas: DrawnCanvas; resolved: ResolvedPageType; problems: string[] }> {
+/** A page of `pageType` (with `text`, or its layout's sample), fitted and its first screen drawn, with the footer, on the page. */
+async function drawPageType(pageType: string, text?: string): Promise<{ canvas: DrawnCanvas; resolved: ResolvedPageType; problems: string[] }> {
   const resolved = resolvePageType(theme, "presentation", pageType, layouts).value;
   if (resolved === undefined) throw new Error(`${pageType} did not resolve`);
   const layout = layouts[resolved.layout];
   if (layout === undefined) throw new Error(`no ${resolved.layout} layout`);
-  const page = readPage(`---\ntype: ${pageType}\n---\n${CONTENT[resolved.layout] ?? ""}`);
+  const page = readPage(`---\ntype: ${pageType}\n---\n${text ?? CONTENT[resolved.layout] ?? ""}`);
   const background = resolved.background === undefined ? undefined : SVGS[resolved.background];
   const canvas = themedCanvas(document, layout, resolved, background);
   document.body.style.margin = "0";
@@ -102,6 +102,27 @@ describe("every page type of the burfdeck theme", () => {
         if (slot === undefined || element.textContent === "") continue;
         expect(colourOf(element), `${pageType}: the ${box} box`).toBe(rgb(resolved.palette[slot] ?? ""));
       }
+      drawn.splice(0).forEach((element) => element.remove());
+    }
+  });
+});
+
+describe("the presenter's cues on a slide", () => {
+  it("are never drawn on any page type, and take no room from what is", async () => {
+    // `::: cues` and `::: notes` are for the presenter view; neither is drawn on a slide (issue 211).
+    const extra = "\n::: cues\n**Next:** who am I to answer that?\n:::\n\n::: notes\nSay the date is a placeholder.\n:::\n";
+    for (const pageType of Object.keys(theme.pageTypes).sort()) {
+      const resolved = resolvePageType(theme, "presentation", pageType, layouts).value;
+      const content = CONTENT[resolved?.layout ?? ""] ?? "";
+      const plain = await drawPageType(pageType, content);
+      const sizes = Object.fromEntries(Object.entries(plain.canvas.boxes).map(([name, box]) => [name, box.getBoundingClientRect().height]));
+      drawn.splice(0).forEach((element) => element.remove());
+
+      const { canvas, problems } = await drawPageType(pageType, content + extra);
+      expect(problems, pageType).toEqual([]);
+      expect(canvas.canvas.textContent, pageType).not.toContain("who am I");
+      expect(canvas.canvas.textContent, pageType).not.toContain("placeholder");
+      expect(Object.fromEntries(Object.entries(canvas.boxes).map(([name, box]) => [name, box.getBoundingClientRect().height])), pageType).toEqual(sizes);
       drawn.splice(0).forEach((element) => element.remove());
     }
   });

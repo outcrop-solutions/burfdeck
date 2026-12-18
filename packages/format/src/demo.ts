@@ -93,6 +93,12 @@ export interface DemoAsk {
 export interface Demo {
   /** Its name in the presenter view; the folder's name when not given. */
   title?: string;
+  /**
+   * How long it takes in the lecture, in minutes, for the presenter view's timing: a demo takes
+   * several minutes where most slides take one, so knowing its length is what lets the presenter
+   * view say how much time is left for the slides before it. Optional; more than 0.
+   */
+  minutes?: number;
   /** The program the terminal opens in the container: "bash" unless the image has only "sh". */
   shell: string;
   /**
@@ -148,10 +154,13 @@ export function readDemo(text: string, file: string): { value?: Demo; problems: 
     const message = error instanceof TomlError ? `Not valid TOML: ${error.message.split("\n")[0]}` : "Not valid TOML.";
     return { problems: [{ file, line, message }] };
   }
-  check.onlyKnown(top, ["title", "shell", "network", "ask", "setup", "prepare", "step", "cleanup"], []);
+  check.onlyKnown(top, ["title", "minutes", "shell", "network", "ask", "setup", "prepare", "step", "cleanup"], []);
   const demo: Demo = { shell: "bash", network: false, asks: [], setup: [], prepare: [], steps: [], cleanup: [] };
   const title = check.string(top, "title", []);
   if (title !== undefined) demo.title = title;
+  const minutes = check.number(top, "minutes", []);
+  if (minutes !== undefined && minutes <= 0) check.problem(["minutes"], "`minutes` is how long the demo takes: more than 0, such as 6.");
+  else if (minutes !== undefined) demo.minutes = minutes;
   const shell = check.string(top, "shell", []);
   if (shell !== undefined) {
     // The shell is started as one program, with no arguments, so a space would never work.

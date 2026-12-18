@@ -2,7 +2,9 @@
 // `check_deck` (issue 51) and `render_slide` (issue 52); and, for reviewing a deck together, the
 // tools that drive what the author sees: `list_decks` and `open_deck` ("open the git lecture"),
 // `show_slide` and `current_slide` ("open slide 15", "next slide", "this slide is too busy"), and
-// `start_presenting` and `stop_presenting`, to rehearse with the assistant stepping through.
+// `start_presenting` and `stop_presenting`, to rehearse with the assistant stepping through; and
+// `presenting_action`, the presenting windows' other keys (blank, the timing plan, a demo and its
+// steps, a video), so a phone or tablet calling these tools can drive a lecture as the keyboard does.
 //
 // None of the tools changes the deck. The driving tools move only what the author's window, nvim
 // and presenting windows show, as the author's own keys and clicks do. An assistant changes a deck by editing its markdown files, and
@@ -14,6 +16,7 @@
 //
 // Which deck a call is about is which-deck.ts's question: the one deck the standard-input tools
 // were started for, or, inside the app, the deck in the window the author used last.
+import { PRESENTING_ACTIONS } from "@burfdeck/desktop/protocol";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -225,6 +228,33 @@ export function createTools(source: DeckConnection | Decks, version = "0.0.0"): 
       onDeck(async (connection) => {
         const { shown, window } = await connection.navigate({ present: "stop" });
         return { content: [{ type: "text", text: `Stopped presenting. ${shownText(shown, window)}` }] };
+      }),
+  );
+
+  server.registerTool(
+    "presenting_action",
+    {
+      title: "Press one of the presenting windows' keys",
+      description: [
+        "While the deck is being presented, does what one of the presenting windows' keys does, for driving a lecture from another device. `action` is one of:",
+        "`blank` (B) blanks the room's screen to black, or brings it back;",
+        "`timing` (T) shows or hides the timing plan in the presenter view, for a deck with `[timing]` in deck.toml;",
+        "`demo` (D) shows the page's next live demo in place of the slide, going round its demos in turn;",
+        "`video` (V) plays the slide's next video in place of it;",
+        "`pause` (K) pauses the video playing, or plays it on;",
+        "`close` (Ctrl ]) goes back from a demo or a video to the slide, or from the demo browser to the demo's terminal;",
+        "`demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo) put the demo's next or previous step on its input line, without running it.",
+        "Answers with what happened, or why nothing did (no demo on this page, say), and the slide on show. Moving between slides is show_slide's; starting and ending, start_presenting's and stop_presenting's. Refused when the deck is not being presented.",
+      ].join(" "),
+      inputSchema: {
+        action: z.enum(PRESENTING_ACTIONS).describe("The key to press: blank, timing, demo, video, pause, close, demo-next-step or demo-previous-step."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ action }) =>
+      onDeck(async (connection) => {
+        const { shown, window } = await connection.navigate({ action });
+        return { content: [{ type: "text", text: shownText(shown, window) }] };
       }),
   );
 

@@ -265,6 +265,19 @@ body[data-role="presenter"] { background: #141114; cursor: default; }
 #presenter .timer { display: flex; flex-direction: column; align-items: center; }
 #presenter .time { font-family: "Atkinson Hyperlegible Mono", "Atkinson Hyperlegible Next", monospace; font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 700; line-height: 1.3; }
 #presenter .label { color: #a0978a; font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; }
+/* The timing plan's two timers (issue 215): the time left in the lecture's section, labelled with
+   its name, and ahead or behind. Past a minute's allowance (timing.ts, ALLOWANCE), running over a
+   section turns its timer amber, as a video's time is, and being behind turns the schedule the
+   red of "On projector", so it is seen at a glance; being ahead is the green of a demo's finished
+   steps. A section's name can be long, so its label is cut short rather than pushing the bar. */
+#presenter .timer[hidden], #presenter .next-label[hidden], #presenter .screen.next[hidden], #presenter .plan-panel[hidden] { display: none; }
+/* With the plan's two timers the centred timers are about 570 pixels wide, so the deck's title is
+   cut short before it runs under them on a smaller presenter screen. */
+#presenter .bar.with-plan .title { min-width: 0; max-width: calc(50% - 470px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#presenter .section-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#presenter .plan-timer.over .time { color: #f2c14e; }
+#presenter .plan-timer.behind .time { color: #f48a8e; }
+#presenter .plan-timer.ahead .time { color: #a8ecb9; }
 #presenter .end { margin-left: auto; padding: 6px 12px; border: 1px solid #3d373a; border-radius: 8px; background: #2a2529; color: #f6eedc; font: 600 14px "Atkinson Hyperlegible Next", system-ui, sans-serif; cursor: pointer; }
 #presenter .end::before { content: "✕"; margin-right: 8px; }
 #presenter .panes { display: grid; grid-template-columns: minmax(0, 1fr) 488px; gap: 24px; padding: 8px 24px 0; min-height: 0; }
@@ -287,15 +300,78 @@ body[data-role="presenter"] { background: #141114; cursor: default; }
 #presenter .demo-badge.done { border-color: #3c8a52; background: #16351f; color: #a8ecb9; }
 #presenter .demo-badge.done .label { color: #a8ecb9; }
 #presenter .next-demo { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #1c2650; color: #8fa6ff; font-size: 12px; font-weight: 700; }
+/* The section bar over the slide, with a timing plan (issue 218): the section, the slide's number and
+   the section's range; a bar like the deck's below, its demos marked as light cobalt slides on it;
+   and the pace before the next demo, amber when the slides have no time left, as the section timer
+   is when it runs over. One line; the pace drops under it on a narrow pane rather than squeeze the bar. */
+#presenter .section-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px; border-radius: 10px; background: #201c20; }
+#presenter .section-bar[hidden] { display: none; }
+#presenter .section-where { min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a0978a; font: 13px/1.3 "Atkinson Hyperlegible Mono", "Atkinson Hyperlegible Next", monospace; }
+#presenter .section-title { color: #f6eedc; font: 700 14px/1.3 "Atkinson Hyperlegible Next", system-ui, sans-serif; }
+#presenter .section-track { position: relative; flex: 1 1 120px; height: 8px; border-radius: 4px; background: #2a2529; }
+#presenter .section-done { height: 100%; border-radius: 4px; background: #2f5bff; }
+#presenter .section-marks { position: absolute; inset: 0; }
+#presenter .section-mark { position: absolute; top: -4px; bottom: -4px; min-width: 6px; box-sizing: border-box; border: 2px solid #201c20; border-radius: 4px; background: #8fa6ff; }
+#presenter .section-mark.passed { background: #5b6b9e; }
+#presenter .section-pace { font: 600 14px/1.3 "Atkinson Hyperlegible Next", system-ui, sans-serif; color: #dfd5bf; white-space: nowrap; }
+#presenter .section-pace.quiet { color: #8fa6ff; font-weight: 400; font-size: 13px; }
+#presenter .section-pace.warning { color: #f2c14e; }
+#presenter .section-pace.warning::before { content: "⚠ "; }
+#presenter .section-pace:empty { display: none; }
 #presenter .track { height: 6px; border-radius: 3px; background: #2a2529; overflow: hidden; }
 #presenter .done { height: 100%; border-radius: 3px; background: #2f5bff; }
 #presenter .side { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
 #presenter .next-label { display: flex; align-items: baseline; gap: 8px; }
 #presenter .next-what { color: #dfd5bf; font-size: 13px; }
 #presenter .screen.next { flex: none; height: 275px; }
+/* The timing plan's list (T), in the next screen's place and at its height, so the notes below
+   keep all their room. A long plan scrolls within it. */
+#presenter .plan-panel { flex: none; height: 307px; padding: 16px 20px; box-sizing: border-box; border-radius: 12px; background: #201c20; overflow: auto; }
+#presenter .plan-rows { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+#presenter .plan-rows li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto auto auto; gap: 10px; align-items: baseline; font-size: 15px; color: #f6eedc; }
+#presenter .plan-rows li.plan-done { color: #a0978a; }
+#presenter .plan-rows li.plan-now { font-weight: 700; }
+#presenter .plan-mark { color: #a8ecb9; }
+#presenter .plan-rows li.plan-now .plan-mark { color: #8fa6ff; }
+#presenter .plan-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#presenter .plan-demo { color: #8fa6ff; font-size: 13px; white-space: nowrap; }
+#presenter :is(.plan-minutes, .plan-start, .plan-took) { font: 13px/1.3 "Atkinson Hyperlegible Mono", "Atkinson Hyperlegible Next", monospace; color: #a0978a; text-align: right; }
+#presenter .plan-took { min-width: 11ch; }
+#presenter .plan-took.long { color: #f2c14e; }
+#presenter .plan-total { margin-top: 10px; color: #a0978a; font-size: 12px; }
 #presenter .notes { padding: 20px; border-radius: 12px; background: #201c20; overflow: auto; }
-#presenter .notes-text p { margin: 12px 0 0; font-size: 24px; line-height: 1.4; }
-#presenter .notes-text p.none { color: #a0978a; font-size: 15px; }
+#presenter .notes-text p.none { margin: 0; color: #a0978a; font-size: 15px; }
+/* The notes as written (notes.ts): drawn by the engine's drawItems, as a slide's box is, but in the
+   presenter view's own type and colours, never the theme's, at a size read at a glance. The
+   engine's base styles clear every margin and set no size, so the spacing and sizes are all here.
+   `--line` is the line height the engine centres a bullet on its first line with. Code takes the
+   same mono font list as the rest of the presenter view (its timers and keys): the engine names
+   only `--burfdeck-code-font` for code inside a sentence, with no fallback of its own, so without
+   the list here a code span fell back to the browser's serif. The page's cues (`.cues-text`) are
+   drawn the same way, so every rule here covers them too. */
+#presenter :is(.notes-text, .cues-text) { margin-top: 12px; --line: 1.4; --burfdeck-bullet: #a0978a; --burfdeck-code-font: "Atkinson Hyperlegible Mono", ui-monospace, monospace; }
+#presenter :is(.notes-text, .cues-text) [data-burfdeck="flow"] { display: flex; flex-direction: column; gap: 28px; }
+#presenter :is(.notes-text, .cues-text) [data-part] { gap: 12px; }
+#presenter :is(.notes-text, .cues-text) [data-burfdeck-item] { font-size: 24px; line-height: 1.4; overflow-wrap: anywhere; }
+#presenter :is(.notes-text, .cues-text) [data-kind="bullet"] { --burfdeck-number-colour: #a0978a; }
+#presenter :is(.notes-text, .cues-text) [data-kind="bullet"] > [data-marker]:empty::before { width: 0.3em; height: 0.3em; border-radius: 50%; }
+#presenter :is(.notes-text, .cues-text) [data-kind="heading"] { font-weight: 700; }
+#presenter :is(.notes-text, .cues-text) [data-kind="heading"]:not(:first-child) { margin-top: 8px; }
+#presenter :is(.notes-text, .cues-text) strong { font-weight: 700; }
+#presenter :is(.notes-text, .cues-text) blockquote { padding-left: 16px; border-left: 4px solid #3d373a; color: #dfd5bf; font-style: italic; }
+#presenter :is(.notes-text, .cues-text) code:not(pre > code) { padding: 0 0.2em; border-radius: 4px; background: #2a2529; font-size: 0.85em; }
+#presenter :is(.notes-text, .cues-text) [data-kind="code"] { padding: 10px 12px; border-radius: 8px; background: #2a2529; font: 18px/1.4 "Atkinson Hyperlegible Mono", ui-monospace, monospace; }
+#presenter :is(.notes-text, .cues-text) [data-kind="code"] :is(pre, code) { white-space: pre-wrap; overflow-wrap: anywhere; }
+#presenter :is(.notes-text, .cues-text) .link { text-decoration: underline; text-decoration-color: #8fa6ff; text-underline-offset: 0.15em; }
+/* The page's cues (present.ts), above the notes: prompts for the presenter alone, found at a glance
+   by the cobalt bar at their side and their label. The accent is used as a mark only, never as
+   text on a dark ground (the design system's rule), so the words keep the notes' own colour and
+   the label takes the lighter blue the demo badges use. */
+#presenter .cues { margin-top: 12px; padding: 12px 16px; border-left: 4px solid #2f5bff; border-radius: 8px; background: #1c2650; }
+#presenter .cues[hidden] { display: none; }
+#presenter .cues-label { color: #8fa6ff; font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; }
+#presenter .cues-text { margin-top: 8px; }
+#presenter .cues + .notes-text:not(:empty) { margin-top: 20px; }
 #presenter .notes-from { margin-top: 12px; color: #a0978a; font-size: 12px; }
 #presenter .hints { display: flex; align-items: center; gap: 20px; padding: 0 24px; color: #a0978a; font-size: 12px; }
 #presenter .hint { display: inline-flex; align-items: center; gap: 6px; }

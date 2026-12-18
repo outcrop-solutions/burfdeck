@@ -101,7 +101,7 @@ stack = "scroll"
 |---|---|---|
 | `canvas` | yes | The canvas's `width` and `height` in pixels. Every size in a theme's styles for this set is on this canvas |
 | `print` | no | The paper size a PDF export of this set uses: `"A4"` or `"letter"`. Without it, a PDF page is the canvas's size |
-| `stack` | no | `true` stacks the set's screens down each sheet, each only as tall as its content, instead of giving every screen a whole canvas: a handout of short pages becomes a few full sheets rather than many mostly empty ones. A page is still fitted on a whole sheet, so it splits in the same places, but its text keeps its first size and spills rather than shrinking, so the type is one size through the whole handout. Layouts that say `whole-sheet`, and any with a box that bleeds or sits over another, still take a whole sheet. Exported, each page sits under a thin rule labelled with its slide number ("Slide 12", the number on its first slide's footer), drawn as the theme's `[set.<set>.block-label]` says; pages go down a sheet in the deck's order, and the footer numbers sheets. `"scroll"` fits and cuts pages the same way, but puts each on a PDF page of its own, only as tall as it is, with no sheets and no footer: a phone's PDF viewer then scrolls through the deck as one column. A set that scrolls cannot also have `print`. Off unless set |
+| `stack` | no | `true` stacks the set's screens down each sheet, each only as tall as its content, instead of giving every screen a whole canvas: a handout of short pages becomes a few full sheets rather than many mostly empty ones. A page is still fitted on a whole sheet, so it splits in the same places, but its text keeps its first size and spills rather than shrinking, so the type is one size through the whole handout. A page is fitted again in the room left under its label when, fitted on the whole sheet, it would run past that room; one with a picture has the picture drawn smaller first. Nothing is drawn over the sheet's footer, and the fit report says what was done. Layouts that say `whole-sheet`, and any with a box that bleeds or sits over another, still take a whole sheet. Exported, each page sits under a thin rule labelled with its slide number ("Slide 12", the number on its first slide's footer), drawn as the theme's `[set.<set>.block-label]` says; pages go down a sheet in the deck's order, and the footer numbers sheets. `"scroll"` fits and cuts pages the same way, but puts each on a PDF page of its own, only as tall as it is, with no sheets and no footer: a phone's PDF viewer then scrolls through the deck as one column. A set that scrolls cannot also have `print`. Off unless set |
 
 Each set is fitted and drawn on its own canvas: a page viewed in the paper set is split into A4
 sheets, not slides.
@@ -317,7 +317,8 @@ is nothing to fit the text into, and the report says that too.
 shown only if the layout has a box named `notes`, as every layout of the sample's paper set does.
 Its role is `caption` unless the layout says otherwise. On a page that spills, the notes are shown
 on its first screen only, where the page starts, and later screens give their room to the text;
-every other box is shown on every screen.
+every other box is shown on every screen. A page's `::: cues` never go in it, or anywhere on a slide or sheet: they
+are for the presenter view alone, and a layout cannot have a box named `cues`.
 
 **A box the page leaves empty.** A box that is not `required`, does not flow and is not the title
 may be left empty by a page. When every cell in a row of `areas` is one of those boxes, empty, the
@@ -655,7 +656,9 @@ A figure's `radius` rounds the picture as it is drawn. A picture is drawn whole 
 box allows, keeping its shape, so a photo in a tall column is as wide as the column and shorter than
 it. Rounding the box would round empty space beside the photo and leave the photo's own corners
 square. On a stacked handout sheet the picture is as wide as its box and at most half the sheet
-tall, as before; it is rounded there too. A figure box with a `background` is the exception: there
+tall, as before; it is rounded there too. When the page with its notes would be taller than the
+room on a sheet, the picture is drawn smaller, down to a quarter of the sheet, and the fit report
+says so. A figure box with a `background` is the exception: there
 `radius` rounds the panel, as on any other box, and the picture on it keeps its corners, so a logo
 set on a rounded panel is not clipped at its own corners.
 
@@ -1157,6 +1160,99 @@ pages = [
 | `footer` | no | The words in every footer. Without it, the footer shows only the screen number |
 | `continued` | no | Overrides the theme's `continued` word for this deck |
 | `stream-videos` | no | `true` lets the deck's videos on the web (a YouTube link, a video file's web address) play while presenting, which needs the network in the room (section 7). Without it they are warnings, and drawn as a placeholder |
+| `[timing]` | no | The lecture's timing plan, for the presenter view: see below |
+
+### The timing plan, `[timing]`
+
+A lecture can be given a timing plan: its sections, each starting at a page and given a number of
+minutes. While presenting, the presenter view's top bar then shows the section the lecture is in,
+the time left in it, and whether the lecture is ahead or behind, in whole minutes ("on time",
+"2 min ahead", "3 min behind"); T shows the whole plan, each finished section ticked with how long
+it took. None of it ever reaches the room's window, a slide, a handout or an export.
+
+```toml
+# cell-biology-01/deck.toml
+title = "Cell Biology 1: Membranes"
+theme = "burfdeck"
+pages = ["title", "why-membranes", "bilayer", "transport", "osmosis-model"]
+
+[timing]
+start = "19:00"
+
+[[timing.section]]
+name = "Why membranes matter"
+from = "why-membranes"
+minutes = 7
+
+[[timing.section]]
+from = "bilayer"
+minutes = 12
+
+[[timing.section]]
+name = "Moving things across"
+from = "transport"
+minutes = 15.5
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `start` in `[timing]` | no | The time of day the lecture starts, on a 24-hour clock: `"19:00"`, `"9:30"`. Without it, the plan starts when its first section's page is first shown. Set aside when rehearsing more than 30 minutes from it (below) |
+| `[[timing.section]]` | yes, one or more | A section, in the order of `pages` |
+| `from` | yes | The page the section starts at, by name, as in `pages`. A section runs up to the next section's page; the last runs to the end of the deck |
+| `minutes` | yes | How long the section is given: more than 0; `7.5` is seven and a half minutes |
+| `name` | no | What the presenter view calls it. Without it, the title of its `from` page (its `#` heading) |
+
+A section's planned start is the plan's start plus the minutes of the sections before it, so
+changing one section's minutes moves every later one, and the same plan serves a lecture whatever
+day or time it is given. Pages before the first section's page, such as a title slide left up while
+the room fills, are in no section and never timed: until the first section's page is shown, the bar
+says "Starts at slide 2", or the start time. Going back to them later does not restart anything.
+
+The time left is the section's minutes less the time since the section was first reached. Ahead or
+behind is how early or late the lecture reached its current section against the plan, less any time
+it has run over: reaching a section three minutes late is "3 min behind" from that moment, and each
+minute it runs over its own minutes adds one. With a start time, reaching the first section at 19:03
+for 19:00 is three minutes behind; without one, the first section starts the plan. The lecture is
+in the furthest section reached, so going back a few slides to answer a question does not move it
+back in the plan.
+
+A start time counts only near it, so a 7 pm lecture can be rehearsed at 2 pm without editing
+`deck.toml`. When the first section's page is first shown more than 30 minutes before or after the
+start time, the schedule runs as if the plan had none: from that moment, with the first section on
+time. Within 30 minutes, either way, it runs from the start time: reaching the first section at
+19:03 is three minutes behind, and at 19:29 twenty-nine. Before the first section's page has been
+shown nothing is decided, so the bar never says "rehearsing" there: it says "Starts at 19:00" while
+the start time is still to come later today (or only just past, within 30 minutes), and "Starts at
+slide 2" otherwise. A title slide put up at 18:15 for 19:00 says "Starts at 19:00" the whole time;
+whether the start time is used is decided the moment the first section's page is first shown. Once
+it is set aside, the schedule's label says "Schedule · rehearsing", and the plan's list (T) says why, so a lecture that really does begin more
+than half an hour late is never quietly shown as on time. The plan's list gives its planned times
+the same way: from the start time when it is used, otherwise from when the first section began.
+Elapsed still counts from when presenting began.
+
+A section starting at a page the deck does not have, sections out of order, a `start` that is not a
+time of day, or `minutes` of 0 are problems on `deck.toml`, said by `check_deck` and in the window.
+The plan is then left out, and the presenter view says why; presenting is otherwise unaffected.
+
+**The section bar.** With a plan, the presenter view also has a bar over the slide for the section
+the slide on show is in: its name, the slide's number and the section's first and last slides
+("Part 5 · slide 47 · 44–54"), and a progress bar of where the slide sits between them. Slides are
+numbered as the footer numbers them, so a page on two screens is two slides. Each page in the
+section that runs a live demo (a `::: demo` box) is marked on the bar, so a demo coming up is seen
+at a glance. On a title slide before the first section there is no bar.
+
+When a demo still to come in the section the lecture is in has a length (`minutes` in its
+`demo.toml`, section 9), the bar also says how much time is left for the slides before it: the
+section's time left less the demo's minutes, and how many slides that covers, counting the one on
+show: "4 min for 6 slides, then the demo, 6 min". Once that runs out, it turns amber and says by how
+much: "2 min short: 6 slides, then the demo, 6 min". On the demo's own page it says "The demo now,
+6 min", with the time to spare or short. A demo without a length is marked, and the bar only says
+which slide it is on. The plan's minutes for a section are taken to include its demo: a demo's
+length never changes the plan. With more than one timed demo still to come in the section, the
+minutes of all of them are kept back, the slides are counted up to the next one, and the bar says how
+many demos are left: "6 min for 4 slides, then 2 demos, 14 min", or on the first one's page "2 demos
+from now, 14 min, with 2 min to spare". T's list notes each section's demos and their minutes
+("demo, 6 min").
 
 The app's "New page" (Ctrl K) adds a page by inserting one line, `"<name>",`, into `pages` after the
 page on show, indented like its neighbours. No other line changes, except that the page before it
@@ -1250,7 +1346,8 @@ matter is a warning: a page never carries a font, size, colour, position or layo
 3. Everything outside a `:::` block goes to the box that flows.
 4. `---` on a line of its own forces a new screen.
 5. `::: notes` is speaker notes. It never appears on a slide, only in the presenter view and in a
-   layout with a `notes` box.
+   layout with a `notes` box. `::: cues` is for the presenter alone: only the presenter view shows
+   it (below).
 
 **A title can break where the author chooses.** A `#` line that ends in `\` carries the title on
 to the next line, and the title breaks there. Without it, the browser breaks a long title wherever
@@ -1272,6 +1369,39 @@ the presenter view, the assistant's answers), it is one line with a space where 
 warning about the title points at its `#` line. A next line that starts a list, a code block or a
 table does not carry on the title: the page reads as if the `\` were not special. `<br>` does not
 work: HTML in a page is never drawn.
+
+`::: cues` holds prompts for the presenter alone: when to ask the room something, what comes next,
+a reminder to check something on the day. Notes and cues go to different places:
+
+- **`::: notes`** go to the presenter view and to the foot of each page of a handout (the paper
+  set's `notes` box), so write in them what a student reading the handout should have.
+- **`::: cues`** go to the presenter view only, shown first, above the notes, and set apart. They
+  are never drawn on a slide, on a handout or in any export, in any layout set.
+
+Like notes, every page may have cues whatever its layout, and they are written in markdown the same
+way: bold, lists, quotes and code are all shown in the presenter view. A page with cues and no notes
+has no notes box on its handout. A layout cannot have a box named `cues`; reading one is a mistake
+in the layout.
+
+```markdown
+---
+type: title-body
+---
+# Is this the end of software engineering?
+
+- What changed in the last two years
+- What did not
+
+::: cues
+**Ask:** hands up if you think AI is taking the job.
+
+**Next:** first, who am I to answer that?
+:::
+
+::: notes
+Compilers, IDEs and Stack Overflow were each said to end the job, and each changed it instead.
+:::
+```
 
 `::: demo` names the page's live demos, one a line, each a folder in the deck's `demos/` (section
 9). Like notes, every page may have it whatever its layout, and it is never drawn, on a slide or in
@@ -1410,8 +1540,8 @@ too, and is drawn as a grey box with a play mark.
 - a name in `::: demo` that is not a folder in the deck's `demos/` with a `demo.toml`, or that could
   not be a folder's name
 
-**When a demo is read:** a field `demo.toml` does not have, a step with no `run`, and a `shell`
-that is not one program.
+**When a demo is read:** a field `demo.toml` does not have, a step with no `run`, a `shell` that is
+not one program, and a `minutes` that is not a number above 0.
 
 **When the deck is read:** a page in `pages` with no file, and a file in `pages/` that `pages` does
 not list (a warning, since it may be a draft).
@@ -1443,6 +1573,7 @@ Dockerfile copies in sits beside them. The design is in the summary, section 11,
 ```toml
 # cell-biology-01/demos/osmosis-sim/demo.toml
 title   = "Osmosis, simulated"
+minutes = 4
 shell   = "bash"
 network = false
 
@@ -1461,6 +1592,7 @@ note = "Same cells, saltier water."
 | Field | What it is | Left out |
 |---|---|---|
 | `title` | The demo's name in the presenter view | The folder's name |
+| `minutes` | How long the demo takes in the lecture, more than 0 (`6`, `2.5`). With a timing plan, the presenter view's section bar uses it to say how much time is left for the slides before the demo (section 6, "The timing plan") | The demo is marked on the section bar, but no time is kept for it |
 | `shell` | The program the terminal opens in the container, with no arguments | `"bash"`. Use `"sh"` for an image without bash, such as Alpine |
 | `network` | Whether the container may reach the network while it runs | `false`: the container has no network at all |
 | `[[ask]]` | A question Setup asks the presenter, before the container starts. See "What a demo needs from the presenter" below | No questions |

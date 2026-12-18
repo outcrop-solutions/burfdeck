@@ -1,8 +1,8 @@
 // Lays out pages and fits their text: places a layout's boxes, measures text, steps sizes down and
 // splits pages into screens. Runs only in Chromium, because whether text fits can only be measured
 // by the thing that draws it (CLAUDE.md, the four rules).
-export { asBlock, asSheet, BLOCK_PICTURE_SHARE, drawCanvas, leaveOutEmpty, planGrid, scaleCanvas, takesWholeSheet } from "./grid.js";
-export type { DrawnCanvas, Frame, GridPlan } from "./grid.js";
+export { asBlock, asSheet, BLOCK_PICTURE_LEAST, BLOCK_PICTURE_SHARE, drawCanvas, fitBlock, leaveOutEmpty, planGrid, scaleCanvas, takesWholeSheet } from "./grid.js";
+export type { BlockFit, DrawnCanvas, Frame, GridPlan } from "./grid.js";
 
 export { applyStep, drawItems, fitFlow, piecesOf, stackHeight } from "./fit.js";
 export type { DrawOptions, FitResult, FlowStyles, Piece, StepMeasure } from "./fit.js";

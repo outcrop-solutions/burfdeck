@@ -44,7 +44,7 @@ import {
   type PagePlan,
 } from "@burfdeck/engine";
 import type { BoxInfo, ClientMessage, FooterRequest, PageFit, PageInput, LayoutSetInput, PageTypeInfo, ServerMessage, ThemeInput } from "../protocol.js";
-import { blockLabelText, canvasOf, frameCanvas, laidOut, layoutsOf, optionsFor, planOf, ready, sheetLookOf, themeFonts, themeOf, type LaidOut } from "./pages.js";
+import { blockLabelText, blockRoomOf, canvasOf, frameCanvas, laidOut, layoutsOf, optionsFor, planOf, ready, sheetLookOf, themeFonts, themeOf, type LaidOut } from "./pages.js";
 import { startPresenting } from "./present.js";
 import { AppBars } from "./app-bars.js";
 import { ExportDialog } from "./export-dialog.js";
@@ -248,6 +248,8 @@ if (mode === "measure") {
       ...(later === undefined || layouts.later === undefined ? {} : { continuation: { canvas: later, styles: layouts.later.styles } }),
       ...(page.set?.stack === true ? { stack: true } : {}),
     };
+    const blockRoom = blockRoomOf(first, layouts.first.name, page);
+    if (blockRoom !== undefined) options.blockRoom = blockRoom;
     return { parsed, layouts, first, later, options, plan: await fitPage(first, parsed, layouts.first.styles, options) };
   };
   /**
@@ -278,7 +280,7 @@ if (mode === "measure") {
         holder.append(canvas.canvas);
         drawScreen(canvas, parsed, layouts.first.styles, plan, index, options);
         const whole = look.layout !== undefined && takesWholeSheet(look.layout);
-        items.push({ canvas, height: await asBlock(canvas), whole, label: blockLabelText(slides, position, index), look });
+        items.push({ canvas, height: await asBlock(canvas, blockRoomOf(canvas, look.name, page)), whole, label: blockLabelText(slides, position, index), look });
       }
     }
     const firstItem = items[0];
@@ -437,6 +439,7 @@ let deck: {
   titles?: string[];
   files?: { path: string; kind: "deck" | "theme" | "layout" }[];
   projectProblems?: string[];
+  deckProblems?: string[];
   themeWarnings?: string[];
   /** The layout sets the switcher offers, and the one on view with its canvas. */
   sets: string[];
@@ -456,8 +459,9 @@ const shownInSet = (): boolean => shown === undefined || shown.report.layoutSet 
 // The project's problems last shown, as one text, so the same ones are not shown again with every
 // deck message, only when they change.
 let projectProblemsShown = "";
-// Likewise the theme's mistakes last shown.
+// Likewise the theme's mistakes last shown, and deck.toml's.
 let themeWarningsShown = "";
+let deckProblemsShown = "";
 // The demos' cleanup commands that failed since cleaning them all up (Ctrl K) began, said again
 // when it is done.
 let cleanupFailures: string[] = [];
@@ -687,7 +691,7 @@ let stageDrawing = 0;
  */
 async function showBlock(canvas: DrawnCanvas, frame: HTMLElement, label: string, look: LaidOut, drawing: number): Promise<void> {
   frame.style.visibility = "hidden";
-  const height = await asBlock(canvas);
+  const height = await asBlock(canvas, blockRoomOf(canvas, look.name, deck));
   if (drawing !== stageDrawing) return;
   const sheet = sheetLookOf(look.name, deck);
   frame.replaceChildren(drawBlock(document, canvas.frame, { canvas, height, label }, sheet));
@@ -1021,6 +1025,7 @@ function connect(address: string): void {
         files: message.files,
         ...(message.projectProblems === undefined ? {} : { projectProblems: message.projectProblems }),
         ...(message.themeWarnings === undefined ? {} : { themeWarnings: message.themeWarnings }),
+        ...(message.deckProblems === undefined ? {} : { deckProblems: message.deckProblems }),
         sets: message.sets,
         ...(message.setDetails === undefined ? {} : { setDetails: message.setDetails }),
         set: message.set,
@@ -1035,6 +1040,11 @@ function connect(address: string): void {
       if (warningsNow !== themeWarningsShown) {
         themeWarningsShown = warningsNow;
         if (warningsNow !== "") showThemeWarnings(message.themeWarnings ?? []);
+      }
+      const deckNow = (message.deckProblems ?? []).join("\n");
+      if (deckNow !== deckProblemsShown) {
+        deckProblemsShown = deckNow;
+        if (deckNow !== "") toast("deck.toml has mistakes", message.deckProblems ?? [], { stays: true, icon: "⚠" });
       }
       filmstrip?.setDeck(deck);
       bars?.setDeck(deck);

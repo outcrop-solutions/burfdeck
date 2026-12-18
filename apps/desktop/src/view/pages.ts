@@ -11,6 +11,7 @@ import {
   loadThemeFonts,
   pageStylesOf,
   scaleCanvas,
+  stackedHeight,
   STAND_IN_FOOTER,
   standInCanvas,
   standInStyles,
@@ -209,4 +210,21 @@ export function sheetLookOf(layout: string, project: Project): { header: HeaderL
     panel: blockPanelLookOf(plain.resolved),
     ...(palette === undefined ? {} : { palette }),
   };
+}
+
+/**
+ * The most a screen of a page in layout `layout` may be as a block on a sheet of `project`'s set
+ * (grid.ts's fitBlock): the room inside the sheet's safe area, less the header line drawn above
+ * the block and the panel's room when the block sits on one. Undefined on a set that does not stack
+ * onto sheets: one that scrolls has no sheets, so its blocks may be any height.
+ *
+ * Fitting, printing, the stage and the filmstrip all ask this, so a block is the same height in
+ * each. Without it a page with a tall picture and long notes was a block taller than a sheet, and
+ * its notes were printed over the sheet's footer (issue 212).
+ */
+export function blockRoomOf(canvas: DrawnCanvas, layout: string, project: Project): number | undefined {
+  if (project.set?.stack !== true || project.set.scroll === true) return undefined;
+  const { frame } = canvas;
+  const room = frame.canvas.height - frame.safeArea.top - frame.safeArea.bottom;
+  return room - stackedHeight({ canvas, height: 0 }, sheetLookOf(layout, project), frame);
 }

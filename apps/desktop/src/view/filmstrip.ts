@@ -19,7 +19,7 @@
 import { readPage } from "@burfdeck/format";
 import { asBlock, drawFooter, drawScreen, takesWholeSheet, type DrawnCanvas } from "@burfdeck/engine";
 import type { LayoutSetInput, ServerMessage, ThemeInput } from "../protocol.js";
-import { canvasOf, frameCanvas, laidOut, optionsFor, planOf } from "./pages.js";
+import { blockRoomOf, canvasOf, frameCanvas, laidOut, optionsFor, planOf } from "./pages.js";
 
 type PageMessage = Extract<ServerMessage, { type: "page" }>;
 
@@ -127,7 +127,7 @@ export class Filmstrip {
     const before = deck.pages.slice(0, number - 1).reduce((sum, page, index) => sum + (this.pages.get(page)?.fit.screens.length ?? deck.screens[index] ?? 0), 0);
     const several = plan.screens.length > 1;
     const stacks = deck.set.stack === true;
-    const blocks: { canvas: DrawnCanvas; frame: HTMLElement }[] = [];
+    const blocks: { canvas: DrawnCanvas; frame: HTMLElement; room: number | undefined }[] = [];
     const problem = message.report.problems.length > 0;
     const group = entry.group;
     group.classList.toggle("several", several);
@@ -142,7 +142,7 @@ export class Filmstrip {
       const frame = element("span", "frame");
       frame.append(canvas.canvas);
       frameCanvas(frame, canvas.canvas, THUMB);
-      if (stacks && !(look.layout !== undefined && takesWholeSheet(look.layout))) blocks.push({ canvas, frame });
+      if (stacks && !(look.layout !== undefined && takesWholeSheet(look.layout))) blocks.push({ canvas, frame, room: blockRoomOf(canvas, look.name, deck) });
       if (problem) {
         const dot = element("span", "problem-dot");
         dot.title = `${message.report.problems.length} ${message.report.problems.length === 1 ? "problem" : "problems"} on this page`;
@@ -167,10 +167,10 @@ export class Filmstrip {
    * measured, which needs it drawn. Dropped if the page was drawn again meanwhile, since those
    * thumbnails are no longer shown.
    */
-  private async asBlocks(blocks: { canvas: DrawnCanvas; frame: HTMLElement }[], entry: { drawn?: string }, key: string): Promise<void> {
-    for (const { canvas, frame } of blocks) {
+  private async asBlocks(blocks: { canvas: DrawnCanvas; frame: HTMLElement; room: number | undefined }[], entry: { drawn?: string }, key: string): Promise<void> {
+    for (const { canvas, frame, room } of blocks) {
       if (entry.drawn !== key || !canvas.canvas.isConnected) return;
-      await asBlock(canvas);
+      await asBlock(canvas, room);
       frameCanvas(frame, canvas.canvas, THUMB);
     }
   }

@@ -135,12 +135,19 @@ describe("the assistant tools, with the author's server running", () => {
       "list_decks",
       "list_page_types",
       "open_deck",
+      "presenting_action",
       "render_slide",
       "show_slide",
       "start_presenting",
       "stop_presenting",
     ]);
-    expect(listed.filter((tool) => tool.annotations?.readOnlyHint !== true).map((tool) => tool.name).sort()).toEqual(["open_deck", "show_slide", "start_presenting", "stop_presenting"]);
+    expect(listed.filter((tool) => tool.annotations?.readOnlyHint !== true).map((tool) => tool.name).sort()).toEqual([
+      "open_deck",
+      "presenting_action",
+      "show_slide",
+      "start_presenting",
+      "stop_presenting",
+    ]);
   });
 
   it("list_decks lists every deck of the project, marking the one the tools are on", async () => {
@@ -155,6 +162,14 @@ describe("the assistant tools, with the author's server running", () => {
     const stop = await call(client(), "stop_presenting");
     expect(stop.isError).toBe(true);
     expect(textIn(stop)).toBe("The deck is not being presented.");
+  });
+
+  it("presenting_action is refused when the deck is not being presented, and takes only the keys it knows", async () => {
+    const blank = await call(client(), "presenting_action", { action: "blank" });
+    expect(blank.isError).toBe(true);
+    expect(textIn(blank)).toBe("The deck is not being presented: start_presenting first.");
+    const unknown = await call(client(), "presenting_action", { action: "explode" });
+    expect(unknown.isError).toBe(true);
   });
 
   it("show_slide brings a slide up in the window and takes nvim to it, by footer number, page, or a step either way", async () => {
@@ -388,6 +403,85 @@ describe("the assistant tools, with no server running for the deck", () => {
       await said((message) => message.type === "presenting" && message.ended === true);
     } finally {
       room?.close();
+      await tools.close();
+      await app.close();
+    }
+  }, 60_000);
+
+  it("presenting_action hands the key to the presenter view, which does it and says what happened", async () => {
+    const port = await freePort();
+    const app = await startServer({ deck: join(project, "deck"), port, ...(measurer === undefined ? {} : { measurer }), present: () => undefined });
+    const tools = await assistant(join(project, "deck"), port);
+    type Heard = { type: string; id?: number; action?: string; page?: string; screen?: number; blank?: boolean };
+    /** A stand-in presenting window: what it hears, and its connection. */
+    const window = async (role: "audience" | "presenter", answer?: (socket: WebSocket, message: Heard) => void): Promise<{ socket: WebSocket; heard: Heard[] }> => {
+      const socket = new WebSocket(app.url);
+      const heard: Heard[] = [];
+      socket.on("message", (data) => {
+        const message = JSON.parse(messageText(data)) as Heard;
+        heard.push(message);
+        if (message.type === "present-action") answer?.(socket, message);
+      });
+      await new Promise((open) => socket.once("open", open));
+      socket.send(JSON.stringify({ type: "hello", client: "presenting", role, page: "one-long-list", screen: 0 }));
+      return { socket, heard };
+    };
+    // The presenter view, as present.ts answers: blank does it and tells the others where it is;
+    // the timing plan is refused, as for a deck without one; close finds nothing to close.
+    const presenterView = (socket: WebSocket, message: Heard): void => {
+      if (message.action === "blank") {
+        socket.send(JSON.stringify({ type: "presenting", page: "one-long-list", screen: 0, blank: true }));
+        socket.send(JSON.stringify({ type: "present-action-done", id: message.id, note: "The room's screen is blank. blank again brings it back." }));
+      } else if (message.action === "timing") {
+        socket.send(JSON.stringify({ type: "present-action-done", id: message.id, note: "This deck has no timing plan ([timing] in deck.toml), so there is nothing to show.", refused: true }));
+      } else if (message.action === "close") {
+        socket.send(JSON.stringify({ type: "present-action-done", id: message.id, note: "Nothing to close: the slide is on show." }));
+      }
+      // demo: never answered, and the window then closes.
+    };
+    const windows: WebSocket[] = [];
+    try {
+      await call(tools.client, "start_presenting", { slide: 1 });
+      const room = await window("audience");
+      const presenter = await window("presenter", presenterView);
+      windows.push(room.socket, presenter.socket);
+      await new Promise((done) => setTimeout(done, 200));
+
+      const blank = await call(tools.client, "presenting_action", { action: "blank" });
+      expect(blank.isError).toBeFalsy();
+      expect(textIn(blank)).toBe('The room\'s screen is blank. blank again brings it back. Presenting slide 1 of 16: page 1, "Spill test: one long list" (one-long-list), screen 1 of 2.');
+      // Only the presenter view was asked; the room's window followed it, as for a key pressed by hand.
+      expect(presenter.heard.filter((message) => message.type === "present-action").map((message) => message.action)).toEqual(["blank"]);
+      expect(room.heard.some((message) => message.type === "present-action")).toBe(false);
+      const deadline = Date.now() + 5000;
+      while (!room.heard.some((message) => message.type === "presenting" && message.blank === true) && Date.now() < deadline) await new Promise((done) => setTimeout(done, 20));
+      expect(room.heard.some((message) => message.type === "presenting" && message.blank === true)).toBe(true);
+
+      const close = await call(tools.client, "presenting_action", { action: "close" });
+      expect(close.isError).toBeFalsy();
+      expect(textIn(close)).toMatch(/^Nothing to close: the slide is on show\. Presenting slide 1 of 16/);
+
+      const timing = await call(tools.client, "presenting_action", { action: "timing" });
+      expect(timing.isError).toBe(true);
+      expect(textIn(timing)).toBe("This deck has no timing plan ([timing] in deck.toml), so there is nothing to show.");
+
+      // A window that closes before answering is said, not waited on.
+      const demo = call(tools.client, "presenting_action", { action: "demo" });
+      await new Promise((done) => setTimeout(done, 200));
+      presenter.socket.close();
+      const lost = await demo;
+      expect(lost.isError).toBe(true);
+      expect(textIn(lost)).toBe("The presenting window closed before it said what it did.");
+
+      // With the slides presented alone, the room's window is the one asked.
+      await new Promise((done) => setTimeout(done, 200));
+      const alone = await window("audience", (socket, message) => socket.send(JSON.stringify({ type: "present-action-done", id: message.id, note: "No video is playing." })));
+      windows.push(alone.socket);
+      room.socket.close();
+      await new Promise((done) => setTimeout(done, 200));
+      expect(textIn(await call(tools.client, "presenting_action", { action: "pause" }))).toMatch(/^No video is playing\. Presenting slide/);
+    } finally {
+      for (const each of windows) each.close();
       await tools.close();
       await app.close();
     }

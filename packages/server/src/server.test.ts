@@ -296,6 +296,65 @@ describe("the server", () => {
     });
   });
 
+  it("sends the deck's timing plan, naming a section without a name by its page's title", async () => {
+    const client = await connect();
+    await client.next(isPage());
+    const from = client.messages.length;
+    const toml = await readFile(join(deck, "deck.toml"), "utf8");
+    const plan = ["", "[timing]", 'start = "19:00"', "[[timing.section]]", 'name = "Lists"', 'from = "one-long-list"', "minutes = 5", "[[timing.section]]", 'from = "sub-bullets-split"', "minutes = 7.5", ""];
+    await writeFile(join(deck, "deck.toml"), toml + plan.join("\n"));
+    const sent = await client.next((message): message is Extract<ServerMessage, { type: "deck" }> => message.type === "deck" && message.timing !== undefined, from);
+    expect(sent.timing).toEqual({
+      start: "19:00",
+      sections: [
+        { name: "Lists", from: "one-long-list", minutes: 5 },
+        { name: "Spill test: sub-bullets that a split falls between", from: "sub-bullets-split", minutes: 7.5 },
+      ],
+    });
+    expect(sent.timingProblems).toBeUndefined();
+    expect(sent.deckProblems).toBeUndefined();
+  });
+
+  it("sends with the timing plan the pages that run a demo, and sends them again when a page's demo box changes", async () => {
+    const client = await connect();
+    await client.next(isPage());
+    const from = client.messages.length;
+    const toml = await readFile(join(deck, "deck.toml"), "utf8");
+    const page = join(deck, "pages", "lead-ins.md");
+    const text = await readFile(page, "utf8");
+    const isDeckWith = (marks: number) => (message: ServerMessage): message is Extract<ServerMessage, { type: "deck" }> =>
+      message.type === "deck" && message.timing !== undefined && (message.timing.marks?.length ?? 0) === marks;
+    try {
+      await writeFile(page, `${text}\n::: demo\nsim\n:::\n`);
+      await writeFile(join(deck, "deck.toml"), toml + ["", "[[timing.section]]", 'from = "one-long-list"', "minutes = 5", ""].join("\n"));
+      expect((await client.next(isDeckWith(1), from)).timing?.marks).toEqual([{ page: "lead-ins", kind: "demo", name: "sim" }]);
+      // Taken out of the page while presenting: the marks follow, though the page's screens did not change.
+      const later = client.messages.length;
+      client.send({ type: "edit", file: page, text });
+      expect((await client.next(isDeckWith(0), later)).timing?.marks).toBeUndefined();
+    } finally {
+      await writeFile(page, text);
+      await writeFile(join(deck, "deck.toml"), toml);
+    }
+  });
+
+  it("says what is wrong with a timing plan in the deck message and the report, and sends no plan", async () => {
+    const client = await connect();
+    await client.next(isPage());
+    const from = client.messages.length;
+    const toml = await readFile(join(deck, "deck.toml"), "utf8");
+    const lines = toml.split("\n").length;
+    await writeFile(join(deck, "deck.toml"), toml + ["[[timing.section]]", 'from = "no-such-page"', "minutes = 5", ""].join("\n"));
+    const said = `deck.toml, line ${lines + 1}: Section 1 starts at page "no-such-page", which is not in \`pages\`.`;
+    const sent = await client.next((message): message is Extract<ServerMessage, { type: "deck" }> => message.type === "deck" && message.deckProblems !== undefined, from);
+    expect(sent.timing).toBeUndefined();
+    expect(sent.timingProblems).toEqual([said]);
+    expect(sent.deckProblems).toEqual([said]);
+    client.send({ type: "report", id: 9 });
+    const report = await client.next((message): message is Extract<ServerMessage, { type: "report" }> => message.type === "report" && message.id === 9, 0, 30_000);
+    expect(report.problems).toEqual([said]);
+  });
+
   it("answers a file that is not a page of the deck with an error", async () => {
     const client = await connect();
     client.send({ type: "edit", file: join(deck, "notes.md"), text: "# Not a page\n" });

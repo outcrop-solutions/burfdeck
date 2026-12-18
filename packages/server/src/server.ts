@@ -38,11 +38,12 @@
 // browser on the same computer cannot read a deck through it.
 import { projectFolder, startMeasurer, themeIn, type Measurer } from "@burfdeck/desktop";
 import { exportDeck } from "@burfdeck/desktop/export";
-import { DEFAULT_PORT, themeFamily, type ClientMessage, type LayoutSetInput, type PageFit, type PageReport, type PageTypeInfo, type ProjectInput, type ServerMessage, type ThemeInput } from "@burfdeck/desktop/protocol";
+import { DEFAULT_PORT, themeFamily, type ClientMessage, type LayoutSetInput, type PageFit, type PageReport, type PageTypeInfo, type PresentingAction, type ProjectInput, type ServerMessage, type ThemeInput, type TimingPlan } from "@burfdeck/desktop/protocol";
 import {
   addPageLine,
   checkCompatibility,
   checkPage,
+  demosOf,
   mediaFile,
   newPageText,
   readDeck,
@@ -52,9 +53,11 @@ import {
   readTheme,
   themeExtends,
   type Compatibility,
+  type FileProblem,
   type Layout,
   type Page,
   type Theme,
+  type Timing,
 } from "@burfdeck/format";
 import { existsSync, watch, type FSWatcher } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -142,6 +145,17 @@ interface Deck {
   footer?: string;
   /** Its videos on the web may play while presenting (`stream-videos = true`). */
   streamVideos?: boolean;
+  /** The lecture's timing plan (`[timing]`), for the presenter view alone. */
+  timing?: Timing;
+  /** What is wrong with the timing plan, each "deck.toml, line 12: …"; the plan is then left out. */
+  timingProblems?: string[];
+  /**
+   * Every mistake in deck.toml that still let it be read, each "deck.toml, line 12: …": an
+   * unknown field, a mistake in the timing plan. Before the timing plan these were dropped,
+   * because a deck that reads is presented as it reads; but a plan with a mistake is left out, and
+   * the author has to be told why, so check_deck and the window now say them.
+   */
+  problems: string[];
 }
 
 /** The deck in a deck file's text, or an error saying why it could not be read. */
@@ -149,7 +163,9 @@ function deckOf(text: string, folder: string): Deck {
   const file = join(folder, "deck.toml");
   const deck = readDeck(text, file);
   if (deck.value === undefined) throw new Error(`${file} could not be read: ${deck.problems.map((problem) => problem.message).join(" ")}`);
-  return deck.value;
+  const said = (problem: FileProblem): string => `deck.toml, line ${problem.line}: ${problem.message}`;
+  const { timingProblems, ...read } = deck.value;
+  return { ...read, ...(timingProblems === undefined ? {} : { timingProblems: timingProblems.map(said) }), problems: deck.problems.map(said) };
 }
 
 /** One layout set of the project, as the server holds it. */
@@ -365,6 +381,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   // what they say as they move, so the assistant tools can step the presentation on (`navigate`).
   const presenters = new Set<WebSocket>();
   let presentingAt: { page: string; screen: number } | undefined;
+  // Which of them are presenter views, so the assistant tools' key presses go to one of those
+  // first (`pressInWindow`, below): only the presenter view has the timing plan.
+  const presenterViews = new Set<WebSocket>();
+  // The key presses handed to a presenting window and not yet answered, by the id sent with them.
+  const pressing = new Map<number, { window: WebSocket; answered: (answer: { note: string; refused?: boolean } | Error) => void }>();
+  let presses = 0;
   const measurer = options.measurer ?? (await startMeasurer());
 
   // The WebSocket server, for this computer only.
@@ -445,6 +467,42 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   // numbers on later pages follow.
   const counts = new Map<string, number>();
   let countsChanged: NodeJS.Timeout | undefined;
+  /** What check_deck lists as wrong beyond the pages: the theme's sets not fitting together, and mistakes in deck.toml. */
+  const projectProblems = (): string[] => [...(project.compatibility?.problems ?? []), ...deck.problems];
+  /**
+   * The timing plan as the presenter view needs it, each section named: by its `name`, or else
+   * by the title of the page it starts at, which is usually what the author would have written
+   * ("Part 1: Shipping, not generating"), and follows the page when its title is edited. Sent
+   * to every window, but only the presenter view draws it; the room's window never does.
+   */
+  /**
+   * The pages the section bar marks: each demo a page's `::: demo` box names, in the deck's order
+   * (issue 218). Read from every page here, since the presenter view holds only the pages around
+   * the one on show.
+   */
+  const marks = (): NonNullable<TimingPlan["marks"]> =>
+    deck.pages.flatMap((page) => demosOf(readText(page, textOf(page))).map(({ name }) => ({ page, kind: "demo" as const, name })));
+  /** The demos a page names, as one string, to notice when its demo box changes. */
+  const demoNamesOf = (page: string): string => demosOf(readText(page, textOf(page))).map(({ name }) => name).join("\n");
+  const timingOf = (): { timing?: TimingPlan; timingProblems?: string[] } => {
+    const { timing, timingProblems } = deck;
+    return {
+      ...(timing === undefined
+        ? {}
+        : {
+            timing: {
+              ...(timing.start === undefined ? {} : { start: timing.start }),
+              sections: timing.sections.map((section) => ({
+                name: section.name ?? (readText(section.from, textOf(section.from)).title?.text || section.from),
+                from: section.from,
+                minutes: section.minutes,
+              })),
+              ...(marks().length === 0 ? {} : { marks: marks() }),
+            },
+          }),
+      ...(timingProblems === undefined ? {} : { timingProblems }),
+    };
+  };
   const deckMessage = (): ServerMessage => {
     const slides = slideNumbers();
     return {
@@ -466,6 +524,8 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       titles: deck.pages.map((page) => readText(page, textOf(page)).title?.text ?? ""),
       files: otherFiles().map(({ path, kind }) => ({ path, kind })),
       ...(project.compatibility === undefined || project.compatibility.problems.length === 0 ? {} : { projectProblems: project.compatibility.problems }),
+      ...(deck.problems.length === 0 ? {} : { deckProblems: deck.problems }),
+      ...timingOf(),
       ...(project.themeWarnings === undefined ? {} : { themeWarnings: project.themeWarnings }),
     };
   };
@@ -520,6 +580,8 @@ export async function startServer(options: ServerOptions): Promise<Server> {
     return checksOf(page, text).length + (kept?.text === text ? kept.fit.problems.length : 0);
   };
   const problemCounts = new Map<string, number>();
+  /** Each page's demo names when last sent, as `demoNamesOf` gives them. */
+  const demoNames = new Map<string, string>();
   // Counts the times the layouts and the theme have been read again. A fit started before a
   // reload and finished after it was measured with the old theme; keeping it would leave that page
   // split at the old sizes until its text next changed, so it is measured again instead.
@@ -552,9 +614,13 @@ export async function startServer(options: ServerOptions): Promise<Server> {
    */
   const count = (page: string, fit: PageFit): void => {
     const problems = problemsOf(page);
-    if (counts.get(page) !== fit.screens.length || problemCounts.get(page) !== problems) {
+    // With a timing plan, a page's demos too: the section bar marks them, and the deck message
+    // carries the marks, so a demo named or taken out while presenting reaches the presenter view.
+    const demos = deck.timing === undefined ? "" : demoNamesOf(page);
+    if (counts.get(page) !== fit.screens.length || problemCounts.get(page) !== problems || (demoNames.get(page) ?? "") !== demos) {
       counts.set(page, fit.screens.length);
       problemCounts.set(page, problems);
+      demoNames.set(page, demos);
       clearTimeout(countsChanged);
       countsChanged = setTimeout(() => {
         broadcast(deckMessage());
@@ -770,6 +836,42 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   };
 
   /**
+   * Presses one of the presenting windows' keys for the assistant tools (`presenting_action`), and
+   * waits for the window to say what it did.
+   *
+   * The server cannot do these itself, as it does a move to another slide: whether the screen is
+   * blank, which of a page's demos was shown last, and which videos the screen on show holds are
+   * known only to the presenting windows, which drew them. So one window is asked to act as if the
+   * key had been pressed in it, and it then tells the other window, as it does for a real key.
+   * Asking both would press the key twice: blanking, a toggle, would blank and unblank at once.
+   *
+   * The presenter view is asked when it is open, since the timing plan exists only there; with the
+   * slides presented alone, the room's window is. A window that does not answer within 10 seconds
+   * (one built before it knew the message, say) is reported rather than waited on for ever.
+   */
+  const pressInWindow = (action: PresentingAction): Promise<{ note: string; refused?: boolean }> => {
+    const window = [...presenterViews].find((each) => presenters.has(each)) ?? [...presenters][0];
+    if (window === undefined) return Promise.reject(new Error("The deck is not being presented: start_presenting first."));
+    const id = ++presses;
+    return new Promise((resolveAnswer, reject) => {
+      const timer = setTimeout(() => {
+        pressing.delete(id);
+        reject(new Error("The presenting window did not answer within 10 seconds, so whether it acted is not known. current_slide says where the presentation is."));
+      }, 10_000);
+      pressing.set(id, {
+        window,
+        answered: (answer) => {
+          clearTimeout(timer);
+          pressing.delete(id);
+          if (answer instanceof Error) reject(answer);
+          else resolveAnswer(answer);
+        },
+      });
+      send(window, { type: "present-action", id, action });
+    });
+  };
+
+  /**
    * The assistant tools' way to show a slide (`navigate`): the screen asked for, in the window and
    * in nvim, as a thumbnail clicked in the filmstrip shows it, so the author and the assistant can
    * talk about the same slide. Answers with the screen on show afterwards.
@@ -782,6 +884,19 @@ export async function startServer(options: ServerOptions): Promise<Server> {
    */
   const navigate = async (request: Extract<ClientMessage, { type: "navigate" }>, from: WebSocket): Promise<Omit<Extract<ServerMessage, { type: "shown" }>, "id">> => {
     const screensOf = async (page: string): Promise<number> => (await fitOf(page, textOf(page))).screens.length;
+    // A key pressed in the presenting windows goes alone: the windows act on it, and moving at the
+    // same time would race with them. The answer is the slide on show afterwards, with what the
+    // window did as its note.
+    let pressed: string | undefined;
+    if (request.action !== undefined) {
+      if (request.page !== undefined || request.slide !== undefined || request.move !== undefined || request.present !== undefined) {
+        throw new Error("A presenting window's key goes alone, without a slide to move to or presenting to start or stop.");
+      }
+      if (presenters.size === 0) throw new Error("The deck is not being presented: start_presenting first.");
+      const answer = await pressInWindow(request.action);
+      if (answer.refused === true) throw new Error(answer.note);
+      pressed = answer.note;
+    }
     // Refused before anything moves.
     if (request.present === "start" && options.present === undefined) {
       throw new Error("This burfdeck cannot open presenting windows: it was started with pnpm serve, or by the assistant tools. Open the deck in the burfdeck app first.");
@@ -888,7 +1003,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       slide,
       slides,
       presenting: presenting || request.present === "start",
-      ...(note === undefined ? {} : { note }),
+      ...(note === undefined && pressed === undefined ? {} : { note: note ?? pressed }),
     };
   };
 
@@ -987,6 +1102,8 @@ export async function startServer(options: ServerOptions): Promise<Server> {
     socket.on("close", () => {
       demos.leave(socket);
       if (assistants.delete(socket)) broadcast(statusMessage());
+      presenterViews.delete(socket);
+      for (const press of pressing.values()) if (press.window === socket) press.answered(new Error("The presenting window closed before it said what it did."));
       if (presenters.delete(socket) && presenters.size === 0) {
         presentingAt = undefined;
         // Presenting has ended, so the demos have: the demo browser, which goes on running
@@ -1025,6 +1142,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
           broadcast(statusMessage());
         } else if (message.client === "presenting") {
           presenters.add(socket);
+          if (message.role === "presenter") presenterViews.add(socket);
           if (presentingAt === undefined && message.page !== undefined && deck.pages.includes(message.page)) {
             presentingAt = { page: message.page, screen: message.screen ?? 0 };
           } else if (presentingAt !== undefined && presentingAt.screen !== 0 && presentingAt.page === message.page && (message.screen ?? 0) === 0) {
@@ -1116,6 +1234,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         }
         return;
       }
+      if (message.type === "present-action-done") {
+        // A presenting window did what the assistant tools asked (`pressInWindow`).
+        const press = pressing.get(message.id);
+        if (press?.window === socket) press.answered({ note: message.note, ...(message.refused === true ? { refused: true } : {}) });
+        return;
+      }
       if (message.type === "navigate") {
         const { id } = message;
         navigate(message, socket).then(
@@ -1172,7 +1296,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         const layoutSet = message.layoutSet ?? "presentation";
         const answer: Promise<ServerMessage> =
           message.type === "report"
-            ? reports(layoutSet).then((pages) => ({ type: "report", id, pages, problems: project.compatibility?.problems ?? [], unsaved: unsaved() }))
+            ? reports(layoutSet).then((pages) => ({ type: "report", id, pages, problems: projectProblems(), unsaved: unsaved() }))
             : message.type === "picture"
               ? picture(message.page, message.screen, layoutSet).then((shot) => ({ ...shot, id }))
               : pageTypes(layoutSet).then((found) => ({ type: "page-types", id, theme: deck.theme, ...found }));

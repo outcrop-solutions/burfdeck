@@ -253,8 +253,41 @@ export function takesWholeSheet(layout: Layout): boolean {
 }
 
 /**
+ * The least a picture in a box of its own is shrunk to in a block, as a share of the sheet's height
+ * inside its safe area, when the block would otherwise be taller than the room on a sheet (see
+ * `fitBlock`). A quarter of a sheet keeps a book cover or a photo recognisable; below that, the
+ * page is better cut and reported, so the author shortens its notes.
+ */
+export const BLOCK_PICTURE_LEAST = 0.25;
+
+/** A screen turned into its block: its height, and what was done to make it fit a sheet. */
+export interface BlockFit {
+  /** The block's height in canvas pixels. */
+  height: number;
+  /**
+   * When the block's picture had to be drawn smaller than `BLOCK_PICTURE_SHARE` for the block to
+   * fit the room it was given: the share of the sheet's height it was held to instead.
+   */
+  picture?: number;
+  /**
+   * True when the block was still taller than the room with its picture at `BLOCK_PICTURE_LEAST`,
+   * or with no picture to shrink, and was cut at the room: whatever was below is not drawn.
+   */
+  cut?: boolean;
+}
+
+/**
  * Turns a drawn screen into its block, for a layout set that stacks its screens down each sheet
- * (issue 126), and returns the block's height in canvas pixels, measured by Chromium.
+ * (issue 126), and returns the block's height in canvas pixels, measured by Chromium. `room`, when
+ * given, is the most the block may be: the sheet's room less the header line drawn above it
+ * (`fitBlock` says what happens to a block taller than that).
+ */
+export async function asBlock(drawn: DrawnCanvas, room?: number): Promise<number> {
+  return (await fitBlock(drawn, room)).height;
+}
+
+/**
+ * Turns a drawn screen into its block (asBlock), and says what was done to fit it in `room`.
  *
  * The screen was fitted, and drawn, on the whole sheet, so it splits where it would on a sheet of
  * its own. Here the grid's rows that shared out the sheet are made only as tall as their content
@@ -262,16 +295,30 @@ export function takesWholeSheet(layout: Layout): boolean {
  * height still keeps the proportions between such rows: paper's text-image shares its rows one to
  * three, and a page with a tall picture came out 2035 pixels high, taller than the sheet. The top
  * and bottom of the safe area are left out, and the canvas is cut to the grid's height. The width
- * does not change, so no line breaks differently from how it was measured. The canvas keeps its height in its style, as every
- * canvas does, so scaling it and framing it work as for a sheet.
+ * does not change, so no line breaks differently from how it was measured. The canvas keeps its
+ * height in its style, as every canvas does, so scaling it and framing it work as for a sheet.
+ *
+ * A picture in a box of its own is held to half the sheet (`BLOCK_PICTURE_SHARE`). On the whole
+ * sheet, though, the grid had squeezed it into what the notes left over, and as a block it grows
+ * back to that half whatever is under it. A portrait book cover with 19 lines of notes then made a
+ * block taller than a sheet, and since a block is never split between sheets, its last lines were
+ * drawn over the sheet's footer (issue 212). So when `room` is given and the block is taller, its
+ * picture is drawn smaller, by as much as the block is too tall, down to `BLOCK_PICTURE_LEAST`.
+ * Only the picture shrinks: the text keeps the size it has everywhere else in the handout, and is
+ * not split, because the notes are one box and the page is read in one piece. A block still too
+ * tall then is cut at `room`, and said to be (`cut`), so nothing is ever drawn past the room on a
+ * sheet; the fit report tells the author to shorten the page.
+ *
+ * Without `room` (a set that scrolls, where a block may be any height) the block is never shrunk
+ * or cut.
  *
  * A screen whose layout takes a whole sheet is left as it is, and its height is the sheet's.
  * drawScreen puts the canvas back to its whole sheet before it draws, so a canvas can be drawn and
  * turned into a block as often as needed.
  */
-export async function asBlock(drawn: DrawnCanvas): Promise<number> {
+export async function fitBlock(drawn: DrawnCanvas, room?: number): Promise<BlockFit> {
   const { canvas, grid, frame } = drawn;
-  if (takesWholeSheet(drawn.layout)) return frame.canvas.height;
+  if (takesWholeSheet(drawn.layout)) return { height: frame.canvas.height };
   const inner = frame.canvas.height - frame.safeArea.top - frame.safeArea.bottom;
   // In a block every row is only as tall as its content already, so there is no empty room for a
   // box to move up into (`follow`) or shrink out of (`height = "content"`); moved, it would overlap
@@ -284,19 +331,71 @@ export async function asBlock(drawn: DrawnCanvas): Promise<number> {
   // its shape is known it is drawn at its own size, so it is narrowed to keep within this height
   // rather than shrunk inside a box of the full width (draw.ts, `--burfdeck-block-picture`).
   const pictures = [...grid.querySelectorAll<HTMLImageElement>("[data-role='figure'] img")];
-  for (const picture of pictures) {
-    picture.style.maxHeight = `${inner * BLOCK_PICTURE_SHARE}px`;
-    picture.style.setProperty("--burfdeck-block-picture", `${inner * BLOCK_PICTURE_SHARE}px`);
-  }
+  const holdPictures = (most: number): void => {
+    for (const picture of pictures) {
+      picture.style.maxHeight = `${most}px`;
+      picture.style.setProperty("--burfdeck-block-picture", `${most}px`);
+    }
+  };
+  holdPictures(inner * BLOCK_PICTURE_SHARE);
   // A picture's height is unknown until it is decoded, and a block measured before then would be
   // too short. They were decoded when the page was fitted, so this is quick.
   await picturesDecoded(grid);
   Object.assign(grid.style, { top: "0px", height: "auto" });
   canvas.dataset.block = "";
+  delete canvas.dataset.cut;
   // The grid's own height, which a scaled canvas (in the window) does not change.
-  const height = Math.ceil(parseFloat(getComputedStyle(grid).height));
+  const measure = (): number => Math.ceil(parseFloat(getComputedStyle(grid).height));
+  let height = measure();
+  const result: BlockFit = { height };
+  // Whether the block is too tall goes by where its content ends, not by the grid's height. A
+  // layout that ends in an empty row (paper's cards, which keep short cards from stretching) still
+  // has the gap before that row in a block, so the grid runs on past the notes by that blank gap.
+  // Counted, it made three pages of a lecture "too tall" by 5 to 24 pixels of empty paper.
+  if (room === undefined || height <= room) {
+    canvas.style.height = `${height}px`;
+    return result;
+  }
+  if (pictures.length > 0) {
+    // Taken off the tallest picture's drawn height, not off the cap: a wide picture is held by its
+    // box's width and is already shorter than the cap. A few rounds, since a picture beside text
+    // (text-image) may give back less height than it loses.
+    const least = inner * BLOCK_PICTURE_LEAST;
+    for (let round = 0; round < 4 && contentBottom(grid) > room; round++) {
+      const tallest = Math.max(...pictures.map((picture) => picture.offsetHeight));
+      if (tallest <= least + 0.5) break;
+      const most = Math.max(least, tallest - (contentBottom(grid) - room));
+      holdPictures(most);
+      result.picture = Math.round((most / inner) * 100) / 100;
+    }
+    height = measure();
+  }
+  if (height > room) {
+    // The canvas hides what lies outside it, so cutting its height cuts the block. Past content
+    // that fits, only blank space is cut, and nothing is said.
+    if (contentBottom(grid) > room + 0.5) {
+      canvas.dataset.cut = "";
+      result.cut = true;
+    }
+    height = Math.floor(room);
+  }
   canvas.style.height = `${height}px`;
-  return height;
+  return { ...result, height };
+}
+
+/**
+ * How far down the grid its lowest box ends, in canvas pixels: the foot of the content drawn, with
+ * no empty rows or gaps after it. Boxes left out (`display: none`) or hidden (an optional box the
+ * page leaves empty) are not counted. Read from the layout's own offsets, which a scaled canvas
+ * does not change.
+ */
+function contentBottom(grid: HTMLElement): number {
+  let bottom = 0;
+  for (const child of grid.children) {
+    if (!(child instanceof HTMLElement) || child.style.display === "none" || child.style.visibility === "hidden") continue;
+    bottom = Math.max(bottom, child.offsetTop + child.offsetHeight);
+  }
+  return bottom;
 }
 
 /** Puts a canvas turned into a block back to its whole sheet. Does nothing to one that is not. */
@@ -304,6 +403,7 @@ export function asSheet(drawn: DrawnCanvas): void {
   const { canvas, grid, frame } = drawn;
   if (canvas.dataset.block === undefined) return;
   delete canvas.dataset.block;
+  delete canvas.dataset.cut;
   canvas.style.height = `${frame.canvas.height}px`;
   Object.assign(grid.style, { top: `${frame.safeArea.top}px`, height: `${frame.canvas.height - frame.safeArea.top - frame.safeArea.bottom}px` });
 }

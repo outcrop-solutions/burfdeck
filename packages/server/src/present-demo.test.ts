@@ -6,6 +6,7 @@
 // The demo is built from ubuntu:24.04, so on a machine that has that image this needs no network.
 // Without Docker it is skipped, and says so.
 import { appMain, electronPath, NO_DISPLAY, startMeasurer, type Measurer } from "@burfdeck/desktop";
+import type { PresentingAction, ServerMessage } from "@burfdeck/desktop/protocol";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -14,6 +15,7 @@ import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startServer, type Server } from "./server.js";
+import { Client } from "./test-client.js";
 
 const SPILL_TESTS = join(import.meta.dirname, "..", "..", "..", "examples", "spill-tests");
 const hasDocker = ((): boolean => {
@@ -296,5 +298,39 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
     await room().keyboard.type("printf '\\033[?1000l\\033[?1006l\\033[?1049l'");
     await room().keyboard.press("Enter");
     await room().keyboard.press("Control+BracketRight");
+  });
+
+  it("opens the demo, steps it, blanks over it and closes it when the assistant tools press the keys from outside", async () => {
+    if (server === undefined) throw new Error("The server did not start.");
+    await until(room(), `document.querySelector("#stage [data-burfdeck='canvas']")?.dataset.page === "one-long-list"`);
+    const assistant = await Client.connect(server.url);
+    let id = 0;
+    /** Presses `action` as presenting_action does, and gives back what the presenting window said it did. */
+    const pressing = async (action: PresentingAction): Promise<string> => {
+      const asked = ++id;
+      const from = assistant.messages.length;
+      assistant.send({ type: "navigate", id: asked, action });
+      const answer = await assistant.next((message): message is Extract<ServerMessage, { type: "shown" | "error" }> => (message.type === "shown" || message.type === "error") && message.id === asked, from, 15_000);
+      return answer.type === "shown" ? (answer.note ?? "") : `refused: ${answer.message}`;
+    };
+    try {
+      expect(await pressing("demo")).toBe('Showing the demo "Hello" in place of the slide. close goes back to the slide.');
+      await until(room(), `document.querySelector("#stage [data-burfdeck='canvas']") === null && document.querySelector(".demo-terminal") !== null`);
+      // Back to the first step, whichever the tests above left on the line, then on one.
+      for (let press = 0; press < 4 && !(await pressing("demo-previous-step")).includes("first step is already"); press++);
+      await until(view(), `document.querySelector("#presenter li.on-line code")?.textContent === "cat greeting.txt"`);
+      expect(await pressing("demo-next-step")).toBe("Step 2 of 3 is on the demo's input line: `echo $((6 * 7))`. It runs when Enter is pressed in a presenting window.");
+      await until(view(), `document.querySelector("#presenter li.on-line code")?.textContent === "echo $((6 * 7))"`);
+      // Blanking works over a demo from outside, where at the keyboard B goes to the shell.
+      expect(await pressing("blank")).toBe("The room's screen is blank. blank again brings it back.");
+      await until(room(), `!document.getElementById("blank").hidden`);
+      expect(await pressing("blank")).toBe('The room\'s screen is back, showing the demo "Hello".');
+      await until(room(), `document.getElementById("blank").hidden`);
+      expect(await pressing("close")).toBe('Back to the slide from the demo "Hello". Its terminal carries on, for going back to.');
+      await until(room(), `document.querySelector("#stage [data-burfdeck='canvas']")?.dataset.page === "one-long-list"`);
+      await until(view(), `!document.getElementById("presenter").classList.contains("in-demo")`);
+    } finally {
+      assistant.close();
+    }
   });
 });

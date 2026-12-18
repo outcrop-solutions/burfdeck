@@ -227,6 +227,28 @@ export type Reply =
 // What the measurer's main process hands its page (view/view.ts): files are read by the main
 // process and passed in as text, so the page never reads the disk.
 
+/**
+ * A key of the presenting windows that the assistant tools can press from outside (the
+ * `presenting_action` tool), for a phone or tablet driving the lecture:
+ *
+ *   blank                 B: blank the room's screen to black, or bring it back
+ *   timing                T: show or hide the timing plan in the presenter view
+ *   demo                  D: show the page's next live demo in place of the slide
+ *   video                 V: play the screen's next video in place of the slide
+ *   pause                 K: pause the video on show, or play it on
+ *   close                 Ctrl ] or Esc: back from a demo or video to the slide (from the demo
+ *                         browser, back to the demo's terminal)
+ *   demo-next-step        Page Down in a demo: put its next step on the input line
+ *   demo-previous-step    Page Up in a demo: put its previous step on the input line
+ *
+ * Moving between slides is not here: `navigate` already does that, in the server, from the screen
+ * it knows the presentation is on. These are different because what they act on lives only in the
+ * presenting windows (whether the screen is blank, which demo was shown last, the videos found on
+ * the screen as it was drawn), so the server hands them to a window to press.
+ */
+export const PRESENTING_ACTIONS = ["blank", "timing", "demo", "video", "pause", "close", "demo-next-step", "demo-previous-step"] as const;
+export type PresentingAction = (typeof PRESENTING_ACTIONS)[number];
+
 /** Where presenting is, sent by the presenting window that moved and passed on to the others. */
 export interface Presenting {
   type: "presenting";
@@ -253,6 +275,8 @@ export interface DemoInfo {
   name: string;
   /** Its demo.toml's `title`, or its name. */
   title: string;
+  /** How long it takes, in minutes, from its demo.toml's `minutes`: for the presenter view's section bar. */
+  minutes?: number;
   /** Whether its container may reach the network. */
   network: boolean;
   /** Its steps, in order: each a command (`run`), a web page (`open`), or the demo browser shown again (`showBrowser`). */
@@ -460,10 +484,21 @@ export type ClientMessage =
    * is being presented, the presenting windows move there too. A page by name and a screen of it
    * (from 0, -1 for its last); or a slide by the number in its footer, which counts screens across
    * the deck; or the screen after or before the one on show. With none of these, nothing moves.
-   * `present: "start"` presents the deck from there, as P does; `"stop"` ends presenting. Answered
-   * with `shown`, saying what is on show now, or an error with `id`.
+   * `present: "start"` presents the deck from there, as P does; `"stop"` ends presenting.
+   * `action`, alone, presses one of the presenting windows' other keys (`PresentingAction`); the
+   * server passes it to one presenting window (`present-action`), and `note` in the answer says what
+   * that window did. Answered with `shown`, saying what is on show now, or an error with `id`.
    */
-  | { type: "navigate"; id: number; page?: string; screen?: number; slide?: number; move?: "next" | "previous"; present?: "start" | "stop" }
+  | {
+      type: "navigate";
+      id: number;
+      page?: string;
+      screen?: number;
+      slide?: number;
+      move?: "next" | "previous";
+      present?: "start" | "stop";
+      action?: PresentingAction;
+    }
   /** The presenting window: one page, sent to it alone, without changing the page on show. */
   | { type: "get"; page: string }
   /**
@@ -501,7 +536,25 @@ export type ClientMessage =
    * presentation on (`navigate`) from where it is.
    */
   | { type: "hello"; client: "assistant" }
-  | { type: "hello"; client: "presenting"; page?: string; screen?: number }
+  | {
+      type: "hello";
+      client: "presenting";
+      page?: string;
+      screen?: number;
+      /**
+       * Which presenting window this is. The server hands the assistant tools' key presses
+       * (`present-action`) to the presenter view when there is one, because only it has the timing
+       * plan; the room's window is used when presenting the slides alone.
+       */
+      role?: "audience" | "presenter";
+    }
+  /**
+   * A presenting window has done what a `present-action` asked, with the same `id`: `note` says what
+   * happened, in a sentence for the assistant ("The room's screen is blank."). `refused` marks one
+   * that can never work in this presentation (the timing plan, with no presenter view open or no
+   * plan in deck.toml), which the tool answers as an error; anything else, done or not, is a note.
+   */
+  | { type: "present-action-done"; id: number; note: string; refused?: boolean }
   /**
    * A presenting window moved (to a page and a screen of it, -1 for its last), blanked the screen
    * or not, or ended: passed on to the other presenting windows, so the audience's and the
@@ -563,6 +616,28 @@ export type ClientMessage =
   /** Run every demo's cleanup now and stop its container (Ctrl K), rather than wait for burfdeck to close. */
   | { type: "demos-clean-up" };
 
+/**
+ * A lecture's timing plan as the presenter view is sent it (deck.toml's `[timing]`,
+ * docs/file-formats.md section 6): sections in order, each from a page up to the next section's,
+ * and its minutes, with the time of day the lecture starts if the plan gives one.
+ */
+export interface TimingPlan {
+  /**
+   * "HH:MM", 24-hour. Without it, or when the first section is reached more than 30 minutes from
+   * it (a rehearsal; view/timing.ts, REHEARSAL_WINDOW), the plan starts when its first section's
+   * page is first shown.
+   */
+  start?: string;
+  sections: { name: string; from: string; minutes: number }[];
+  /**
+   * The pages the presenter view's section bar marks (issue 218), each by its kind: for now only
+   * pages that run a live demo, one mark for each demo their `::: demo` box names. Sent with the
+   * plan because only the plan's section bar shows them, and because the presenter view holds
+   * only the pages around the one on show, so it cannot read every page's demo box itself.
+   */
+  marks?: { page: string; kind: "demo"; name: string }[];
+}
+
 /** What the server sends the window and nvim. */
 export type ServerMessage =
   /** The deck's title and pages, on connecting and whenever deck.toml changes. */
@@ -582,6 +657,14 @@ export type ServerMessage =
        * presenting (`stream-videos = true`). Only the presenting windows act on it.
        */
       streamVideos?: boolean;
+      /**
+       * The lecture's timing plan from deck.toml's `[timing]`, each section named (its `name`, or
+       * its first page's title). Only the presenter view draws it, never the room's window, a
+       * slide, a handout or an export. Left out when the deck has none, or the plan has a mistake.
+       */
+      timing?: TimingPlan;
+      /** What is wrong with the timing plan, each "deck.toml, line 12: …", for the presenter view to say why it shows no timing. */
+      timingProblems?: string[];
       /**
        * Each page's number of screens, in the order of `pages`; 0 for a page not fitted yet. The
        * screen number in the footer counts screens across the deck, so it needs every page's count.
@@ -632,6 +715,11 @@ export type ServerMessage =
        * "Not compatible: paper is missing full-image" (issue 37). The window shows it until fixed.
        */
       projectProblems?: string[];
+      /**
+       * The mistakes in deck.toml that still let it be read, each "deck.toml, line 12: …": an
+       * unknown field, a mistake in the timing plan. The window shows them until fixed.
+       */
+      deckProblems?: string[];
       /**
        * The mistakes in the theme, which could still be read: each setting with one uses its
        * default until it is fixed. Each "themes/…/theme.toml, line 12: …".
@@ -753,6 +841,12 @@ export type ServerMessage =
   | { type: "reloaded"; pages: number; layouts: number; took: number; problems: string[] }
   /** Another presenting window moved, blanked or ended (see the client message of the same name). */
   | Presenting
+  /**
+   * To one presenting window: do what the key `action` does, as if it were pressed there, and say
+   * what happened with `present-action-done` and the same `id`. Sent for the assistant tools'
+   * `presenting_action`; the window then tells the others as it does for a key pressed in it.
+   */
+  | { type: "present-action"; id: number; action: PresentingAction }
   /**
    * The deck's demos and whether each is ready: sent on connecting when the deck has any, whenever
    * one changes (its folder, Setup, a step), and when Setup starts and ends. `setup` is how Setup

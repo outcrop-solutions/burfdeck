@@ -120,7 +120,7 @@ describe("the app serving the assistant tools", { timeout: 120_000 }, () => {
     if (window === undefined) throw new Error("No window.");
     expect(await window.evaluate<string>(`document.querySelector(".statusbar .assistant").title`)).toContain(`http://127.0.0.1:${port}/mcp`);
     const client = await assistant(port);
-    expect((await client.listTools()).tools).toHaveLength(9);
+    expect((await client.listTools()).tools).toHaveLength(10);
     expect(textIn(await call(client, "check_deck")).split("\n")[0]).toMatch(/^Spill tests, presentation layouts: 8 pages/);
     expect(textIn(await call(client, "current_slide"))).toMatch(/^Slide 1 of \d+: page 1/);
     // The status bar says an assistant is connected, once the tools have asked the deck's server.

@@ -9,7 +9,14 @@
 // The audience's window shows the screen on show, full screen, on black. The presenter view, on
 // the presenter's own display, is built to the Penpot board "Presenter view / dark": the screen on
 // show large, with how far through the deck it is; the next screen and the page's `::: notes`
-// beside it; the time since presenting began and the clock; and the keys.
+// beside it, under its `::: cues` (prompts for the presenter alone, never printed on a handout);
+// the time since presenting began and the clock; and the keys. A deck with a timing plan
+// (`[timing]` in deck.toml, issue 215) adds to the top bar the section the lecture is in, the time
+// left in it and whether the lecture is ahead or behind, and T shows the whole plan in place of
+// the next screen (timing.ts has the sums). Above the slide, a section bar (issue 218) shows the
+// section's first and last slide numbers, the one on show, a progress bar with its demos marked,
+// and, when a demo with a length is still to come, the time left for the slides before it
+// (section-bar.ts has those sums). None of that is ever drawn in the room's window.
 //
 // The two keep step through the server. Whichever window a key is pressed in moves (or blanks, or
 // ends), then tells the server where it now is; the server passes that on to the other presenting
@@ -35,6 +42,8 @@
 //   G, a page number, Enter         go to that page's first screen (Esc forgets the number)
 //   Esc                             stop presenting
 //   D                               on a page with demos, its next demo in place of the slide
+//   T                               in the presenter view of a deck with a timing plan, the plan
+//                                   in place of the next screen, and back
 //
 // While a demo is on show (summary, section 11, "Demos"), every key goes to its terminal except:
 //
@@ -52,19 +61,29 @@
 // demo's cleanup and setup commands again, in a dialog over the presenter view if they ask
 // anything (demo-setup-dialog.ts).
 //
+// The keys can also be pressed from outside, by the assistant tools' `presenting_action` (a phone
+// or tablet driving the lecture): the server sends `present-action` to the presenter view, or to
+// the room's window when the slides are presented alone, and that window does what the key does
+// and answers with a sentence saying what happened. presenting-actions.ts works out what each press
+// does, and says where it differs from the keyboard.
+//
 // Nothing here reaches the network: the main process refuses every request but the connection to
 // the server on this computer (main.ts), and pictures come from the deck's folder.
 import { demosOf, readPage, transitionFor, type Page } from "@burfdeck/format";
 import { drawFooter, drawScreen, picturesDecoded, type DrawnCanvas } from "@burfdeck/engine";
-import type { ClientMessage, DemoInfo, LayoutSetInput, ServerMessage, ThemeInput } from "../protocol.js";
+import type { ClientMessage, DemoInfo, LayoutSetInput, PresentingAction, ServerMessage, ThemeInput, TimingPlan } from "../protocol.js";
 import { buildsOf, DEFAULT_BUILD, showBuilds } from "./builds.js";
 import { DemoSetupDialog } from "./demo-setup-dialog.js";
 import { layoutOf, swapScreens } from "./transitions.js";
 import { clipTime, streaming, VideoStage, videosOf } from "./clips.js";
 import { demoKey, scrollKey } from "./demo-keys.js";
+import { press } from "./presenting-actions.js";
 import { DemoTerminal, type DemoLook } from "./demo-terminal.js";
 import { canvasOf, frameCanvas, laidOut, optionsFor, planOf, ready, themeFonts, themeOf } from "./pages.js";
+import { drawNotes, notesItems } from "./notes.js";
 import { stepAside } from "./system.js";
+import { demoMinutes, pace, paceText, sectionBar, sectionSpan } from "./section-bar.js";
+import { ALLOWANCE, arrive, barText, clockTime, duration, planRows, REHEARSAL_WINDOW, rehearsing, sectionOf, standing } from "./timing.js";
 
 type PageMessage = Extract<ServerMessage, { type: "page" }>;
 type Deck = {
@@ -79,6 +98,10 @@ type Deck = {
   streamVideos?: boolean;
   /** The theme's mistakes, each setting with one using its default; shown in the presenter view. */
   themeWarnings?: string[];
+  /** The lecture's timing plan, for the presenter view alone. */
+  timing?: TimingPlan;
+  /** Why a timing plan was left out, each "deck.toml, line 12: …"; shown in the presenter view. */
+  timingProblems?: string[];
 };
 
 /** A screen of the deck: a page by its place, and a screen of it. -1 is the page's last. */
@@ -120,7 +143,17 @@ interface Presenting {
   paused: boolean;
   /** The position drawn last, to tell a bullet arriving from a screen drawn afresh. */
   drawn?: Position;
+  /**
+   * When each section of the timing plan was first reached, by the page it starts at. Kept by the
+   * presenter view only, as it moves, for the timing sums (timing.ts). By page rather than by
+   * place in the plan, so a section added to deck.toml mid-lecture does not hand one section's
+   * time to another.
+   */
+  reached: Map<string, number>;
 }
+
+/** When each of the plan's sections was first reached, in the plan's order. */
+const reachedIn = (plan: TimingPlan, state: Presenting): (number | undefined)[] => plan.sections.map((section) => state.reached.get(section.from));
 
 /** The demos a page (the one on show unless told) names in its `::: demo` box, in order, that the deck has. */
 function demosOnPage(state: Presenting, index = state.at.page): DemoInfo[] {
@@ -270,18 +303,6 @@ function framed(canvas: DrawnCanvas, room: { width: number; height: number }): H
   return frame;
 }
 
-/** The text of a page's speaker notes, paragraph by paragraph. */
-function notesOf(page: Page): string[] {
-  const text = (node: unknown): string => {
-    if (typeof node !== "object" || node === null) return "";
-    const value = (node as { value?: unknown }).value;
-    if (typeof value === "string") return value;
-    const children = (node as { children?: unknown[] }).children;
-    return Array.isArray(children) ? children.map(text).join("") : "";
-  };
-  return (page.boxes.notes?.items ?? []).map((item) => item.content.map(text).join("").trim()).filter((paragraph) => paragraph !== "");
-}
-
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
   const made = document.createElement(tag);
   if (className !== undefined) made.className = className;
@@ -314,6 +335,7 @@ export function startPresenting(address: string, startPage: string | undefined, 
     builds: 0,
     videos: [],
     paused: false,
+    reached: new Map(),
   };
   // The room's window plays the sound; the presenter view plays the same video silently.
   const video = new VideoStage(role === "presenter");
@@ -508,6 +530,66 @@ export function startPresenting(address: string, startPage: string | undefined, 
   };
   presenter?.onEnd(() => end(true));
 
+  /**
+   * Presses a key for the assistant tools (`present-action`), as the keyboard would, and says what
+   * happened. Which demo or video is next, and every sentence, come from presenting-actions.ts.
+   */
+  const pressFromOutside = async (action: PresentingAction): Promise<{ note: string; refused?: boolean }> => {
+    const demo = state.demos.find((each) => each.name === state.demo);
+    const lastDemo = state.demoShown.get(state.at.page);
+    const lastVideo = videoShown.get(state.at.page);
+    const decided = press(action, {
+      role,
+      blank: state.blank,
+      ...(demo === undefined ? {} : { demo }),
+      ...(state.video === undefined ? {} : { video: state.video }),
+      paused: state.paused,
+      demosOnPage: demosOnPage(state),
+      ...(lastDemo === undefined ? {} : { lastDemo }),
+      videos: state.videos,
+      ...(lastVideo === undefined ? {} : { lastVideo }),
+      timing: state.deck?.timing !== undefined,
+      planShown: presenter?.planShown() ?? false,
+    });
+    switch (decided.kind) {
+      case "blank":
+        state.blank = decided.blank;
+        moved(true);
+        break;
+      case "plan":
+        presenter?.togglePlan();
+        render();
+        break;
+      case "demo":
+        await openDemo(decided.name, true);
+        break;
+      case "video":
+        videoShown.set(state.at.page, decided.index);
+        openVideo(decided.url, true);
+        break;
+      case "pause":
+        state.paused = decided.paused;
+        moved(true);
+        break;
+      case "close-demo":
+        closeDemo(true);
+        break;
+      case "close-browser":
+        send({ type: "demo-browser-close" });
+        break;
+      case "close-video":
+        closeVideo(true);
+        break;
+      case "step":
+        stepTo(decided.index);
+        break;
+      case "nothing":
+      case "refused":
+        break;
+    }
+    return decided.kind === "refused" ? { note: decided.note, refused: true } : { note: decided.note };
+  };
+
   onkeydown = (event): void => {
     // The Setup dialog has the keyboard while it is open.
     if (setupDialog?.open === true) return;
@@ -601,6 +683,9 @@ export function startPresenting(address: string, startPage: string | undefined, 
       const next = ((state.demoShown.get(state.at.page) ?? -1) + 1) % demos.length;
       const demo = demos[next];
       if (demo !== undefined) void openDemo(demo.name, true);
+    } else if ((key === "t" || key === "T") && presenter !== undefined && state.deck?.timing !== undefined) {
+      presenter.togglePlan();
+      render();
     } else if (key === "Escape") end(true);
     else return;
     event.preventDefault();
@@ -615,7 +700,7 @@ export function startPresenting(address: string, startPage: string | undefined, 
     // Says it is presenting, and where: the assistant tools step the presentation on from here.
     socket.addEventListener("open", () => {
       const page = state.deck?.pages[state.at.page] ?? startPage;
-      send({ type: "hello", client: "presenting", ...(page === undefined ? {} : { page }), ...(state.deck === undefined ? {} : { screen: state.at.screen }) });
+      send({ type: "hello", client: "presenting", role, ...(page === undefined ? {} : { page }), ...(state.deck === undefined ? {} : { screen: state.at.screen }) });
     });
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(String(event.data)) as ServerMessage;
@@ -634,6 +719,9 @@ export function startPresenting(address: string, startPage: string | undefined, 
           ...(message.theme === undefined ? {} : { theme: message.theme }),
           ...(message.streamVideos === true ? { streamVideos: true } : {}),
           ...(message.themeWarnings === undefined ? {} : { themeWarnings: message.themeWarnings }),
+          // Only the presenter view keeps the plan: the room's window has no use for it.
+          ...(role === "presenter" && message.timing !== undefined ? { timing: message.timing } : {}),
+          ...(role === "presenter" && message.timingProblems !== undefined ? { timingProblems: message.timingProblems } : {}),
         };
         document.title = `${message.title} · ${role === "presenter" ? "presenter view" : "presenting"}`;
         if (starting) state.at = arriving({ page: Math.max(0, startPage === undefined ? 0 : message.pages.indexOf(startPage)), screen: 0 });
@@ -664,6 +752,13 @@ export function startPresenting(address: string, startPage: string | undefined, 
           return;
         }
         moved(false);
+      } else if (message.type === "present-action") {
+        // A key pressed from outside, by the assistant tools: do it, and say what happened.
+        const { id } = message;
+        pressFromOutside(message.action).then(
+          (done) => send({ type: "present-action-done", id, ...done }),
+          (error: unknown) => send({ type: "present-action-done", id, note: `The presenting window could not do it: ${error instanceof Error ? error.message : String(error)}`, refused: true }),
+        );
       } else if (setupDialog?.handle(message) === true) {
         return;
       } else if (message.type === "demos") {
@@ -755,6 +850,10 @@ function presenterView(
   placeTerminal: () => void;
   /** Scrolls the notes down (1) or up (-1), by a part of the pane. */
   scrollNotes: (direction: 1 | -1) => void;
+  /** Shows the timing plan in place of the next screen, or the next screen again (T). */
+  togglePlan: () => void;
+  /** Whether the timing plan is on show, for the answer to a press from outside. */
+  planShown: () => boolean;
 } {
   const root = element("div");
   root.id = "presenter";
@@ -776,9 +875,38 @@ function presenterView(
     timer.append(value, element("span", "label", label));
     timers.append(timer);
   }
+  // With a timing plan, two more: the time left in the section the lecture is in, labelled with
+  // its name, and ahead or behind. Both take the warning colours (view.css) only past ALLOWANCE,
+  // so the bar does not flicker red a few seconds after every planned change.
+  const sectionValue = element("span", "time");
+  const sectionLabel = element("span", "label section-name");
+  const sectionTimer = element("div", "timer plan-timer");
+  sectionTimer.append(sectionValue, sectionLabel);
+  const scheduleValue = element("span", "time");
+  const scheduleTimer = element("div", "timer plan-timer");
+  // "Schedule", or "Schedule · rehearsing" when the plan's start time is set aside (timing.ts,
+  // REHEARSAL_WINDOW).
+  const scheduleLabel = element("span", "label", "Schedule");
+  scheduleTimer.append(scheduleValue, scheduleLabel);
+  timers.append(sectionTimer, scheduleTimer);
   const endButton = element("button", "end", "End");
   endButton.type = "button";
   bar.append(live, title, timers, endButton);
+
+  // The section bar, with a timing plan: where the slide on show sits in its section, in slide
+  // numbers and as a bar, the section's demos marked on the bar, and the pace before the next
+  // demo. It sits over the slide, not across the whole window under the timers, because the slide's
+  // pane is limited by its width and has height to spare on any screen shape, while the notes and
+  // cues beside it use every bit of theirs: a row across the window would have cost them a line.
+  const sectionRow = element("div", "section-bar");
+  const sectionWhere = element("span", "section-where");
+  const sectionTrack = element("div", "section-track");
+  const sectionDone = element("div", "section-done");
+  const sectionMarks = element("div", "section-marks");
+  sectionTrack.append(sectionDone, sectionMarks);
+  const sectionPace = element("span", "section-pace");
+  sectionRow.append(sectionWhere, sectionTrack, sectionPace);
+  sectionRow.hidden = true;
 
   // The screen on show, and how far through the deck it is.
   const current = element("section", "current");
@@ -795,7 +923,14 @@ function presenterView(
   const track = element("div", "track");
   const done = element("div", "done");
   track.append(done);
-  current.append(currentScreen, progressRow, track);
+  current.append(sectionRow, currentScreen, progressRow, track);
+  /** The room the slide (or a demo's terminal, or a video) has in its pane, under the section bar and over the progress line and bar. */
+  const screenRoom = (): { width: number; height: number } => ({
+    width: current.clientWidth,
+    height: current.clientHeight - progressRow.offsetHeight - track.offsetHeight - 24 - (sectionRow.hidden ? 0 : sectionRow.offsetHeight + 12),
+  });
+  /** The screen of the page on show that was drawn last, from 0, for the section bar's slide number. */
+  let shownScreen = 0;
 
   // Beside it: the next screen, and the page's notes.
   const side = element("aside", "side");
@@ -805,11 +940,18 @@ function presenterView(
   const nextScreen = element("div", "screen next");
   const notes = element("section", "notes");
   const notesHead = element("div", "label", "Notes");
+  // The page's cues, above its notes and in the same scrolling pane, so ↑ and ↓ move through both
+  // together. They come first and are set apart (view.css, "#presenter .cues") because they are
+  // what the presenter glances at mid-sentence: "Ask: …", "Next: …". view.css styles `.cues-text`
+  // with the same rules as `.notes-text`, so they are formatted exactly as the notes are.
+  const cues = element("div", "cues");
+  const cuesText = element("div", "cues-text");
+  cues.append(element("div", "cues-label", "Cues"), cuesText);
   const notesText = element("div", "notes-text");
   /** The page whose notes are on show, so scrolling them is kept until the page changes. */
   let notesPage: string | undefined;
   const notesFrom = element("div", "notes-from");
-  notes.append(notesHead, notesText, notesFrom);
+  notes.append(notesHead, cues, notesText, notesFrom);
   // The page's demos, under the notes while the slide is on show, and in their place while a demo
   // is: its steps, each a button, the one on the input line marked, with Back and Reset.
   const demoPanel = element("section", "demo-panel");
@@ -820,7 +962,20 @@ function presenterView(
   // window said why, but it is out of sight while presenting.
   const themeMistakes = element("div", "demo-not-ready theme-mistakes");
   themeMistakes.hidden = true;
-  side.append(themeMistakes, notReady, nextLabel, nextScreen, notes, demoPanel);
+  // The same for a timing plan with a mistake, which is then left out: without saying why, the
+  // presenter would wonder where the timing went.
+  const planMistakes = element("div", "demo-not-ready plan-mistakes");
+  planMistakes.hidden = true;
+  // The whole plan (T): each section with its minutes and planned start, the finished ones ticked
+  // with how long they took, the one the lecture is in marked. It takes the next screen's place,
+  // the same size and in the same spot, rather than a place of its own: the notes and cues matter
+  // most and keep every bit of their room, and the next screen is what the presenter needs least
+  // while looking at the plan. Shown on demand, since the top bar already answers "am I on time?"
+  // at a glance; the list is for "where did the time go?".
+  const planPanel = element("section", "plan-panel");
+  planPanel.hidden = true;
+  let planShown = false;
+  side.append(themeMistakes, planMistakes, notReady, nextLabel, nextScreen, planPanel, notes, demoPanel);
 
   // A div, not a <main>: the window's style sheet makes every <main> the window's full height.
   const main = element("div", "panes");
@@ -837,15 +992,17 @@ function presenterView(
       }),
     );
   };
-  const MOVE_KEYS = [
+  const BASE_MOVE_KEYS = [
     ["← →", "Move by screen"],
     ["↑ ↓", "Scroll notes"],
     ["B", "Black screen"],
     ["G", "Go to page"],
   ] as const;
+  /** The keys for moving, with T when the deck has a timing plan; set on each show. */
+  let moveKeys: readonly (readonly [string, string])[] = BASE_MOVE_KEYS;
   const END_KEY = ["Esc", "End"] as const;
   const VIDEO_KEY = ["V", "Play the video"] as const;
-  const SLIDE_KEYS = [...MOVE_KEYS, END_KEY];
+  const SLIDE_KEYS = [...moveKeys, END_KEY];
   showHints(SLIDE_KEYS);
   root.append(bar, main, hints);
 
@@ -905,7 +1062,7 @@ function presenterView(
         return;
       }
       const videoKeys = state.videos.length === 0 ? [] : [state.videos.length === 1 ? VIDEO_KEY : (["V", "Next video"] as const)];
-      showHints(onPage.length === 0 ? [...MOVE_KEYS, ...videoKeys, END_KEY] : [...MOVE_KEYS, ...videoKeys, ["D", onPage.length === 1 ? "Demo" : "Next demo"], END_KEY]);
+      showHints(onPage.length === 0 ? [...moveKeys, ...videoKeys, END_KEY] : [...moveKeys, ...videoKeys, ["D", onPage.length === 1 ? "Demo" : "Next demo"], END_KEY]);
       return;
     }
     demoPanel.hidden = false;
@@ -982,9 +1139,137 @@ function presenterView(
     );
   };
 
+  /** The top bar's section and schedule, and the plan's list when it is on show. */
+  const tickPlan = (state: Presenting): void => {
+    const plan = state.deck?.timing;
+    sectionTimer.hidden = plan === undefined;
+    scheduleTimer.hidden = plan === undefined;
+    bar.classList.toggle("with-plan", plan !== undefined);
+    if (plan === undefined) {
+      sectionRow.hidden = true;
+      return;
+    }
+    const now = Date.now();
+    const reached = reachedIn(plan, state);
+    const where = standing(plan, reached, now);
+    fillSectionBar(state, plan, where.started ? where : undefined);
+    // Before the first section's page, on the title slide while the room fills, nothing is timed
+    // yet and the bar says when it will be: the slide the first section starts at, or the plan's
+    // start time when that will be used. The words are worked out in timing.ts (barText), where
+    // they are tested; a rehearsal far from the start time is marked on the schedule's label.
+    const first = plan.sections[0];
+    const page = first === undefined ? -1 : (state.deck?.pages.indexOf(first.from) ?? -1);
+    const words = barText(plan, reached, now, screensBefore(state, Math.max(0, page)) + 1);
+    sectionValue.textContent = words.sectionValue;
+    sectionLabel.textContent = words.sectionLabel;
+    sectionLabel.title = where.started ? (plan.sections[where.section]?.name ?? "") : "";
+    scheduleValue.textContent = words.scheduleValue;
+    scheduleLabel.textContent = words.scheduleLabel;
+    sectionTimer.classList.toggle("over", where.started && where.left <= -ALLOWANCE);
+    scheduleTimer.classList.toggle("behind", where.ahead <= -ALLOWANCE);
+    scheduleTimer.classList.toggle("ahead", where.ahead >= ALLOWANCE);
+    if (planShown) fillPlan(state, plan, reached, now);
+  };
+
+  /**
+   * Under the plan's list while rehearsing, why its times run from the first section and not from
+   * the start time in deck.toml; empty otherwise.
+   */
+  const rehearsalNote = (plan: TimingPlan, reached: (number | undefined)[]): string => {
+    if (!rehearsing(plan, reached)) return "";
+    return ` Rehearsing: more than ${REHEARSAL_WINDOW / 60_000} minutes from the start time, ${plan.start ?? ""}, so it is set aside.`;
+  };
+
+  /** Each page's number of screens, in the deck's order, as the footer counts them. */
+  const screenCounts = (state: Presenting): number[] => state.deck?.pages.map((_, index) => screensOf(state, index)) ?? [];
+
+  /**
+   * The section bar for the slide on show. The section shown is the slide's own, so going back to
+   * an earlier section for a question shows where that slide is; the pace is shown only on a slide
+   * of the section the lecture is in (the furthest reached), since that is the section whose time
+   * left it is worked out from.
+   */
+  const fillSectionBar = (state: Presenting, plan: TimingPlan, lecture: { section: number; left: number } | undefined): void => {
+    const pages = state.deck?.pages ?? [];
+    const page = state.at.page;
+    const section = sectionOf(plan, pages, page);
+    const at = sectionBar(plan, pages, screenCounts(state), section, page, shownScreen);
+    // Whether it shows depends only on the page on show and the plan, both settled before `show`
+    // fits the slide to the room left under it, since `show` fills the bar first.
+    sectionRow.hidden = at === undefined;
+    if (at === undefined) return;
+    sectionWhere.replaceChildren(
+      element("span", "section-title", at.name),
+      element("span", undefined, ` · slide ${at.current} · ${at.first === at.last ? at.first : `${at.first}–${at.last}`}`),
+    );
+    sectionWhere.title = at.name;
+    const count = Math.max(1, at.last - at.first + 1);
+    sectionDone.style.width = `${at.done * 100}%`;
+    const titleOf = (name: string): DemoInfo | undefined => state.demos.find((demo) => demo.name === name);
+    sectionMarks.replaceChildren(
+      ...at.marks.map((mark) => {
+        // Over the mark's slide, as wide as one slide of the section, so it lines up with the fill.
+        const made = element("span", "section-mark");
+        made.dataset.kind = mark.kind;
+        made.style.left = `${((mark.slide - at.first) / count) * 100}%`;
+        made.style.width = `${100 / count}%`;
+        const demo = titleOf(mark.name);
+        made.title = `Demo on slide ${mark.slide}: ${demo?.title ?? mark.name}${demo?.minutes === undefined ? "" : `, ${demoMinutes(demo.minutes)}`}`;
+        made.classList.toggle("passed", mark.page < page);
+        return made;
+      }),
+    );
+    const next = lecture !== undefined && lecture.section === section ? pace(at, page, lecture.left, (name) => titleOf(name)?.minutes) : undefined;
+    const said = next === undefined ? undefined : paceText(next);
+    // Without a length, a demo still to come is only pointed at: nothing can be worked out from it.
+    const coming = at.marks.find((mark) => mark.page >= page);
+    sectionPace.textContent = said?.text ?? (coming === undefined ? "" : coming.page === page ? "Demo on this slide" : `Demo on slide ${coming.slide}`);
+    sectionPace.classList.toggle("warning", said?.warning === true);
+    sectionPace.classList.toggle("quiet", said === undefined);
+  };
+
+  const fillPlan = (state: Presenting, plan: TimingPlan, reached: (number | undefined)[], now: number): void => {
+    const rows = planRows(plan, reached, now);
+    const counts = screenCounts(state);
+    const total = plan.sections.reduce((sum, section) => sum + section.minutes, 0);
+    const end = rows[0]?.plannedStart === undefined ? undefined : rows[0].plannedStart + total * 60_000;
+    const list = element("ol", "plan-rows");
+    /** The section's demos, with their minutes when their demo.toml gives them: "demo, 6 min". */
+    const demosIn = (index: number): string =>
+      (sectionSpan(plan, state.deck?.pages ?? [], counts, index)?.marks ?? [])
+        .map((mark) => {
+          const minutes = state.demos.find((demo) => demo.name === mark.name)?.minutes;
+          return minutes === undefined ? "demo" : `demo, ${demoMinutes(minutes)}`;
+        })
+        .join(" · ");
+    for (const [index, row] of rows.entries()) {
+      // "plan-done", not "done": the progress bar's fill is already `.done` in view.css.
+      const item = element("li", `plan-${row.state}`);
+      item.append(
+        element("span", "plan-mark", row.state === "done" ? "✓" : row.state === "now" ? "▸" : ""),
+        element("span", "plan-name", row.name),
+        element("span", "plan-demo", demosIn(index)),
+        element("span", "plan-minutes", `${row.minutes} min`),
+        // Its planned start as a time of day once that is known, before then minutes from the start.
+        element("span", "plan-start", row.plannedStart === undefined ? `+${row.after} min` : clockTime(row.plannedStart)),
+      );
+      const took = element("span", "plan-took", row.took === undefined ? "" : row.state === "done" ? `took ${duration(row.took)}` : `${duration(row.took)} so far`);
+      // Took longer than planned, past the allowance: the same warning colour as the bar.
+      if (row.took !== undefined && row.took >= row.minutes * 60_000 + ALLOWANCE) took.classList.add("long");
+      item.append(took);
+      list.append(item);
+    }
+    planPanel.replaceChildren(
+      element("div", "label", "Timing plan"),
+      list,
+      element("div", "plan-total", `${total} min planned${end === undefined ? ", from the first section's page" : `, ending ${clockTime(end)}`}.${rehearsalNote(plan, reached)} T goes back to the next screen.`),
+    );
+  };
+
   const tick = (state: Presenting): void => {
     elapsedValue.textContent = elapsed(state.started);
     clockValue.textContent = clock();
+    tickPlan(state);
     live.classList.toggle("blanked", state.blank);
     liveText.textContent = state.blank ? "Screen blanked" : "On projector";
     const clip = state.video === undefined || state.demo !== undefined ? undefined : video.current();
@@ -994,7 +1279,7 @@ function presenterView(
 
   /** The demo's terminal where the slide was, as the room sees it, scaled to the pane. */
   const placeTerminal = (): void => {
-    const room = { width: current.clientWidth, height: current.clientHeight - progressRow.offsetHeight - track.offsetHeight - 24 };
+    const room = screenRoom();
     Object.assign(controls.terminal.root.style, { width: `${room.width}px`, height: `${room.height}px` });
     if (controls.terminal.root.parentElement !== currentScreen) currentScreen.replaceChildren(controls.terminal.root);
     controls.terminal.layout();
@@ -1008,10 +1293,38 @@ function presenterView(
     placeTerminal,
     // Two fifths of the pane at a time: enough to move on, while the line read last stays in sight.
     scrollNotes: (direction) => notes.scrollBy({ top: direction * Math.max(80, notes.clientHeight * 0.4), behavior: "smooth" }),
+    togglePlan: () => {
+      planShown = !planShown;
+    },
+    planShown: () => planShown,
     async show(state, now) {
       const deck = state.deck;
       if (deck === undefined) return;
       title.textContent = deck.title;
+      shownScreen = now.screen;
+      // The section of the page on show is reached now, if it had not been already (timing.ts).
+      // Recorded on every show, before a demo or video returns early, so a section first reached
+      // with a demo on show is still timed from then.
+      if (deck.timing !== undefined) {
+        const plan = deck.timing;
+        const reached = arrive(reachedIn(plan, state), sectionOf(plan, deck.pages, state.at.page), Date.now());
+        plan.sections.forEach((section, index) => {
+          const at = reached[index];
+          if (at !== undefined && !state.reached.has(section.from)) state.reached.set(section.from, at);
+        });
+      }
+      const planOn = planShown && deck.timing !== undefined;
+      planPanel.hidden = !planOn;
+      nextLabel.hidden = planOn;
+      nextScreen.hidden = planOn;
+      moveKeys = deck.timing === undefined ? BASE_MOVE_KEYS : [...BASE_MOVE_KEYS, ["T", planOn ? "Next screen" : "Timing plan"]];
+      const planProblems = deck.timing === undefined ? (deck.timingProblems ?? []) : [];
+      planMistakes.hidden = planProblems.length === 0;
+      planMistakes.replaceChildren(
+        element("div", "label", "The timing plan has a mistake"),
+        ...planProblems.map((problem) => element("div", "demo-why", problem)),
+        element("div", "demo-why", "No timing is shown until it is fixed."),
+      );
       const warnings = deck.themeWarnings ?? [];
       themeMistakes.hidden = warnings.length === 0;
       themeMistakes.replaceChildren(
@@ -1030,7 +1343,7 @@ function presenterView(
       if (state.video !== undefined) {
         // The video where the slide was, as the room sees it. Put in once and left: YouTube's
         // player starts again from the beginning if it is moved (clips.ts).
-        const room = { width: current.clientWidth, height: current.clientHeight - progressRow.offsetHeight - track.offsetHeight - 24 };
+        const room = screenRoom();
         Object.assign(video.root.style, { width: `${room.width}px`, height: `${room.height}px` });
         if (video.root.parentElement !== currentScreen) currentScreen.replaceChildren(video.root);
         const which = state.videos.indexOf(state.video);
@@ -1041,7 +1354,7 @@ function presenterView(
 
       // As large as the pane holds, with room left below it for the progress line and bar, which
       // sit right under the screen, as the design draws them.
-      const room = { width: current.clientWidth, height: current.clientHeight - progressRow.offsetHeight - track.offsetHeight - 24 };
+      const room = screenRoom();
       currentScreen.replaceChildren(framed(now.canvas, room));
       const total = deck.pages.reduce((sum, _, index) => sum + screensOf(state, index), 0);
       const number = screensBefore(state, state.at.page) + now.screen + 1;
@@ -1070,17 +1383,29 @@ function presenterView(
               : `${next.page + 1} · ${drawn.parsed.title?.text ?? drawn.page.page}`;
         // Warned a slide ahead, so the presenter can set up the move to the terminal.
         if (next.page !== state.at.page && demosOnPage(state, next.page).length > 0) nextWhat.append(element("span", "next-demo", "has a demo"));
-        nextScreen.replaceChildren(framed(drawn.canvas, { width: nextScreen.clientWidth, height: nextScreen.clientHeight }));
+        // Not while the plan is in its place: hidden, the pane has no size to fit the screen to.
+        if (!planOn) nextScreen.replaceChildren(framed(drawn.canvas, { width: nextScreen.clientWidth, height: nextScreen.clientHeight }));
       }
 
-      const paragraphs = notesOf(now.parsed);
+      // The cues and notes as written, bold, lists, quotes and code kept (notes.ts).
+      const cueItems = notesItems(now.parsed, "cues");
+      const noteItems = notesItems(now.parsed, "notes");
       // A new page's notes start at their top; the screens of one page share its notes, and keep the place.
       if (notesPage !== now.page.page) {
         notesPage = now.page.page;
         notes.scrollTop = 0;
       }
-      notesText.replaceChildren(...(paragraphs.length === 0 ? [element("p", "none", "No notes for this page.")] : paragraphs.map((paragraph) => element("p", undefined, paragraph))));
-      notesFrom.textContent = paragraphs.length === 0 ? "Write them in a ::: notes box on the page." : `From ::: notes in pages/${now.page.page}.md. Never shown on the projector.`;
+      cues.hidden = cueItems.length === 0;
+      if (cueItems.length === 0) cuesText.replaceChildren();
+      else drawNotes(cuesText, cueItems);
+      // A page with cues but no notes says nothing about missing notes: the pane is not empty.
+      if (noteItems.length > 0) drawNotes(notesText, noteItems);
+      else notesText.replaceChildren(...(cueItems.length === 0 ? [element("p", "none", "No notes for this page.")] : []));
+      const from = [...(cueItems.length > 0 ? ["::: cues"] : []), ...(noteItems.length > 0 ? ["::: notes"] : [])];
+      notesFrom.textContent =
+        from.length === 0
+          ? "Write them in a ::: notes box on the page, or prompts for you alone in a ::: cues box."
+          : `From ${from.join(" and ")} in pages/${now.page.page}.md. Never shown on the projector${cueItems.length > 0 ? "; cues are never printed either" : ""}.`;
       // The presenter view never blanks: the presenter still needs to see where they are.
       root.classList.toggle("blanked", state.blank);
     },

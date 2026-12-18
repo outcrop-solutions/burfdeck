@@ -42,3 +42,36 @@ pages = [
   "putting-it-together-deckhands-meetings",
   "putting-it-together-closing",
 ]
+
+# The lecture's timing plan, from its agenda: the presenter view shows the section the lecture is
+# in, the time left in it, and whether the lecture is ahead or behind (docs/file-formats.md,
+# section 6). The title slide is before the first section, so it is not timed: the plan starts
+# when the agenda is first shown. The last section has no name, so it shows its page's title.
+[[timing.section]]
+name = "Opening"
+from = "agenda"
+minutes = 5
+
+[[timing.section]]
+name = "What MCP is"
+from = "what-a-model-cant-do"
+minutes = 15
+
+[[timing.section]]
+name = "How it works"
+from = "mcp-server-is-a-web-server"
+minutes = 15
+
+[[timing.section]]
+name = "See it in action"
+from = "you-are-the-model"
+minutes = 20
+
+[[timing.section]]
+name = "Why it matters"
+from = "mcp-in-the-wild"
+minutes = 15
+
+[[timing.section]]
+from = "putting-it-together"
+minutes = 10
