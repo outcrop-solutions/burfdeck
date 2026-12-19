@@ -220,6 +220,30 @@ export function standing(plan: Plan, reached: readonly (number | undefined)[], n
   return { started: true, section, left, ahead: early - Math.max(0, -left) };
 }
 
+/**
+ * Where the lecture stands, for the phone remote (docs/remote.md, `timing`): the section reached
+ * furthest, its seconds left now, and how late it was reached against the plan, in seconds.
+ *
+ * The phone is sent this only when a section is reached, not every second, and keeps the clock
+ * itself: seconds left later is `left` less the time since, and the lecture's lateness then is
+ * `late` plus however far the section has run over, the same sum `standing` does for `ahead`. So
+ * `late` here is the lateness at arrival alone, without the running over that `ahead` folds in.
+ */
+export function lectureTiming(plan: Plan, reached: readonly (number | undefined)[], now: number): { sections: number; section: string | null; index?: number; left?: number; late?: number } {
+  const where = standing(plan, reached, now);
+  const sections = plan.sections.length;
+  if (!where.started) return { sections, section: null };
+  const early = where.ahead + Math.max(0, -where.left);
+  return {
+    sections,
+    section: plan.sections[where.section]?.name ?? null,
+    index: where.section + 1,
+    left: Math.round(where.left / 1000),
+    // `+ 0` turns the -0 an on-time arrival rounds to into 0, which JSON writes the same but tests tell apart.
+    late: Math.round(-early / 1000) + 0,
+  };
+}
+
 /** The words of the top bar's two timing timers: the section's, and the schedule's. */
 export interface BarText {
   sectionValue: string;

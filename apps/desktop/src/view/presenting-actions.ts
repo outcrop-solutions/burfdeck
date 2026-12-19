@@ -68,11 +68,13 @@ export type Press =
   | { kind: "nothing"; note: string }
   | { kind: "refused"; note: string };
 
-/** A demo step in a few words: the command it puts on the input line, or what it opens. */
+/** A demo step in a few words: the command it puts on the input line, what it opens, or what it marks. */
 function stepText(step: DemoInfo["steps"][number] | undefined): string {
   if (step?.run !== undefined) return `\`${step.run}\``;
   if (step?.open !== undefined) return `open ${step.open} in the demo browser`;
   if (step?.showBrowser === true) return "show the demo browser again";
+  if (step?.mark !== undefined) return `mark "${step.mark}"`;
+  if (step?.markPage !== undefined) return `mark the part of the page \`${step.markPage}\` names`;
   return "an empty step";
 }
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readDeck, readDemo, readLayout, readLayoutSet, readTheme, resolvePageType, themeExtends, transitionFor, type FileProblem, type Read, type Theme } from "./index.js";
+import { MARKS_DEFAULTS, marksFor, readDeck, readDemo, readLayout, readLayoutSet, readTheme, resolvePageType, themeExtends, transitionFor, type FileProblem, type Read, type Theme } from "./index.js";
 
 const lines = (...rows: string[]): string => rows.join("\n") + "\n";
 /** The problems' lines and messages, for compact expectations. */
@@ -572,6 +572,87 @@ describe("themes", () => {
     const wrong = readTheme(theme("[demo]", 'look = "night"', "size = 2"), "theme.toml");
     expect(at(wrong).map((problem) => problem.message)).toEqual(['Demos are drawn in look "night", which the theme does not define.', expect.stringMatching(/size/)]);
     expect(wrong.value?.demo).toEqual({});
+  });
+
+  it("reads how the pointer and a demo's marks look, every field it leaves out taking its default", () => {
+    expect(readTheme(theme(), "theme.toml").value?.marks).toBeUndefined();
+    expect(marksFor(readTheme(theme(), "theme.toml").value)).toEqual(MARKS_DEFAULTS);
+    expect(marksFor(undefined)).toEqual(MARKS_DEFAULTS);
+    expect(readTheme(theme("[marks]"), "theme.toml").value?.marks).toEqual(MARKS_DEFAULTS);
+    const read = readTheme(
+      theme(
+        "[marks]",
+        'pointer-colour = "cobalt"',
+        "pointer-size = 0.25",
+        "pointer-size-min = 10",
+        "pointer-size-max = 80",
+        "pointer-trail = 1200",
+        'style = "highlighter"',
+        'colour = "#ffe066"',
+        'colour-on-light = "#8F5A00"',
+        "thickness = 6",
+        'effect = "fade"',
+        "seconds = 0.5",
+        'callout-placement = "under"',
+        'callout-colour = "#FFFFFF"',
+        'callout-background = "#222222"',
+        "",
+        "[marks.pointer-colours]",
+        'cobalt = "#1C38B3"',
+      ),
+      "theme.toml",
+    );
+    expect(at(read)).toEqual([]);
+    expect(read.value?.marks).toEqual({
+      pointer: { colour: "cobalt", colours: { ...MARKS_DEFAULTS.pointer.colours, cobalt: "#1C38B3" }, size: 0.25, sizeMin: 10, sizeMax: 80, trail: 1200 },
+      mark: { style: "highlighter", colour: "#FFE066", colourOnLight: "#8F5A00", thickness: 6, effect: "fade", seconds: 0.5 },
+      callout: { placement: "under", colour: "#FFFFFF", background: "#222222" },
+    });
+  });
+
+  it("reports a marks setting out of range or unknown, on its line, and uses the default in its place", () => {
+    const read = readTheme(
+      theme(
+        "[marks]",
+        'pointer-colour = "purple"',
+        "pointer-size = 1.5",
+        "pointer-trail = 5000",
+        'style = "circle"',
+        'colour = "amber"',
+        "thickness = 0",
+        'effect = "spin"',
+        "seconds = 30",
+        'callout-placement = "beside"',
+        "glow = true",
+        "",
+        "[marks.pointer-colours]",
+        'red = "#E038"',
+        'purple = "#800080"',
+      ),
+      "theme.toml",
+    );
+    expect(read.value?.marks).toEqual(MARKS_DEFAULTS);
+    expect(at(read).map((problem) => [problem.line, problem.message])).toEqual([
+      [40, "Unknown field `glow` in [marks]."],
+      [44, "Unknown field `purple` in [marks.pointer-colours]."],
+      [43, '`red` in [marks.pointer-colours] must be a colour written #RRGGBB, such as "#2F5BFF".'],
+      [31, '`pointer-colour` in [marks] must be one of "red", "cobalt", "amber", "green", "white".'],
+      [32, "`pointer-size` in [marks] must be from 0 to 1."],
+      [33, "`pointer-trail` in [marks] must be from 0 to 2000."],
+      [34, '`style` in [marks] must be one of "box", "underline", "highlighter".'],
+      [35, '`colour` in [marks] must be a colour written #RRGGBB, such as "#2F5BFF".'],
+      [36, "`thickness` in [marks] must be from 1 to 20."],
+      [37, '`effect` in [marks] must be one of "appear", "fade", "draw".'],
+      [38, "`seconds` in [marks] must be from 0 to 10."],
+      [39, '`callout-placement` in [marks] must be one of "margin", "under".'],
+    ]);
+  });
+
+  it("reports a pointer whose smallest size is not smaller than its largest, and uses both defaults", () => {
+    const read = readTheme(theme("[marks]", "pointer-size-min = 70"), "theme.toml");
+    expect(at(read).map((problem) => problem.message)).toEqual(["`pointer-size-min` (70) must be smaller than `pointer-size-max` (64)."]);
+    expect(read.value?.marks?.pointer).toMatchObject({ sizeMin: 16, sizeMax: 64 });
+    expect(at(readTheme(theme("[marks]", "pointer-size-max = 300"), "theme.toml"))[0]?.message).toBe("`pointer-size-max` in [marks] must be from 4 to 200.");
   });
 
   it("only allows the six roles", () => {

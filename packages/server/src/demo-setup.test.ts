@@ -1,6 +1,7 @@
 // What a demo needs beyond its steps, with real Docker: the questions Setup asks and the answers
 // kept on this computer, the setup commands run in a terminal the presenter types in, the cleanup
-// commands run at Setup, Reset and the end, and a step that opens a web page in the demo browser.
+// commands run at Setup, Reset and the end, a step that opens a web page in the demo browser, the
+// steps that mark parts of that page, and the phone's pointer drawn in it.
 //
 // Built from ubuntu:24.04, as the other demo tests are, so on a machine that has that image these
 // tests need no network. Skipped without Docker; the browser step is skipped without Chrome.
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DemoInfo, ServerMessage } from "@burfdeck/desktop/protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { DemoBrowser } from "./demo-browser.js";
 import { DemoRoom } from "./demos.js";
 import { testChrome } from "./test-chrome.js";
 
@@ -60,6 +62,8 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
   let siteAddress = "";
   const asked: string[] = [];
   const everyone: ServerMessage[] = [];
+  // The keys the demo room handed to a presenting window to press, from the demo browser's page.
+  const presses: string[] = [];
   const cleaned = (): Extract<ServerMessage, { type: "demo-cleaned" }>[] =>
     everyone.filter((message): message is Extract<ServerMessage, { type: "demo-cleaned" }> => message.type === "demo-cleaned");
   let room: DemoRoom<Window>;
@@ -122,6 +126,16 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
         `open = "${siteAddress}stay/two"`,
         "[[step]]",
         'run = "echo back in the terminal"',
+        // Marks on the page: a part named by a CSS selector, text, and a part the page does not have.
+        "[[step]]",
+        'mark-page = "h1"',
+        'callout = "Its title"',
+        "[[step]]",
+        'mark = "The repository"',
+        "[[step]]",
+        'mark-page = "#no-such-part"',
+        "[[step]]",
+        'run = "echo marks gone"',
         // Stands up what the demo works on: here a file, standing in for a repository on GitHub.
         "[[prepare]]",
         'run = "echo standing up; date +%s%N > /tmp/prepared"',
@@ -134,7 +148,7 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
     );
     room = new DemoRoom<Window>(
       { deck, settings, ...(chrome === undefined ? {} : { browser: { executable: chrome, headless: true } }) },
-      { send: (to, message) => to.messages.push(message), broadcast: (message) => everyone.push(message) },
+      { send: (to, message) => to.messages.push(message), broadcast: (message) => everyone.push(message), press: (action) => presses.push(action) },
     );
     await room.read();
   });
@@ -291,6 +305,132 @@ describe.skipIf(!hasDocker)("a demo's questions, setup, cleanup and browser step
     expect(latest()?.browserOpen).toBe(true);
     await until(() => window.screen("repo").includes("echo back in the terminal"), "the command on the input line");
     expect(window.screen("repo")).not.toContain("back in the terminal\r\n");
+    await room.closeBrowser();
+    await until(() => latest()?.browserOpen === false, "the browser to close");
+  });
+
+  it.skipIf(chrome === undefined)("hands Page Down, Page Up and Enter pressed in the page to a presenting window, only while the page is on show for the demo", async () => {
+    await room.open(window, "repo", { cols: 100, rows: 24 });
+    const browser = (): DemoBrowser | undefined => (room as unknown as { browser?: DemoBrowser }).browser;
+    const key = async (name: string): Promise<void> => {
+      await browser()?.evaluate(`dispatchEvent(new KeyboardEvent("keydown", { key: "${name}", code: "${name}" }))`);
+    };
+    presses.length = 0;
+    try {
+      room.step("repo", 3);
+      await room.enter("repo");
+      expect(latest()).toMatchObject({ browsing: true, browserOpen: true });
+      await key("PageDown");
+      await key("PageUp");
+      await key("Enter");
+      await until(() => presses.length === 3, "the three keys");
+      expect(presses).toEqual(["demo-next-step", "demo-previous-step", "demo-run-step"]);
+      // Back in the terminal, with the page running behind it: a key that still reaches the page
+      // is not the presenter's, and is not passed on.
+      room.step("repo", 5);
+      await until(() => latest()?.browsing === false, "back to the terminal");
+      await key("PageDown");
+      await new Promise((done) => setTimeout(done, 300));
+      expect(presses).toHaveLength(3);
+    } finally {
+      await room.closeBrowser();
+      await until(() => latest()?.browserOpen === false, "the browser to close");
+    }
+  });
+
+  it.skipIf(chrome === undefined)("draws the phone's pointer in the page only while the room sees the page, and takes it off when the room stops seeing it", async () => {
+    await room.open(window, "repo", { cols: 100, rows: 24 });
+    const browser = (): DemoBrowser | undefined => (room as unknown as { browser?: DemoBrowser }).browser;
+    /** Whether the page shows the pointer's dot, read from the page itself. */
+    const dotShown = async (): Promise<boolean> => {
+      // Drawn on the page's next frame.
+      await browser()?.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+      return (await browser()?.evaluate(`(() => { const screen = document.querySelector("burfdeck-layer")?.shadowRoot.querySelector(".screen"); return screen !== undefined && screen !== null && getComputedStyle(screen).display !== "none"; })()`)) === true;
+    };
+    const at = (x: number) => ({ kind: "point" as const, stroke: 0, x, y: 0.5 });
+    const settled = (): Promise<unknown> => new Promise((done) => setTimeout(done, 100));
+    /**
+     * Sends positions, as a phone does while its pointer is on, until the page shows the dot: a
+     * busy machine may take longer than the half second the dot lasts after one position.
+     */
+    const showsDot = async (...args: [ReturnType<typeof at>, Parameters<DemoRoom<Window>["pointer"]>[1], string | undefined]): Promise<boolean> => {
+      for (const started = Date.now(); Date.now() - started < 10_000; ) {
+        room.pointer(...args);
+        await settled();
+        if (await dotShown()) return true;
+      }
+      return false;
+    };
+    try {
+      room.step("repo", 3);
+      await room.enter("repo");
+      expect(latest()).toMatchObject({ browsing: true, browserOpen: true });
+      // The presenting windows show this demo, and the browser is on show for it: drawn in the page.
+      expect(await showsDot(at(0.4), undefined, "repo")).toBe(true);
+      // The windows went back to the slide: the page's dot goes at once, not half a second later.
+      room.pointer(at(0.5), undefined, undefined);
+      await settled();
+      expect(await dotShown()).toBe(false);
+      expect(await showsDot(at(0.5), { size: 1, trail: 0, colour: "green" }, "repo")).toBe(true);
+      expect(await browser()?.evaluate(`getComputedStyle([...document.querySelector("burfdeck-layer").shadowRoot.querySelectorAll(".dot")].at(-1)).backgroundColor`)).toBe("rgb(31, 157, 99)");
+      // A command: the terminal is on show, the browser running behind it. Its page has no dot.
+      room.step("repo", 5);
+      await until(() => latest()?.browsing === false, "back to the terminal");
+      room.pointer(at(0.6), undefined, "repo");
+      await settled();
+      expect(await dotShown()).toBe(false);
+    } finally {
+      await room.closeBrowser();
+      await until(() => latest()?.browserOpen === false, "the browser to close");
+    }
+    // With no browser, a position is passed over without trouble.
+    room.pointer(at(0.6), undefined, "repo");
+  });
+
+  it.skipIf(chrome === undefined)("marks the page on Enter on a mark step, says when nothing matches, and clears the marks when a command runs", async () => {
+    await room.open(window, "repo", { cols: 100, rows: 24 });
+    const found = (index: number): boolean | undefined => latest()?.steps[index]?.found;
+    /** How many pieces of marks the page has, read from the page itself. */
+    const pieces = async (): Promise<number> => {
+      const browser = (room as unknown as { browser?: DemoBrowser }).browser;
+      return (await browser?.evaluate(`document.querySelector("burfdeck-layer")?.shadowRoot.querySelectorAll(".piece").length ?? 0`)) as number;
+    };
+    const enterOn = async (index: number): Promise<void> => {
+      room.step("repo", index);
+      await until(() => latest()?.step === index, `step ${index + 1} on the line`);
+      await room.enter("repo");
+    };
+
+    // No page open for this demo: nothing to find, and the step is run.
+    expect(found(6)).toBeUndefined();
+    await enterOn(6);
+    expect(found(6)).toBe(false);
+    expect(latest()?.ran).toContain(6);
+
+    // The page opens, then presses Ctrl ] itself: the browser is left running behind the terminal.
+    await enterOn(1);
+    await until(() => latest()?.browsing === false && latest()?.browserOpen === true, "Ctrl ] in the page");
+    // A mark-page step shows it again, marked.
+    await enterOn(6);
+    expect(latest()).toMatchObject({ browsing: true, browserOpen: true });
+    expect(found(6)).toBe(true);
+    expect(await pieces()).toBe(1);
+    // Text, while the page is on show, adds a second mark.
+    await enterOn(7);
+    expect(found(7)).toBe(true);
+    expect(await pieces()).toBe(2);
+    // A part the page does not have: not found, and the marks already there stay.
+    await enterOn(8);
+    expect(found(8)).toBe(false);
+    expect(await pieces()).toBe(2);
+    // A command run clears them, from the page still running behind the terminal.
+    await enterOn(9);
+    await until(() => window.screen("repo").includes("marks gone\r\n"), "the command to run");
+    expect(latest()?.browsing).toBe(false);
+    await until(() => latest()?.ran.includes(9) === true, "the command to count as run");
+    expect(await pieces()).toBe(0);
+    // What was found is kept, for the presenter view and the phone.
+    expect([found(6), found(7), found(8)]).toEqual([true, true, false]);
     await room.closeBrowser();
     await until(() => latest()?.browserOpen === false, "the browser to close");
   });

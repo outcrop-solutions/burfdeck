@@ -53,6 +53,10 @@
 // clicked, and a program that copies something itself (with the OSC 52 code, as some tools'
 // "copy" keys do) puts it on the clipboard. Only there: only the presenter sees that terminal, and
 // a demo's terminal is the room's, where a click should never open anything.
+//
+// A demo's `mark` steps draw on its terminal in both presenting windows, each finding the text in
+// its own copy (terminal-marks.ts).
+import { marksFor, type Marks } from "@burfdeck/format";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { Terminal } from "@xterm/xterm";
@@ -60,6 +64,7 @@ import "@xterm/xterm/css/xterm.css";
 import type { ClientMessage } from "../protocol.js";
 import { demoKey, scrollKey } from "./demo-keys.js";
 import { copyText, openLink, pasteText } from "./system.js";
+import { TerminalMarks } from "./terminal-marks.js";
 
 /** How a demo's terminal looks: the theme's code style on the page it was opened from. */
 export interface DemoLook {
@@ -73,6 +78,8 @@ export interface DemoLook {
   foreground: string;
   /** The layout set's canvas, which `size` is measured on. */
   canvas: { width: number; height: number };
+  /** How the theme draws a demo's marks (`[marks]`); its defaults when not given. */
+  marks?: Marks;
 }
 
 /** Copy or paste, by Ctrl Shift C and Ctrl Shift V, by the key's place as Ctrl ] is. */
@@ -161,10 +168,23 @@ export class DemoTerminal {
   private look: DemoLook | undefined;
   private readonly host: HTMLElement;
   private readonly browser = new BrowserCopy();
+  /** The marks the demo's `mark` steps draw on its terminal; none in the setup terminal. */
+  private marks: TerminalMarks | undefined;
   /** Told when text is selected in the setup terminal, or no longer is: its Copy button follows. */
   selected: (some: boolean) => void = () => undefined;
   /** Told what the setup terminal put on the clipboard: what was selected, or what a program copied. */
   copied: (text: string) => void = () => undefined;
+  /**
+   * How many times the terminal's lines have moved on the screen: output pushing them up, a scroll
+   * back or down, or a mark step scrolling back to the text it marks (reveal). The phone's lines drawn over the terminal go when it changes, since they
+   * would no longer be over what they were drawn round (pointer-layer.ts). Output written below the
+   * last line, with nothing pushed up, does not count.
+   */
+  moves = 0;
+  /** Told each time `moves` goes up. */
+  moved: () => void = () => undefined;
+  /** The view's top line when the lines last moved, to tell a scroll that moved them from one that did not. */
+  private shownFrom = 0;
   /** Whether the view is scrolled up from the bottom, by this window or the other one. */
   private scrolledUp = false;
   /** The part of a line the wheel has moved but not yet scrolled: a trackpad sends a pixel at a time. */
@@ -211,6 +231,9 @@ export class DemoTerminal {
       lineHeight: Math.max(1, Math.min(1.6, look.lineHeight * 0.85)),
       cursorBlink: true,
       scrollback: SCROLLBACK,
+      // Markers and decorations, which fix a mark step's mark to its line (terminal-marks.ts), are
+      // what xterm.js calls its proposed interface: without this it refuses to make them.
+      allowProposedApi: true,
       // Nothing the shell prints can make a demo's window open a link. In the setup terminal, a
       // link a program marks as one (the OSC 8 code) opens in the presenter's browser when clicked.
       linkHandler: this.role === "setup" ? { activate: (_event, link) => openLink(link) } : null,
@@ -253,6 +276,28 @@ export class DemoTerminal {
     });
     terminal.open(this.host);
     this.terminal = terminal;
+    this.shownFrom = 0;
+    // xterm.js says "scroll" whenever a line is added at the bottom, even while the view is scrolled
+    // up and nothing on the screen moves; and when its store of lines is full, the view's top line
+    // stays the same number while the text moves up under it. So the lines on the screen moved when
+    // the view's top line changed, or when the view is at the bottom, where a new line pushes the
+    // rest up.
+    terminal.onScroll(() => {
+      const buffer = terminal.buffer.active;
+      if (buffer.viewportY !== this.shownFrom || buffer.viewportY === buffer.baseY) {
+        this.moves += 1;
+        this.moved();
+      }
+      this.shownFrom = buffer.viewportY;
+    });
+    if (this.role !== "setup") {
+      this.marks = new TerminalMarks(
+        terminal,
+        { marks: look.marks ?? marksFor(undefined), background: look.background, codeSize: look.size, canvasWidth: look.canvas.width },
+        (step, found) => this.send({ type: "demo-mark-found", demo, step, found }),
+        (line) => this.reveal(line),
+      );
+    }
     if (this.role === "setup") {
       terminal.loadAddon(new WebLinksAddon((_event, link) => openLink(link)));
       // A program's own copy: `ESC ] 52 ; c ; <base64> BEL`. Asking to read the clipboard back
@@ -301,6 +346,8 @@ export class DemoTerminal {
   /** Back to the slide: the server is told this window no longer shows the demo, unless `tell` is false. */
   close(tell = true): void {
     if (tell && this.demo !== undefined) this.send({ type: "demo-leave", demo: this.demo });
+    this.marks?.reset();
+    this.marks = undefined;
     this.terminal?.dispose();
     this.terminal = undefined;
     this.fit = undefined;
@@ -334,8 +381,35 @@ export class DemoTerminal {
   /** What the demo's terminal wrote. A replay is everything before this window opened it. */
   output(demo: string, data: string, replay: boolean): void {
     if (demo !== this.demo || this.terminal === undefined) return;
-    if (replay) this.terminal.reset();
+    if (replay) {
+      this.marks?.reset();
+      this.terminal.reset();
+    }
     this.terminal.write(data);
+  }
+
+  /** A command ran in the demo's terminal: its marks go, and the next ones look in what it prints. */
+  commandRan(demo: string): void {
+    if (demo === this.demo) this.marks?.commandRan();
+  }
+
+  /** Mark step `step`: marks `text` in the last command's output, with `callout` beside it. */
+  mark(demo: string, step: number, text: string, callout: string | undefined): void {
+    if (demo === this.demo) this.marks?.mark(step, text, callout);
+  }
+
+  /**
+   * Brings row `line` of the terminal into view, a third of the way down, when a mark lands on it
+   * out of view: output longer than the screen leaves its first lines above it. Each window does
+   * this itself, from the same rows, so they end up at the same place without telling each other.
+   */
+  private reveal(line: number): void {
+    const terminal = this.terminal;
+    if (terminal === undefined) return;
+    const buffer = terminal.buffer.active;
+    if (line >= buffer.viewportY && line < buffer.viewportY + terminal.rows) return;
+    terminal.scrollToLine(Math.max(0, line - Math.floor(terminal.rows / 3)));
+    this.scrolledUp = this.linesUp() > 0;
   }
 
   /**

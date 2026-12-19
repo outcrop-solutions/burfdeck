@@ -2,7 +2,7 @@
 // demos in, with the warnings a page gets about them while it is written.
 import { describe, expect, it } from "vitest";
 import { checkPage, type CheckContext } from "./checks.js";
-import { demosOf, readDemo, stepsForPage } from "./demo.js";
+import { demosOf, readDemo, stepKind, stepsForPage } from "./demo.js";
 import { readLayout } from "./files.js";
 import { readPage } from "./page.js";
 
@@ -120,8 +120,64 @@ describe("readDemo", () => {
     const read = readDemo(lines("[[step]]", "show-browser = true", 'note = "The design Claude made."', "[[step]]", "show-browser = true", 'open = "https://design.penpot.app/"', "[[step]]", "show-browser = false"), "demo.toml");
     expect(read.value?.steps).toEqual([{ showBrowser: true, note: "The design Claude made.", line: 1 }]);
     expect(read.problems.map((problem) => problem.message)).toEqual([
-      "A step has one of `run`, `open` and `show-browser`: make them separate steps.",
+      "A step has one of `run`, `open`, `show-browser`, `mark` and `mark-page`: make them separate steps.",
       "`show-browser` is only ever `true`: leave it out for a step that does not show the browser.",
+    ]);
+  });
+
+  it("reads a step that marks text, and one that marks the part of the page a selector names, each with words for the room", () => {
+    const read = readDemo(
+      lines(
+        "[[step]]",
+        'run = "mcp tools/list"',
+        "[[step]]",
+        'mark = "list_cards"',
+        'callout = "The tool\'s name"',
+        'note = "Point at it."',
+        "[[step]]",
+        'mark-page = " #readme h2 "',
+        'callout = "Its title"',
+        "[[step]]",
+        'mark = "required"',
+      ),
+      "demo.toml",
+    );
+    expect(read.problems).toEqual([]);
+    expect(read.value?.steps).toEqual([
+      { run: "mcp tools/list", line: 1 },
+      { mark: "list_cards", callout: "The tool's name", note: "Point at it.", line: 3 },
+      { markPage: "#readme h2", callout: "Its title", line: 7 },
+      { mark: "required", line: 10 },
+    ]);
+  });
+
+  it("refuses an empty mark, a mark over two lines, an empty selector, and a mark beside another kind of step", () => {
+    const read = readDemo(
+      lines("[[step]]", 'mark = "  "', "[[step]]", 'mark = """', "one", "two", '"""', "[[step]]", 'mark-page = ""', "[[step]]", 'mark = "x"', 'run = "ls"', "[[step]]", 'mark = "x"', 'mark-page = "h1"', "[[step]]", "mark = 3"),
+      "demo.toml",
+    );
+    expect(read.problems.map(({ line, message }) => [line, message])).toEqual([
+      [2, "`mark` is empty: give the text to highlight, as the terminal or the page shows it."],
+      [4, "`mark` is text on one line: mark one line at a time, in steps of their own."],
+      [9, '`mark-page` is empty: give a CSS selector for the part of the page to highlight, such as "#readme h2".'],
+      [10, "A step has one of `run`, `open`, `show-browser`, `mark` and `mark-page`: make them separate steps."],
+      [13, "A step has one of `run`, `open`, `show-browser`, `mark` and `mark-page`: make them separate steps."],
+      [17, "`mark` in [step.5] must be text, in quotes."],
+    ]);
+    expect(read.value?.steps).toEqual([]);
+  });
+
+  it("reports a callout on a step that marks nothing, or an empty one, and keeps the step without it", () => {
+    const read = readDemo(lines("[[step]]", 'run = "ls"', 'callout = "The files"', "[[step]]", 'open = "https://example.com"', 'callout = "A page"', "[[step]]", 'mark = "README"', 'callout = " "'), "demo.toml");
+    expect(read.problems.map(({ line, message }) => [line, message])).toEqual([
+      [3, "`callout` is only for a `mark` or `mark-page` step: the words the room reads beside the mark."],
+      [6, "`callout` is only for a `mark` or `mark-page` step: the words the room reads beside the mark."],
+      [9, "`callout` is empty: give the words the room reads beside the mark, or leave it out."],
+    ]);
+    expect(read.value?.steps).toEqual([
+      { run: "ls", line: 1 },
+      { open: "https://example.com", line: 4 },
+      { mark: "README", line: 7 },
     ]);
   });
 
@@ -161,7 +217,7 @@ describe("readDemo", () => {
       [5, '`mount` is a path inside the container, from its top, such as "/root/.ssh/id_ed25519".'],
       [8, '`env` is a variable\'s name: letters, digits and _, such as "GITHUB_USER".'],
       [15, "`run` is empty: give the command."],
-      [9, "A step has `run` or `open`, not both: make them two steps."],
+      [9, "A step has one of `run`, `open`, `show-browser`, `mark` and `mark-page`: make them separate steps."],
       [13, "`open` is a web address starting http:// or https://."],
     ]);
     expect(read.value).toMatchObject({ asks: [], steps: [], cleanup: [] });
@@ -238,3 +294,12 @@ describe("a slide's demo steps (stepsForPage)", () => {
   });
 });
 
+describe("what a step does, in the one shape every list shows (stepKind)", () => {
+  it("gives each kind of step its name and its text", () => {
+    expect(stepKind({ run: "ls -l" })).toEqual({ kind: "run", text: "ls -l" });
+    expect(stepKind({ open: "https://example.com" })).toEqual({ kind: "open", text: "https://example.com" });
+    expect(stepKind({ showBrowser: true })).toEqual({ kind: "show-browser" });
+    expect(stepKind({ mark: "list_cards" })).toEqual({ kind: "mark", text: "list_cards" });
+    expect(stepKind({ markPage: "#readme h2" })).toEqual({ kind: "mark-page", text: "#readme h2" });
+  });
+});

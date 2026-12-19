@@ -577,6 +577,7 @@ and says which file could not be read until the mistake is fixed.
 | `[demo]` | no | How live demos' terminals look (see below) |
 | `[build]` | no | How a building page's bullets come in while presenting (see below) |
 | `[transition]` | no | How one screen gives way to the next while presenting (see below) |
+| `[marks]` | no | How the phone remote's pointer and a demo's marks look while presenting (see below) |
 | `[page-types]` | yes | Every page type, by name (see below) |
 
 ### The palette
@@ -1008,6 +1009,75 @@ point, small for a room, and 40 is 20 point, about 20 rows of 70 characters.
 The terminal never takes the look of the slide it is opened from. One demo often runs through many
 slides of different looks, and its terminal would change colour every time the presenter opened it
 from another one.
+
+### Marks and the pointer, `[marks]`
+
+Everything drawn over what the room sees while presenting, rather than in a page: the phone
+remote's pointer (docs/remote.md, "The pointer and drawing") and the highlights a demo's `mark` and
+`mark-page` steps bring in (section 9, "Marks"). A page or a step never sets any of it. Every field
+is optional, and one left out, or written wrongly (reported, as any theme mistake is), takes its
+default. These are the burfdeck theme's values:
+
+```toml
+[marks]
+pointer-colour = "red"
+pointer-size = 0.5
+pointer-trail = 500
+style = "box"
+colour = "#F5C451"
+colour-on-light = "#A86A00"
+thickness = 4
+effect = "draw"
+seconds = 0.3
+callout-placement = "margin"
+callout-colour = "#1A171A"
+callout-background = "#F5C451"
+
+[marks.pointer-colours]
+red = "#E0383E"
+cobalt = "#2F5BFF"
+amber = "#D99A00"
+green = "#1F9D63"
+white = "#FFFDF8"
+```
+
+| Property | Meaning |
+|---|---|
+| `pointer-colour` | The colour the pointer starts in: `red`, `cobalt`, `amber`, `green` or `white`. `red` unless given |
+| `pointer-size` | The size it starts at, from 0 (its smallest) to 1 (its largest). 0.5 unless given |
+| `pointer-size-min`, `pointer-size-max` | The dot's smallest and largest width, in pixels on a 1920 by 1080 screen, each from 4 to 200, the smallest less than the largest. 16 and 64 unless given |
+| `pointer-trail` | How long the trail behind the dot lasts, in milliseconds, from 0 (none) to 2000. 300 unless given |
+| `[marks.pointer-colours]` | What each of the five colours is, `#RRGGBB`. The names are fixed, because the phone offers them as five swatches and sends the one chosen by name; a sixth is reported. Each left out is the one above |
+| `style` | How a demo's mark is drawn: `box` (an outline round the text), `underline`, or `highlighter` (a wash of colour over it). `box` unless given |
+| `colour` | The mark's colour where what is under it is dark. `#F5C451` unless given |
+| `colour-on-light` | The mark's colour where what is under it is light. `#A86A00` unless given |
+| `thickness` | The line's thickness for `box` and `underline`, in pixels on a 1920 by 1080 screen, from 1 to 20. 4 unless given |
+| `effect` | How a mark comes in: `appear` (at once), `fade`, or `draw` (drawn on, as a pen would). `draw` unless given |
+| `seconds` | How long coming in takes, from 0 to 10. 0.3 unless given; nothing for `appear` |
+| `callout-placement` | Where a mark's callout goes: `margin` (a number badge on each mark, and its words stacked in the empty margin beside the same number, covering nothing) or `under` (a bubble under the newest mark, pointing at it). `margin` unless given |
+| `callout-colour`, `callout-background` | The callout's words and the panel behind them, and the number badges'. `#1A171A` on `#F5C451` unless given |
+
+**Lines drawn from the phone** have no fields of their own. Holding the phone's Pointer key draws
+in the pointer's colour, a quarter of the dot's width, so the five colours and the smallest and
+largest sizes above decide how they look too (docs/remote.md, "Drawing").
+
+**Why two mark colours.** Marks are drawn over terminals and web pages, whose background the theme
+does not decide. The design's amber, `#F5C451`, stands out on a dark terminal (over 10:1), but is
+all but invisible on a cream terminal like the burfdeck theme's own (1.4:1) and on a white web page
+(1.6:1). So each surface draws a mark in whichever of the two colours stands out more against what
+is under it. The burfdeck theme's `#A86A00` keeps at least 3.8:1 on white, cream and a dark
+terminal alike.
+
+The pointer's size, trail and colour are only where it starts: the presenter may change them from
+the phone while presenting, and those changes are never written into the theme or any file. Sizes
+are in pixels on a 1920 by 1080 screen, scaled with the screen as a slide is, so the pointer is the
+same size on a projector and on a laptop, and smaller on the presenter view's copy of the slide.
+
+The rest of the dot's look is fixed rather than the theme's: every dot has a white ring and a thin
+dark edge round its colour, and a soft glow of its own colour, so that each of the five colours
+shows on a light, a dark and a cobalt slide alike; and its trail is a row of beads of its colour,
+fading and shrinking with age. A theme that could take the ring away could make a cobalt pointer
+vanish on a cobalt slide, and nothing in a theme is drawn on every background but the pointer.
 
 ### One layout set only, `[set.<set>]`
 
@@ -1604,10 +1674,13 @@ note = "Same cells, saltier water."
 | `run` in setup | The command. The setup commands run in order, and stop at the first that fails | Required |
 | `[[prepare]]` | A command run at Setup and at Reset, after the setup and the cleanup commands, in the same terminal, to stand up what the demo works on outside its container: a repository, its issues, a board | No prepare commands |
 | `run` in prepare | The command. The prepare commands run in order, and stop at the first that fails, which fails the demo | Required |
-| `[[step]]` | One step, in the order they are stepped through: a command, a web page to open, or the demo browser shown again. A demo may have none, and is then just a terminal | No steps |
-| `run` in a step | The command put on the terminal's input line. The app never presses Enter; the presenter does | One of `run`, `open` and `show-browser` is required |
-| `open` in a step | A web address (`http://` or `https://`) opened in the demo browser when the presenter presses Enter on the step, or as soon as it is stepped to while the demo browser is on show | One of `run`, `open` and `show-browser` is required |
-| `show-browser` in a step | `true`: Enter on the step shows the demo browser again exactly as Ctrl ] left it, the same page, not loaded again. For a demo where something in the terminal changes the page the browser has open | One of `run`, `open` and `show-browser` is required |
+| `[[step]]` | One step, in the order they are stepped through: a command, a web page to open, the demo browser shown again, or a highlight. A demo may have none, and is then just a terminal | No steps |
+| `run` in a step | The command put on the terminal's input line. The app never presses Enter; the presenter does | A step has exactly one of `run`, `open`, `show-browser`, `mark` and `mark-page` |
+| `open` in a step | A web address (`http://` or `https://`) opened in the demo browser when the presenter presses Enter on the step, or as soon as it is stepped to while the demo browser is on show | One of the five is required |
+| `show-browser` in a step | `true`: Enter on the step shows the demo browser again exactly as Ctrl ] left it, the same page, not loaded again. For a demo where something in the terminal changes the page the browser has open | One of the five is required |
+| `mark` in a step | Text to highlight when the presenter presses Enter on the step: its first match in the output of the last command run, while the terminal is on show, or in the page, while the demo browser is. One line, not empty. See "Marks" below | One of the five is required |
+| `mark-page` in a step | A CSS selector naming the part of the demo browser's page to highlight, for text that is not unique on the page or a part that is not text, such as a button. Not empty | One of the five is required |
+| `callout` in a step | Words the room reads beside the mark, on a `mark` or `mark-page` step only. Where they go is the theme's (section 5, `[marks]`) | No words: the mark alone |
 | `note` in a step | What to say about it, beside the step in the presenter view only | No note |
 | `page` in a step | The page this step belongs to, by its file name without `.md`, as `deck.toml` lists it; the steps after it belong to the same page until another step names one. The presenter view then lists only the page on show's steps, and says when they have all been run. For a demo that runs through several slides. It must be a page of the deck | Every step is listed on every page naming the demo |
 | `[[cleanup]]` | A command run out of sight to undo what the demo did outside its container, such as a repository it made on GitHub | No cleanup |
@@ -1727,7 +1800,16 @@ what its scripts are doing. Ctrl Shift B in the terminal, or a `show-browser` st
 not loaded again; an `open` step goes to its own address, as always. While the browser is on show
 the steps move it too: stepping to another `open` step goes straight to that page in the same
 browser, with no Enter and no trip back to the terminal, and stepping to a `run` step comes back to
-the terminal with the command on its input line, as Ctrl ] would, ready for Enter. The browser closes when the
+the terminal with the command on its input line, as Ctrl ] would, ready for Enter.
+
+In Chrome, Page Down, Page Up and Enter belong to the demo, as they do on the terminal, not to the
+page: Page Down and Page Up move between steps, and Enter runs the step on show (opens an `open`
+step's page, marks a `mark` or `mark-page` step's text on the page in place). A clicker works there
+too. The page keeps the arrow keys, Space and the mouse wheel for scrolling, and these keys pressed
+with Shift, Ctrl or Alt. So Enter never reaches the page during a demo: click a form's button
+instead of pressing Enter in it. Enter on a command does nothing in Chrome, since the command would
+run in a terminal the room cannot see; Ctrl ] goes back to it first. The browser opened to sign in
+(below) leaves every key to the page. The browser closes when the
 presenter closes it (Alt F4, or "Close browser" in the presenter view), at Reset, when presenting
 ends, when another demo opens a page, and when burfdeck closes. While hidden it is not slowed down,
 so a page that keeps a connection open, such as Penpot connected to Claude Code in the terminal, is
@@ -1745,6 +1827,81 @@ run  = 'claude -p "List the pages and boards in the open Penpot file."'
 show-browser = true
 note = "The same file, still connected."
 ```
+
+**Marks** highlight what the room is looking at, so the presenter never has to turn round and
+point: a tool's name in a command's output, a line on a web page. Each is a step of its own, put
+on the input line with Page Down like any other and brought in with Enter, which highlights the
+text rather than running anything. Marks build up, so three steps can highlight three things
+together; the next step of another kind (a command run, or a page opened), or leaving the demo,
+clears them. A mark stays with its text, moving when the terminal or page scrolls. When the text is not there, the room sees nothing, and the
+presenter view (and the phone) says "not found". These are the steps the sample lecture's demo
+runs after listing its tools:
+
+```toml
+[[step]]
+run  = "mcp tools/list"
+note = "The menu the model reads."
+
+[[step]]
+mark    = "list_cards"
+callout = "The tool's name"
+
+[[step]]
+mark    = "List the cards in one column of the board."
+callout = "What it does, in the words the model reads"
+
+[[step]]
+mark    = '"required": ["column"]'
+callout = "What it needs"
+```
+
+`mark` is matched as written, in the output of the last command only, so write it as the command
+prints it; when it appears more than once, the first is marked, and a longer piece of text picks
+another. On the terminal it must sit on one line. Write text with quotes in it between `'` marks,
+as above.
+
+On the terminal, "the output of the last command" is what was printed after the line the last
+command was typed on (the last time Enter reached the shell), up to the prompt waiting for the
+next: the command line itself and the prompt are never marked. A line too long for the terminal
+is wrapped onto the next row, and text wrapped across two rows is not found, so mark a shorter
+piece of it. When the text was printed above what the screen shows, both windows scroll back to
+it. Nothing is marked while a full-screen program (vim, or Claude Code's own screen) is on the
+terminal. Callouts are numbered 1, 2, 3 in the order their marks came in, counting only marks
+that were found.
+
+`mark-page` names a part of the demo browser's page by a CSS selector, for text the page has more
+than once, or a part that is not text at all. It is only for the page. With the demo browser left
+running behind the terminal (Ctrl ] from Chrome), Enter on it shows the page again, marked, as a
+`show-browser` step would. With the page on show, Page Down and then Enter in Chrome mark it in
+place, with no trip back to the terminal. With no page open for the demo, it finds nothing.
+
+```toml
+[[step]]
+open = "https://github.com/your-name/demo-board"
+
+[[step]]
+mark-page = "#readme h2"
+callout   = "The README's first heading"
+```
+
+On the page, the mark is drawn in the page itself, so the presenter's Chrome and the room's copy
+of it show the same thing, and it stays on its part as the page scrolls or rearranges itself. It
+never moves anything on the page or catches a click: a click on a mark lands on the page under it.
+A few things work a little differently from the terminal:
+
+- `mark` is matched against the page's text as it reads on the screen: every run of spaces and
+  line breaks counts as one space, and curly quotes (’ “ ”) match the straight ones typed in
+  demo.toml. Text across a link or bold words is found too.
+- The first match that is on show is marked, for `mark` and `mark-page` alike: a page often has
+  hidden copies of its text, such as a menu for small screens, and a mark on one would show nothing.
+- A part still arriving is waited for, up to three seconds, so a mark step straight after the step
+  that opened the page works. A mark that is out of sight scrolls the page to it.
+- `margin` callouts go level with their mark at the edge of the browser's window, on whichever side
+  of the mark has more room, where a page's margin usually is.
+
+**A step says what to mark, never how.** The box, underline or highlighter, its colour and how it
+comes in, and where the callouts go, are the theme's (section 5, "Marks and the pointer,
+`[marks]`"), so every demo in a deck marks things the same way.
 
 The demo
 browser keeps a profile of its own in burfdeck's settings folder, separate from the presenter's

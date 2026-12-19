@@ -3,7 +3,7 @@
 // starting on the first section's page, or at the plan's time of day; time left; ahead and
 // behind; going back; and the plan's list, with planned starts and how long finished sections took.
 import { describe, expect, it } from "vitest";
-import { aheadText, arrive, barText, duration, furthest, plannedStarts, planRows, REHEARSAL_WINDOW, rehearsing, sectionOf, standing, startTime, type Plan } from "./timing.js";
+import { aheadText, arrive, barText, duration, furthest, lectureTiming, plannedStarts, planRows, REHEARSAL_WINDOW, rehearsing, sectionOf, standing, startTime, type Plan } from "./timing.js";
 
 const pages = ["title", "agenda", "opening", "part-1", "part-1-more", "part-2", "close"];
 const sections = [
@@ -266,5 +266,25 @@ describe("the plan's list", () => {
       ["done", 0],
       ["now", 0],
     ]);
+  });
+});
+
+describe("the timing as the phone remote is sent it", () => {
+  it("names no section before the first is reached", () => {
+    expect(lectureTiming(plan, [], at(18, 50))).toEqual({ sections: 3, section: null });
+  });
+
+  it("gives the section reached furthest, its seconds left, and how late it was reached, without its running over", () => {
+    // Opening reached at 19:00, Part 1 at 19:10: three minutes after its planned 19:07.
+    const reached = walk([1, at(19, 0)], [3, at(19, 10)]);
+    expect(lectureTiming(plan, reached, at(19, 12))).toEqual({ sections: 3, section: "Part 1", index: 2, left: 480, late: 180 });
+    // Run two minutes over: the time left goes below 0, and the lateness at arrival stays as it was,
+    // the phone adding the running over itself, as the presenter view does.
+    expect(lectureTiming(plan, reached, at(19, 22))).toEqual({ sections: 3, section: "Part 1", index: 2, left: -120, late: 180 });
+  });
+
+  it("is early below 0", () => {
+    const reached = walk([1, at(19, 0)], [3, at(19, 5)]);
+    expect(lectureTiming(plan, reached, at(19, 5))).toMatchObject({ late: -120, left: 600 });
   });
 });

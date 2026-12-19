@@ -37,6 +37,12 @@
 //                        opened in it. The first time, its first step is put on the input line.
 //   Enter on a browser   the demo browser (demo-browser.ts) opens the step's page on the
 //   step                 presenter's screen, and the room sees a copy of it.
+//   Enter on a mark      a `mark-page` step, or a `mark` step while the browser is on show, marks
+//   step                 the part of the page it names, in the page itself (page-layer.ts). Marks
+//                        add up until a step of another kind runs or the demo is left. A `mark`
+//                        step while the terminal is on show is drawn on it by both presenting
+//                        windows, on its text in the last command's output (terminal-marks.ts);
+//                        those add up until the next command runs or the demo is left.
 //   Ctrl ] in the        back to the demo's terminal. The browser is hidden, not closed: its page
 //   browser              goes on running as it was, for an agent in the terminal that works
 //                        through it. Ctrl Shift B, or a `show-browser` step, shows it again.
@@ -66,8 +72,8 @@
 // A container runs the image's own command, kept alive by a terminal of its own (`docker run -dit`),
 // so a Dockerfile can start a service there (a web server the demo talks to) and the shell the
 // presenter types in is a second program beside it.
-import { readDemo, type Demo, type DemoAsk, type DemoCommand } from "@burfdeck/format";
-import type { DemoInfo, DemoQuestion, ScreenPlace, ServerMessage } from "@burfdeck/desktop/protocol";
+import { MARKS_DEFAULTS, readDemo, type Demo, type DemoAsk, type DemoCommand, type DemoStep, type Marks } from "@burfdeck/format";
+import type { DemoInfo, DemoQuestion, PointerAt, PointerStyle, ScreenPlace, ServerMessage } from "@burfdeck/desktop/protocol";
 import { execFile, spawn as spawnChild } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -76,11 +82,22 @@ import { homedir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { spawn, type IPty } from "node-pty";
 import { DemoBrowser, demoBrowserProfile, findChrome } from "./demo-browser.js";
+import { clearPageDrawing, clearPageMarks, markOnPage, pageMarkLook, pagePointerLook, pointerExpression, type PagePointerLook } from "./page-layer.js";
+import { TerminalMarks } from "./terminal-marks.js";
 
 /** Whoever is told about the demos: the server's connections. */
 export interface DemoClients<Client> {
   send(client: Client, message: ServerMessage): void;
   broadcast(message: ServerMessage): void;
+  /**
+   * Page Down, Page Up or Enter was pressed in the demo browser while it was on show for a demo:
+   * press the same key in a presenting window, as the phone remote's step keys are pressed. The
+   * presenter view (or the slides' window, with none) knows the step on the input line and moves
+   * it on there, then sends the step or the Enter here as it does for a key pressed in it, so the
+   * presenter view, the room's window and the phone all follow. Stepping here directly would leave
+   * the presenter view counting from the step before. Without it (some tests), the keys do nothing.
+   */
+  press?(action: "demo-next-step" | "demo-previous-step" | "demo-run-step"): void;
 }
 
 export interface DemoRoomOptions {
@@ -100,6 +117,11 @@ export interface DemoRoomOptions {
    * A function, since pages are added and renamed while the server runs.
    */
   pages?: () => readonly string[];
+  /**
+   * How the deck's theme draws marks (`marksFor`), as it is now: a function, since the theme can
+   * be edited, or another named, while the server runs. The burfdeck design's look unless given.
+   */
+  marks?: () => Marks;
 }
 
 /** burfdeck's settings folder, as the XDG convention puts it. */
@@ -175,6 +197,18 @@ export class DemoRoom<Client> {
    * presenter view can say when a slide's steps have really all been run, not just stepped past.
    */
   private readonly ran = new Map<string, Set<number>>();
+  /**
+   * Whether each mark step found what it marks when it last ran, by demo and then by the step's
+   * index: false when the room saw nothing, which the presenter view (and a phone) says beside the
+   * step. Absent for a mark step not run yet.
+   */
+  private readonly found = new Map<string, Map<number, boolean>>();
+  /** Where each demo's last command started, and the marks on its terminal (terminal-marks.ts). */
+  private readonly terminalMarks = new TerminalMarks(
+    (name, message) => this.toWatchers(name, message),
+    (name) => this.foundIn(name),
+    () => this.clients.broadcast(this.message()),
+  );
   private readonly sessions = new Map<string, Session>();
   /**
    * The shells being started, by demo. The audience's window and the presenter view ask for a demo
@@ -203,6 +237,7 @@ export class DemoRoom<Client> {
   private readonly settings: string;
   private readonly browserOptions: { executable?: string; headless?: boolean };
   private readonly pages: () => readonly string[];
+  private readonly marks: () => Marks;
   private setup?: { state: "running" | "done" | "failed"; log: string[] };
   private settingUp?: Promise<void>;
   private refreshing?: Promise<void>;
@@ -219,6 +254,7 @@ export class DemoRoom<Client> {
     this.settings = options.settings ?? settingsFolder();
     this.browserOptions = options.browser ?? {};
     this.pages = options.pages ?? (() => []);
+    this.marks = options.marks ?? (() => MARKS_DEFAULTS);
     this.deckId = createHash("sha256").update(options.deck).digest("hex").slice(0, 10);
   }
 
@@ -241,12 +277,16 @@ export class DemoRoom<Client> {
         title: folder.demo?.title ?? folder.name,
         ...(folder.demo?.minutes === undefined ? {} : { minutes: folder.demo.minutes }),
         network: folder.demo?.network ?? false,
-        steps: (folder.demo?.steps ?? []).map(({ run, open, showBrowser, note, page }) => ({
+        steps: (folder.demo?.steps ?? []).map(({ run, open, showBrowser, mark, markPage, callout, note, page }, index) => ({
           ...(run === undefined ? {} : { run }),
           ...(open === undefined ? {} : { open }),
           ...(showBrowser === true ? { showBrowser } : {}),
+          ...(mark === undefined ? {} : { mark }),
+          ...(markPage === undefined ? {} : { markPage }),
+          ...(callout === undefined ? {} : { callout }),
           ...(note === undefined ? {} : { note }),
           ...(page === undefined ? {} : { page }),
+          ...(this.found.get(folder.name)?.has(index) === true ? { found: this.found.get(folder.name)?.get(index) } : {}),
         })),
         asks: folder.demo?.asks.length ?? 0,
         problems: [...folder.problems, ...this.unknownPages(folder)],
@@ -430,13 +470,24 @@ export class DemoRoom<Client> {
       this.resize(name, size.cols, size.rows);
     }
     this.clients.send(client, { type: "demo-size", demo: name, cols: session.cols, rows: session.rows });
-    this.clients.send(client, { type: "demo-output", demo: name, data: session.backlog, replay: true });
+    // The replay, split where the last command ran, and the marks on show (terminal-marks.ts).
+    for (const message of this.terminalMarks.replay(name, session.backlog)) this.clients.send(client, message);
   }
 
   /** A window no longer shows `name`; with no name, the window has gone. */
   leave(client: Client, name?: string): void {
     for (const [demo, watchers] of this.watchers) if (name === undefined || demo === name) watchers.delete(client);
-    if (name !== undefined) return;
+    // The demo is left: its marks and the phone's lines go from the page, so they are not there
+    // when it is shown again.
+    if (this.browserFor !== undefined && this.watchers.get(this.browserFor)?.size === 0) {
+      void clearPageMarks(this.browser);
+      void clearPageDrawing(this.browser);
+    }
+    if (name !== undefined) {
+      // Leaving the demo clears the marks on its terminal, in the windows and here.
+      this.terminalMarks.left(name);
+      return;
+    }
     this.views.delete(client);
     // The window answering Setup's questions closed: Setup carries on as if they were cancelled.
     if (this.asking?.client === client) this.answer(client, undefined);
@@ -447,9 +498,24 @@ export class DemoRoom<Client> {
     if (session === undefined) return;
     // Enter with a step on the line runs it. Typing after the step was put there still counts: the
     // presenter may have fixed a typo, or answered the step's own question.
-    if (data.includes("\r")) this.markRan(name);
+    if (data.includes("\r")) {
+      this.markRan(name);
+      // A command run clears the page's marks, and the phone's lines: they were about what the
+      // page showed before it.
+      if (this.browserFor === name) {
+        void clearPageMarks(this.browser);
+        void clearPageDrawing(this.browser);
+      }
+      // A command runs: the windows clear their marks, and the next mark looks in what it prints.
+      if (!name.endsWith("#setup")) this.terminalMarks.commandRan(name, session.backlog.length);
+    }
     this.touched.set(name, true);
     session.pty.write(data);
+  }
+
+  /** A presenting window says whether it found mark step `step`'s text on demo `name`'s terminal. */
+  markFound(name: string, step: number, found: boolean): void {
+    this.terminalMarks.report(name, step, found);
   }
 
   /** Records the step on a demo's input line as run, and tells the windows when that is news. */
@@ -469,11 +535,27 @@ export class DemoRoom<Client> {
    * the step was put there, the Enter is theirs, for the shell.
    */
   async enter(name: string): Promise<void> {
-    const step = this.folders.find((folder) => folder.name === name)?.demo?.steps[this.steps.get(name) ?? -1];
+    // Every step run takes the phone's lines off the page, a mark step's too: the presenting
+    // windows take theirs away for the same step (view/pointer-layer.ts), so the two never differ.
+    if (this.browserFor === name) await clearPageDrawing(this.browser);
+    const index = this.steps.get(name) ?? -1;
+    const step = this.folders.find((folder) => folder.name === name)?.demo?.steps[index];
+    // A mark step (`mark`, `mark-page`) highlights what is already on show, so its Enter is not the
+    // shell's: passed on, it would run an empty command and scroll the output being marked. A
+    // `mark-page` step, and a `mark` step while the demo browser is on show, mark the page; a
+    // `mark` step over the terminal is drawn by the presenting windows (terminal-marks.ts).
+    if ((step?.mark !== undefined || step?.markPage !== undefined) && this.touched.get(name) !== true) {
+      this.markRan(name);
+      if (step.markPage !== undefined || this.browsing === name) await this.markPage(name, index, step);
+      else if (step.mark !== undefined) this.terminalMarks.enter(name, index, step.mark, step.callout);
+      return;
+    }
     if ((step?.open === undefined && step?.showBrowser !== true) || this.touched.get(name) === true) {
       this.input(name, "\r");
       return;
     }
+    // A step of another kind clears the page's marks, as a command run does.
+    if (this.browserFor === name) await clearPageMarks(this.browser);
     if (step.open !== undefined) {
       this.markRan(name);
       await this.openBrowser(name, step.open);
@@ -481,6 +563,31 @@ export class DemoRoom<Client> {
     }
     await this.showBrowser(name);
     this.markRan(name);
+  }
+
+  /** Whether each of demo `name`'s mark steps found what it marks (`found`), made when first needed. */
+  private foundIn(name: string): Map<number, boolean> {
+    let found = this.found.get(name);
+    if (found === undefined) this.found.set(name, (found = new Map<number, boolean>()));
+    return found;
+  }
+
+  /**
+   * Marks the part of the demo browser's page that mark step `index` names, beside the marks
+   * already there, and records whether it was found. With the browser left running behind the
+   * terminal (Ctrl ]), it is shown again first, as a `show-browser` step would: the room has to see
+   * what is marked, and a presenter at the keyboard can only step from the terminal, since in
+   * Chrome the keys are the page's. With no page open for this demo, there is nothing to find.
+   */
+  private async markPage(name: string, index: number, step: DemoStep): Promise<void> {
+    let found = false;
+    const browser = this.browser;
+    if (browser !== undefined && this.browserFor === name) {
+      if (this.browsing !== name) await this.showBrowser(name);
+      found = await markOnPage(browser, index, step, pageMarkLook(this.marks()));
+    }
+    this.foundIn(name).set(index, found);
+    this.clients.broadcast(this.message());
   }
 
   /**
@@ -497,6 +604,67 @@ export class DemoRoom<Client> {
     await browser.show();
     this.browsing = name;
     this.clients.broadcast(this.message());
+  }
+
+  /**
+   * The phone's pointer, about 60 times a second while it is on, with how it looks (`style`, the
+   * phone's last choice, or the theme's starting look when it has made none). While the presenting
+   * windows show the demo browser's page (`onShow` is the demo they show, and the browser is on show
+   * for it rather than its terminal), the dot is drawn in the page itself, which both the presenter's
+   * Chrome and the room's copy of it show (page-layer.ts says why there). Otherwise the windows draw
+   * it over what they show, and the page is told to hide its dot, once, if it was showing one.
+   *
+   * Never waited for, and never queued: while one position is on its way into the page, a newer one
+   * replaces any still waiting, so a slow page drops positions rather than falling further behind.
+   */
+  pointer(at: PointerAt, style: PointerStyle | undefined, onShow: string | undefined): void {
+    const browser = this.browser;
+    const shown = browser?.running === true && !browser.isHidden && this.browsing !== undefined && this.browsing === onShow;
+    if (!shown && !this.pointerInPage) return;
+    const sent: PointerAt = shown ? at : { kind: "off", stroke: 0, x: 0, y: 0 };
+    this.pointerInPage = sent.kind !== "off";
+    const waiting = this.pointerWaiting;
+    // A position that only moves the dot is replaced by a newer one. A pen's position is a piece of
+    // its line, so it is kept, and every one waiting goes into the page together.
+    if (sent.kind === "point" && waiting.at(-1)?.kind === "point") waiting.pop();
+    waiting.push(sent);
+    // A page stuck for seconds would otherwise gather positions without end: past this many, the
+    // oldest go, and the line has a straight piece where they were.
+    if (waiting.length > 240) waiting.splice(0, waiting.length - 240);
+    this.pointerLook = pagePointerLook(this.marks(), style);
+    void this.sendPointer();
+  }
+
+  /** Whether the page may be showing the pointer's dot: the last position it was sent showed one. */
+  private pointerInPage = false;
+  /** The positions waiting to go into the page, oldest first, and the look to draw them in. */
+  private readonly pointerWaiting: PointerAt[] = [];
+  private pointerLook?: PagePointerLook;
+  private pointerSending = false;
+
+  /** Sends the waiting pointer positions into the page, all that are waiting at once, until none is. */
+  private async sendPointer(): Promise<void> {
+    if (this.pointerSending) return;
+    this.pointerSending = true;
+    try {
+      while (this.pointerWaiting.length > 0 && this.pointerLook !== undefined) {
+        const next = pointerExpression(this.pointerWaiting.splice(0), this.pointerLook);
+        const browser = this.browser;
+        if (browser?.running !== true) {
+          this.pointerInPage = false;
+          break;
+        }
+        // A page gone meanwhile (a link followed) has no dot to move: the next position goes to the new one.
+        await browser.evaluate(next).catch(() => undefined);
+      }
+    } finally {
+      this.pointerSending = false;
+    }
+  }
+
+  /** The phone's Clear: its lines go from the demo browser's page, if one is open. */
+  clearDrawing(): void {
+    void clearPageDrawing(this.browser);
   }
 
   /**
@@ -585,6 +753,8 @@ export class DemoRoom<Client> {
     if (step === undefined || session === undefined) return;
     this.steps.set(name, index);
     this.touched.set(name, false);
+    // Moving to another step takes the phone's lines away, as the presenting windows do.
+    if (this.browserFor === name) void clearPageDrawing(this.browser);
     // Back to the bottom in every window, where the step is going: a presenter scrolled up to read
     // an earlier output would otherwise not see the step arrive.
     this.toWatchers(name, { type: "demo-scroll", demo: name, up: 0 });
@@ -632,6 +802,8 @@ export class DemoRoom<Client> {
     this.endSession(name);
     this.steps.delete(name);
     this.ran.delete(name);
+    this.found.delete(name);
+    this.terminalMarks.ended(name);
     const problem = await this.startAndSetUp(folder, client, !running);
     if (problem !== undefined) {
       this.states.set(name, { state: "failed", detail: problem });
@@ -686,6 +858,7 @@ export class DemoRoom<Client> {
       await this.cleanUp(folder, CLEANUP_TIMEOUT);
       this.steps.delete(folder.name);
       this.ran.delete(folder.name);
+      this.found.delete(folder.name);
     }
     if (this.used.size > 0) await this.run(["rm", "-f", ...this.used]);
     this.used.clear();
@@ -855,7 +1028,9 @@ export class DemoRoom<Client> {
       if (session.backlog.length > MAX_BACKLOG) {
         // Cut at a line's start, so the replay never begins halfway through an escape sequence.
         const cut = session.backlog.indexOf("\n", session.backlog.length - MAX_BACKLOG);
-        session.backlog = session.backlog.slice(cut === -1 ? session.backlog.length - MAX_BACKLOG : cut + 1);
+        const removed = cut === -1 ? session.backlog.length - MAX_BACKLOG : cut + 1;
+        session.backlog = session.backlog.slice(removed);
+        this.terminalMarks.trimmed(folder.name, removed);
       }
       this.toWatchers(folder.name, { type: "demo-output", demo: folder.name, data });
       clearTimeout(quiet);
@@ -869,9 +1044,12 @@ export class DemoRoom<Client> {
       begun();
       if (this.sessions.get(folder.name)?.pty !== pty) return;
       this.sessions.delete(folder.name);
+      this.terminalMarks.ended(folder.name);
       this.toWatchers(folder.name, { type: "demo-ended", demo: folder.name });
     });
     this.sessions.set(folder.name, session);
+    // A fresh shell has run no command yet, whatever the one before it did.
+    this.terminalMarks.ended(folder.name);
     return session;
   }
 
@@ -1111,6 +1289,8 @@ export class DemoRoom<Client> {
         screen,
         ...(room === undefined ? {} : { frameSize: { width: room.width, height: room.height } }),
         ...(this.browserOptions.headless === true ? { headless: true } : {}),
+        // The browser opened to sign in shows no demo, and its sign-in forms need Enter.
+        stepKeys: name !== undefined,
       },
       {
         frame: (data, width, height) => {
@@ -1127,9 +1307,19 @@ export class DemoRoom<Client> {
             void browser.close();
             return;
           }
+          // The phone's lines were drawn over this page as it was on show; hidden, they go.
+          void clearPageDrawing(browser);
           browser.hide();
           this.browsing = undefined;
           this.clients.broadcast(this.message());
+        },
+        // Page Down, Page Up and Enter in the page, passed to a presenting window as the phone's
+        // step keys are (DemoClients.press). Only while the page is on show for its demo: with
+        // the presenter back in the terminal, Chrome is behind the presenter view and has no keys
+        // of the presenter's to give.
+        step: (key) => {
+          if (this.browser !== browser || name === undefined || this.browsing !== name || browser.isHidden) return;
+          this.clients.press?.(key === "next" ? "demo-next-step" : key === "previous" ? "demo-previous-step" : "demo-run-step");
         },
         closed: () => {
           if (this.browser !== browser) return;

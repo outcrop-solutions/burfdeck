@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by `pnpm icons` (packages/design/src/android-icon.ts) from design/app-icon.svg.
+     Change the design and run it again, rather than editing this file. -->
+<resources>
+    <!-- The App icon's tile, the background layer of the launcher icon. -->
+    <color name="ic_launcher_background">#2F5BFF</color>
+</resources>

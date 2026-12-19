@@ -17,6 +17,7 @@
     "test:install": "playwright install chromium && pnpm --filter @burfdeck/desktop exec node -e \"require('electron')\"",
     "test:ubuntu": "sh scripts/test-ubuntu.sh",
     "test:nvim": "nvim --headless -u NONE -l packages/nvim/tests/smoke.lua && nvim --headless -u NONE -l packages/nvim/tests/plugin.lua",
+    "test:android": "sh scripts/android.sh test",
     "preview": "sh scripts/preview.sh",
     "serve": "sh scripts/serve.sh",
     "app": "sh scripts/app.sh",
@@ -28,8 +29,10 @@
     "promote": "sh scripts/promote.sh",
     "mcp": "sh scripts/mcp.sh",
     "theme": "tsc -b packages/design && node packages/design/dist/cli.js",
-    "icons": "node apps/desktop/src/icons.ts",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:nvim"
+    "icons": "node apps/desktop/src/icons.ts && node packages/design/src/android-icon.ts",
+    "android": "sh scripts/android.sh apk",
+    "android:screens": "sh scripts/android.sh screens",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:nvim && pnpm test:android"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

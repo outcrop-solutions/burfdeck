@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window's theme on a phone set to light; values-night/themes.xml is the dark one.
+         Android picks between them by the phone's setting. Everything inside the window is drawn
+         by Compose in RemoteTheme, which follows the same setting. -->
+    <style name="Theme.Remote" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+</resources>

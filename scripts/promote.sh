@@ -22,7 +22,9 @@
 #   public repository);
 # - a target that is not public, or that already has the tag v<version>;
 # - any file whose name or text matches a line of scripts/publish-forbidden.txt (the names of
-#   other projects, and of the pictures that were replaced), or in which gitleaks finds a secret;
+#   other projects, and of the pictures that were replaced), any file whose name matches one of its
+#   `name:` lines (a signing key, such as the phone app's release keystore), or any file in which
+#   gitleaks finds a secret;
 # - an author email that is not a GitHub noreply address, so no personal address is published.
 #   Set one with `git config burfdeck.publicEmail <id+name@users.noreply.github.com>`.
 #
@@ -99,9 +101,15 @@ GIT_INDEX_FILE="$work/index" git rm --cached --quiet --ignore-unmatch -- $DEV_ON
 tree="$(GIT_INDEX_FILE="$work/index" git write-tree)"
 
 # The checks, on exactly those files.
+# Most lines are matched against both the files' names and their text. A line starting `name:` is
+# matched against names only: a pattern for a key file's name, such as `\.jks$`, would otherwise
+# also refuse every guide and ignore file that mentions one. A key file is binary, so its text is
+# never searched anyway; its name is what gives it away.
 patterns="$work/forbidden"
-grep -v -e '^#' -e '^[[:space:]]*$' scripts/publish-forbidden.txt > "$patterns" || refuse "scripts/publish-forbidden.txt has no patterns."
-found="$( { git ls-tree -r --name-only "$tree" | grep -i -E -f "$patterns"; git grep -I -i -n -E -f "$patterns" "$tree" -- | sed "s/^$tree://"; } || true)"
+names="$work/forbidden-names"
+grep -v -e '^#' -e '^[[:space:]]*$' -e '^name:' scripts/publish-forbidden.txt > "$patterns" || refuse "scripts/publish-forbidden.txt has no patterns."
+sed -n 's/^name://p' scripts/publish-forbidden.txt > "$names"
+found="$( { git ls-tree -r --name-only "$tree" | grep -i -E -f "$patterns" -f "$names"; git grep -I -i -n -E -f "$patterns" "$tree" -- | sed "s/^$tree://"; } || true)"
 [ -z "$found" ] || refuse "These would be published, and match scripts/publish-forbidden.txt:
 $found"
 mkdir "$work/files"

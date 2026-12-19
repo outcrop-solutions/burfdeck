@@ -685,6 +685,11 @@ export interface Theme {
   build?: BuildStyle;
   /** How one screen gives way to the next while presenting, from `[transition]`. */
   transition?: Transitions;
+  /**
+   * How the pointer and a demo's marks look while presenting, from `[marks]`, every field filled
+   * in from the defaults. Undefined without `[marks]`: `marksFor` then gives the defaults.
+   */
+  marks?: Marks;
 }
 
 /** The ways one screen can give way to the next while presenting. */
@@ -719,6 +724,96 @@ export function transitionFor(theme: Theme | undefined, layout: string | undefin
   const transitions = theme?.transition;
   if (transitions === undefined) return undefined;
   return (layout === undefined ? undefined : transitions.layouts[layout]) ?? transitions;
+}
+
+/**
+ * The five colours the pointer can take. The phone remote shows them as swatches and sends the one
+ * chosen by name (docs/remote.md, `pointer-style`), so the names are fixed and the theme says only
+ * what colour each one is.
+ */
+export const POINTER_COLOURS = ["red", "cobalt", "amber", "green", "white"] as const;
+export type PointerColour = (typeof POINTER_COLOURS)[number];
+
+/** How a demo's mark is drawn: an outline round the text, a line under it, or a wash over it. */
+export const MARK_STYLES = ["box", "underline", "highlighter"] as const;
+
+/** How a mark comes in: at once, fading in, or drawn on, as a pen would draw it. */
+export const MARK_EFFECTS = ["appear", "fade", "draw"] as const;
+
+/**
+ * Where a mark's callout goes: in the empty margin, beside a number badge on its mark, so several
+ * callouts cover nothing (`margin`), or in a bubble under the newest mark, pointing at it (`under`).
+ */
+export const CALLOUT_PLACEMENTS = ["margin", "under"] as const;
+
+/**
+ * Everything drawn over what the room sees while presenting, rather than in a page: the pointer
+ * from the phone remote, and the highlights a demo's `mark` steps bring in. A page or a step never
+ * sets any of it; a step only says what to mark (summary, section 11, "The phone remote").
+ *
+ * Sizes are pixels on a 1920 by 1080 screen, scaled with the screen as a slide is, so one theme
+ * looks the same on a projector and on a laptop.
+ */
+export interface Marks {
+  pointer: {
+    /** The colour the pointer starts in, by name; the presenter may pick another on the phone. */
+    colour: PointerColour;
+    /** What each of the five names is, as `#RRGGBB`. */
+    colours: Record<PointerColour, string>;
+    /** The size it starts at, from 0 (`sizeMin`) to 1 (`sizeMax`), as the phone's slider sends it. */
+    size: number;
+    /** The dot's smallest and largest width, in pixels on a 1920 by 1080 screen. */
+    sizeMin: number;
+    sizeMax: number;
+    /** How long the trail behind the dot lasts, in milliseconds, from 0 (none) to 2000. */
+    trail: number;
+  };
+  mark: {
+    style: (typeof MARK_STYLES)[number];
+    /**
+     * The mark's colour on a dark background, and on a light one. Marks are drawn over terminals
+     * and web pages whose background the theme cannot know: the sample's terminal is cream, most
+     * web pages are white, and some are dark. One bright amber that stands out on a dark terminal
+     * all but vanishes on cream (1.4:1), so each surface draws a mark in whichever of the two
+     * stands out more against what is under it.
+     */
+    colour: string;
+    colourOnLight: string;
+    /** The line's thickness for `box` and `underline`, in pixels on a 1920 by 1080 screen. */
+    thickness: number;
+    effect: (typeof MARK_EFFECTS)[number];
+    /** How long coming in takes, in seconds; nothing for `appear`. */
+    seconds: number;
+  };
+  callout: {
+    placement: (typeof CALLOUT_PLACEMENTS)[number];
+    /** The callout's words, and the panel behind them (and behind a mark's number badge). */
+    colour: string;
+    background: string;
+  };
+}
+
+/**
+ * The look of marks in a theme without `[marks]`, and of each field `[marks]` leaves out: the
+ * burfdeck design's values. The mark colours are its amber on dark and a darker amber that keeps
+ * 3:1 or more on white, cream and the dark terminal alike.
+ */
+export const MARKS_DEFAULTS: Marks = {
+  pointer: {
+    colour: "red",
+    colours: { red: "#E0383E", cobalt: "#2F5BFF", amber: "#D99A00", green: "#1F9D63", white: "#FFFDF8" },
+    size: 0.5,
+    sizeMin: 16,
+    sizeMax: 64,
+    trail: 300,
+  },
+  mark: { style: "box", colour: "#F5C451", colourOnLight: "#A86A00", thickness: 4, effect: "draw", seconds: 0.3 },
+  callout: { placement: "margin", colour: "#1A171A", background: "#F5C451" },
+};
+
+/** How marks look in `theme`: its `[marks]`, or the defaults for a theme without one, or no theme. */
+export function marksFor(theme: Theme | undefined): Marks {
+  return theme?.marks ?? MARKS_DEFAULTS;
 }
 
 /** The ways a bullet can come in, on a page that builds. */
@@ -838,7 +933,7 @@ export function readTheme(text: string, file: string, family?: { name: string; p
   const read: ThemeRead = { check, fontUses: [], slots: [...SLOTS] };
   check.onlyKnown(
     top,
-    ["name", "sets", "layouts", "default-page-type", "continued", "fonts", "colours", "footer", "role", "layout", "look", "set", "page-types", "demo", "build", "transition"],
+    ["name", "sets", "layouts", "default-page-type", "continued", "fonts", "colours", "footer", "role", "layout", "look", "set", "page-types", "demo", "build", "transition", "marks"],
     [],
   );
 
@@ -1018,6 +1113,9 @@ export function readTheme(text: string, file: string, family?: { name: string; p
     }
   }
 
+  const marksTable = check.table(top, "marks", []);
+  const marks = marksTable ? readMarks(check, marksTable) : undefined;
+
   const defaultPageType = check.string(top, "default-page-type", [], true);
   if (defaultPageType !== undefined && pageTypes[defaultPageType] === undefined && typeTables[defaultPageType] === undefined) {
     check.problem(["default-page-type"], `\`default-page-type\` is "${defaultPageType}", which is not one of the theme's page types.`);
@@ -1053,7 +1151,78 @@ export function readTheme(text: string, file: string, family?: { name: string; p
   if (demo !== undefined) theme.demo = demo;
   if (build !== undefined) theme.build = build;
   if (transition !== undefined) theme.transition = transition;
+  if (marks !== undefined) theme.marks = marks;
   return { value: theme, problems: check.problems };
+}
+
+const MARKS_FIELDS = [
+  "pointer-colour",
+  "pointer-colours",
+  "pointer-size",
+  "pointer-size-min",
+  "pointer-size-max",
+  "pointer-trail",
+  "style",
+  "colour",
+  "colour-on-light",
+  "thickness",
+  "effect",
+  "seconds",
+  "callout-placement",
+  "callout-colour",
+  "callout-background",
+] as const;
+
+/**
+ * `[marks]`: how the pointer and a demo's marks look. Each field left out, and each written wrongly
+ * (reported, as any theme mistake is), takes its default, so a slip in one never stops the pointer
+ * or a mark from being drawn in the middle of a lecture.
+ */
+function readMarks(check: Checker, table: Table): Marks {
+  const path = ["marks"];
+  const defaults = MARKS_DEFAULTS;
+  check.onlyKnown(table, MARKS_FIELDS, path);
+  const colours = { ...defaults.pointer.colours };
+  const coloursTable = check.table(table, "pointer-colours", path);
+  if (coloursTable) {
+    // The names are the phone's: a sixth could never be chosen, so it is reported, not added.
+    check.onlyKnown(coloursTable, POINTER_COLOURS, [...path, "pointer-colours"]);
+    for (const name of POINTER_COLOURS) colours[name] = colourOf(check, coloursTable, name, [...path, "pointer-colours"], false) ?? colours[name];
+  }
+  // Pixels on a 1920 by 1080 screen. A dot under 4 pixels is lost from the back of a room, and one
+  // over 200 covers what it points at.
+  let sizeMin = check.number(table, "pointer-size-min", path, { min: 4, max: 200 }) ?? defaults.pointer.sizeMin;
+  let sizeMax = check.number(table, "pointer-size-max", path, { min: 4, max: 200 }) ?? defaults.pointer.sizeMax;
+  if (sizeMin >= sizeMax) {
+    check.problem([...path, table["pointer-size-min"] !== undefined ? "pointer-size-min" : "pointer-size-max"], `\`pointer-size-min\` (${sizeMin}) must be smaller than \`pointer-size-max\` (${sizeMax}).`);
+    sizeMin = defaults.pointer.sizeMin;
+    sizeMax = defaults.pointer.sizeMax;
+  }
+  return {
+    pointer: {
+      colour: check.oneOf(table, "pointer-colour", path, POINTER_COLOURS) ?? defaults.pointer.colour,
+      colours,
+      size: check.number(table, "pointer-size", path, { min: 0, max: 1 }) ?? defaults.pointer.size,
+      sizeMin,
+      sizeMax,
+      trail: check.number(table, "pointer-trail", path, { min: 0, max: 2000 }) ?? defaults.pointer.trail,
+    },
+    mark: {
+      style: check.oneOf(table, "style", path, MARK_STYLES) ?? defaults.mark.style,
+      colour: colourOf(check, table, "colour", path, false) ?? defaults.mark.colour,
+      colourOnLight: colourOf(check, table, "colour-on-light", path, false) ?? defaults.mark.colourOnLight,
+      // Up to 20 pixels; more would cover the text the mark is for.
+      thickness: check.number(table, "thickness", path, { min: 1, max: 20 }) ?? defaults.mark.thickness,
+      effect: check.oneOf(table, "effect", path, MARK_EFFECTS) ?? defaults.mark.effect,
+      // Up to 10 seconds, as for builds; more is taken for a typo.
+      seconds: check.number(table, "seconds", path, { min: 0, max: 10 }) ?? defaults.mark.seconds,
+    },
+    callout: {
+      placement: check.oneOf(table, "callout-placement", path, CALLOUT_PLACEMENTS) ?? defaults.callout.placement,
+      colour: colourOf(check, table, "callout-colour", path, false) ?? defaults.callout.colour,
+      background: colourOf(check, table, "callout-background", path, false) ?? defaults.callout.background,
+    },
+  };
 }
 
 /**

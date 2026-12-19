@@ -12,8 +12,9 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig(
   {
-    // Build output, the Lua plugin, and the sample project are not TypeScript sources.
-    ignores: ["**/dist/**", "**/node_modules/**", "packages/nvim/**", "examples/**"],
+    // Build output, the Lua plugin, the Android app (Kotlin, built by Gradle into its own build
+    // folders), and the sample project are not TypeScript sources.
+    ignores: ["**/dist/**", "**/node_modules/**", "packages/nvim/**", "apps/android/**", "examples/**"],
   },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,

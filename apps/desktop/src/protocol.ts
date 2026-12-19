@@ -72,9 +72,19 @@ export interface FooterRequest {
   number: number;
 }
 
+/**
+ * A picture asked for as a JPEG at a given width rather than a PNG at the canvas's full size: the
+ * phone remote's pictures of each slide (docs/remote.md, "Slide pictures"). `quality` is the
+ * JPEG's, from 0 to 100.
+ */
+export interface JpegRequest {
+  width: number;
+  quality: number;
+}
+
 export type Request =
   | ({ kind: "fit" } & PageRequest)
-  | ({ kind: "picture"; screen: number; footer?: FooterRequest } & PageRequest)
+  | ({ kind: "picture"; screen: number; footer?: FooterRequest; jpeg?: JpegRequest } & PageRequest)
   /** The whole deck as a PDF, one page per screen, footers and all. */
   /**
    * The whole deck printed as a PDF (`pdf`), or as one PNG per printed page (`sheets`). On a set
@@ -218,7 +228,7 @@ export interface PageFit {
 
 export type Reply =
   | { id: number; ok: true; fit: PageFit }
-  | { id: number; ok: true; picture: string /* a PNG, as base64 */ }
+  | { id: number; ok: true; picture: string /* a PNG, or a JPEG when `jpeg` asked for one, as base64 */ }
   | { id: number; ok: true; pdf: string /* a PDF, as base64 */; screens: number }
   | { id: number; ok: true; sheets: string[] /* PNGs, as base64, one per printed page */ }
   | { id: number; ok: true; pageTypes: PageTypeInfo[] }
@@ -240,6 +250,10 @@ export type Reply =
  *                         browser, back to the demo's terminal)
  *   demo-next-step        Page Down in a demo: put its next step on the input line
  *   demo-previous-step    Page Up in a demo: put its previous step on the input line
+ *   demo-run-step         Enter in a demo: run the step on the input line, or open its page
+ *
+ * The last three are pressed this way for the demo browser too: Page Down, Page Up and Enter in
+ * Chrome reach the server, not a presenting window, which hands them on like the tools' presses.
  *
  * Moving between slides is not here: `navigate` already does that, in the server, from the screen
  * it knows the presentation is on. These are different because what they act on lives only in the
@@ -248,6 +262,103 @@ export type Reply =
  */
 export const PRESENTING_ACTIONS = ["blank", "timing", "demo", "video", "pause", "close", "demo-next-step", "demo-previous-step", "demo-run-step"] as const;
 export type PresentingAction = (typeof PRESENTING_ACTIONS)[number];
+
+/**
+ * What the server can ask a presenting window to press (`present-action`): one of the keys above,
+ * or → and ← themselves, for the phone remote (apps/desktop/src/remote/).
+ *
+ * The server moves between slides itself for the assistant tools, a whole screen at a time. That is
+ * no use for a clicker: on a page with `build: true` → brings in one bullet at a time, and only the
+ * presenting windows know how many bullets the screen on show has, because they drew it. So the
+ * phone's next and previous are pressed in a window, as → and ← (docs/remote.md, `go`). They are
+ * kept out of PRESENTING_ACTIONS so the assistant tools' `presenting_action`, and the list of keys
+ * the remote contract names, stay as they were; the tools keep moving with show_slide.
+ */
+export type WindowPress = PresentingAction | "next" | "previous";
+
+/** The five colours the pointer can be drawn in; the theme says what each one is. */
+export const POINTER_COLOURS = ["red", "cobalt", "amber", "green", "white"] as const;
+export type PointerColour = (typeof POINTER_COLOURS)[number];
+
+/**
+ * How the phone's pointer looks (docs/remote.md, `pointer-style`): `size` from 0 to 1, between the
+ * theme's smallest and largest pointer, how long its trail lasts in milliseconds (0 to 2000), and
+ * its colour. Chosen on the phone and kept only while burfdeck is open, never written to a file.
+ */
+export interface PointerStyle {
+  size: number;
+  trail: number;
+  colour: PointerColour;
+}
+
+/**
+ * Where the phone's pointer is, passed on from the phone to the presenting windows about 60 times
+ * a second (docs/remote.md, "The pointer and drawing"). `x` and `y` are fractions, 0 to 1 across
+ * and down, of what the room's window shows in place of the slide. `kind` is the phone's: `off`
+ * hides the dot, `point` puts it at x, y; `draw` puts it there too and carries line number `stroke`
+ * on to x, y, and `lift` ends that line there. The presenting windows draw the dot and the lines
+ * over what they show (view/pointer-layer.ts), and the demo browser's page over itself
+ * (packages/server/src/page-layer.ts).
+ */
+export interface PointerAt {
+  kind: "off" | "point" | "draw" | "lift";
+  stroke: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * How long, in milliseconds, with no word of the pointer before its dot is hidden. While the
+ * pointer is on, the phone sends at least every 100 ms even when it is held still, so a silence
+ * this long means the phone has gone (out of range, its screen locked), and a dot left where it
+ * was would sit on the room's screen until somebody noticed. The remote's service hides it after
+ * this long (remote/pointer.ts), and so does each presenting window, on its own clock, so that a
+ * sender that is not the service (a test, or a script standing in for a phone) cannot leave a dot
+ * stuck either. Kept here because both sides need it, and the window may import nothing else from
+ * the main process's code.
+ */
+export const POINTER_SILENCE = 500;
+
+/**
+ * Where the lecture is in its timing plan, as the presenter view works it out and the phone remote
+ * is sent it (docs/remote.md, `timing`): how many sections the plan has; the section reached
+ * furthest, by name and place from 1 (`section` null, and the rest left out, before the first);
+ * its seconds left when this was worked out (below 0 once over); and how many seconds late it was
+ * reached against the plan (below 0 when early).
+ */
+export interface LectureTiming {
+  sections: number;
+  section: string | null;
+  index?: number;
+  left?: number;
+  late?: number;
+}
+
+/**
+ * The phone remote's state, for the window's status bar and the question "Allow a phone to drive
+ * your presentations?" (apps/desktop/src/remote/). The app's main process offers one Bluetooth
+ * service for the whole laptop and sends this through the server of the deck used last; the server
+ * keeps the latest and passes it to every window, the presenter view included, since while
+ * presenting it is the presenter view that asks. view/phone-remote.ts draws the question and the
+ * phone's state in the window's status bar and the presenter view's top bar.
+ */
+export interface RemoteStatus {
+  /**
+   * Whether the laptop offers the remote: `on`; or why not: `no-adapter` (this computer has no
+   * Bluetooth), `no-bluez` (Linux's Bluetooth service is not running), `off` (Bluetooth is turned
+   * off), or `failed` (BlueZ refused the service; `problem` says why).
+   */
+  bluetooth: "on" | "no-adapter" | "no-bluez" | "off" | "failed";
+  /** Why, in a sentence for the status bar, when not on. */
+  problem?: string;
+  /** The phones connected now that have said hello: welcomed, or waiting for the presenter's answer. */
+  phones: { address: string; name: string; state: "allowed" | "asking" }[];
+  /**
+   * The phone waiting for the presenter's answer, the one the window asks about, by its Bluetooth
+   * address and the name BlueZ has for it. While a phone waits, every phone is sent nothing else.
+   */
+  asking?: { address: string; name: string };
+}
 
 /** A live demo a page names: a remote shows that its slide has one, and whether it is set up. */
 export interface PageDemo {
@@ -269,8 +380,29 @@ export interface ShownDemo {
   step: number;
   /** How many steps the whole demo has. */
   total: number;
-  /** The slide's steps, numbered from 1 in the whole demo, as the presenter view numbers them. */
-  steps: { number: number; run?: string; open?: string; showBrowser?: boolean; note?: string; ran: boolean }[];
+  /**
+   * The slide's steps, numbered from 1 in the whole demo, as the presenter view numbers them. `kind`
+   * and `text` say what each does in the one shape a remote shows (docs/remote.md, `demo`), from
+   * `stepKind` in @burfdeck/format: `text` is the command, the web address, the text to highlight
+   * or the CSS selector, and absent for `show-browser`. The field of its own kind (`run`, `open`,
+   * `showBrowser`, `mark`, `markPage`) is there too, as the windows are sent it. `callout` is a mark
+   * step's words for the room. `found`, on a mark step that has run, says whether what it marks was
+   * there: false when the room saw nothing, and absent until the step runs.
+   */
+  steps: {
+    number: number;
+    kind: "run" | "open" | "show-browser" | "mark" | "mark-page";
+    text?: string;
+    run?: string;
+    open?: string;
+    showBrowser?: boolean;
+    mark?: string;
+    markPage?: string;
+    callout?: string;
+    note?: string;
+    ran: boolean;
+    found?: boolean;
+  }[];
   /** How many of the demo's steps belong to slides before this one, and after it. */
   before: number;
   after: number;
@@ -308,8 +440,14 @@ export interface DemoInfo {
   minutes?: number;
   /** Whether its container may reach the network. */
   network: boolean;
-  /** Its steps, in order: each a command (`run`), a web page (`open`), or the demo browser shown again (`showBrowser`). */
-  steps: { run?: string; open?: string; showBrowser?: boolean; note?: string; page?: string }[];
+  /**
+   * Its steps, in order: each a command (`run`), a web page (`open`), the demo browser shown again
+   * (`showBrowser`), or text to highlight (`mark`, or `markPage`, a CSS selector on the page), a
+   * mark perhaps with words for the room beside it (`callout`). `found`, on a mark step that has
+   * run, says whether what it marks was there when it last ran: false when the room saw nothing.
+   * Absent until the step runs.
+   */
+  steps: { run?: string; open?: string; showBrowser?: boolean; mark?: string; markPage?: string; callout?: string; note?: string; page?: string; found?: boolean }[];
   /** How many questions Setup asks for it (its `[[ask]]`s), so the window can offer to change the answers. */
   asks: number;
   /** What is wrong with its folder or demo.toml, each a sentence; empty when nothing is. */
@@ -508,6 +646,13 @@ export type ClientMessage =
   /** The assistant tools: every page type of the deck's theme, answered with `id`. */
   | { type: "page-types"; id: number; layoutSet?: string }
   /**
+   * The phone remote, from the app's main process (docs/remote.md, "Slide pictures"): a small
+   * picture of one slide, by the number its footer shows, counting every screen of the deck from
+   * 1, so spilled screens have their own. In `layoutSet`, or else the set on view, which is the one
+   * being presented. Answered with `remote-picture`, or an error with `id`.
+   */
+  | { type: "remote-picture"; id: number; slide: number; layoutSet?: string }
+  /**
    * The assistant tools: show a screen in the window and take nvim there, as a thumbnail clicked
    * in the filmstrip does, so the author and the assistant look at the same slide; while the deck
    * is being presented, the presenting windows move there too. A page by name and a screen of it
@@ -527,7 +672,7 @@ export type ClientMessage =
       slide?: number;
       move?: "next" | "previous";
       present?: "start" | "stop";
-      action?: PresentingAction;
+      action?: WindowPress;
       notes?: boolean;
     }
   /** The presenting window: one page, sent to it alone, without changing the page on show. */
@@ -586,8 +731,10 @@ export type ClientMessage =
    * happened, in a sentence for the assistant ("The room's screen is blank."). `refused` marks one
    * that can never work in this presentation (the timing plan, with no presenter view open or no
    * plan in deck.toml), which the tool answers as an error; anything else, done or not, is a note.
+   * `idle` marks a press that did nothing (no demo on the page, the last step already on the input
+   * line), so the phone remote can say why and stay quiet otherwise.
    */
-  | { type: "present-action-done"; id: number; note: string; refused?: boolean }
+  | { type: "present-action-done"; id: number; note: string; refused?: boolean; idle?: boolean }
   /**
    * A presenting window moved (to a page and a screen of it, -1 for its last), blanked the screen
    * or not, or ended: passed on to the other presenting windows, so the audience's and the
@@ -647,7 +794,36 @@ export type ClientMessage =
   /** Stop a demo's setup commands (the Setup dialog's Stop setup, or Ctrl ]): `demo` is the setup terminal's channel. */
   | { type: "demo-setup-stop"; demo: string }
   /** Run every demo's cleanup now and stop its container (Ctrl K), rather than wait for burfdeck to close. */
-  | { type: "demos-clean-up" };
+  | { type: "demos-clean-up" }
+  /**
+   * The phone remote, from the app's main process (apps/desktop/src/remote/): it says hello as
+   * `remote`, so the server knows where to send the presenter's answers (`remote-answer`).
+   */
+  | { type: "hello"; client: "remote" }
+  /** The phone remote's state, for the windows (see RemoteStatus): kept and passed to every window. */
+  | { type: "remote"; remote: RemoteStatus }
+  /**
+   * A window's answer to "Allow this phone?": the phone by its Bluetooth address, and whether to
+   * allow it. Passed to the remote, which remembers an allowed phone in remote-phones.json.
+   */
+  | { type: "remote-answer"; address: string; allow: boolean }
+  /** The phone's pointer, passed on to the presenting windows only, without waiting for anything. */
+  | ({ type: "pointer" } & PointerAt)
+  /** How the pointer looks, chosen on a phone: passed on to the presenting windows, and kept for any that open later. */
+  | ({ type: "pointer-style" } & PointerStyle)
+  /** The phone's Clear: the lines drawn from the phone go, from the presenting windows and the demo browser's page. */
+  | { type: "clear-drawing" }
+  /**
+   * The presenter view: where the lecture is in its timing plan, sent when presenting starts and
+   * when a section is reached; null with no plan. The server keeps it for the phone remote.
+   */
+  | { type: "timing"; timing: LectureTiming | null }
+  /**
+   * Whether a presenting window found the text of mark step `step` (from 0) in its copy of the
+   * demo's terminal, answering `demo-mark`. Both windows answer; the server takes the text as found
+   * when either found it, since a window that opened the demo later holds less of its past.
+   */
+  | { type: "demo-mark-found"; demo: string; step: number; found: boolean };
 
 /**
  * A lecture's timing plan as the presenter view is sent it (deck.toml's `[timing]`,
@@ -816,6 +992,12 @@ export type ServerMessage =
    */
   | { type: "picture"; id: number; page: string; screen: number; screens: number; layout: string; png: string }
   /**
+   * A slide's picture for the phone remote, answering a `remote-picture` request with its `id`:
+   * the JPEG as base64, its size in pixels, the layout set it was drawn in, and how many slides
+   * that set gives the deck, so the one asking knows how many pictures there are to make.
+   */
+  | { type: "remote-picture"; id: number; slide: number; slides: number; layoutSet: string; width: number; height: number; jpeg: string }
+  /**
    * The screen on show in the window, answering a `navigate` request with its `id`: its page by
    * name and by number (from 1), its title, which of the page's screens it is (from 0), and its
    * slide number as its footer shows it (from 1) of how many in the deck. `note` says why nothing
@@ -833,7 +1015,11 @@ export type ServerMessage =
       slides: number;
       /** The deck is being presented, and this is the screen the presenting windows show. */
       presenting: boolean;
+      /** While presenting, the presenter view is open (not when the slides are presented alone). */
+      presenterView?: boolean;
       note?: string;
+      /** Nothing moved and nothing was pressed: `note` says why (the deck's last slide, no demo on the page). */
+      idle?: boolean;
       /**
        * Only when the request asked for them (`notes: true`): the page's `::: cues` and
        * `::: notes` as the author wrote them, from the text as typed or saved, each empty when the
@@ -894,7 +1080,7 @@ export type ServerMessage =
    * what happened with `present-action-done` and the same `id`. Sent for the assistant tools'
    * `presenting_action`; the window then tells the others as it does for a key pressed in it.
    */
-  | { type: "present-action"; id: number; action: PresentingAction }
+  | { type: "present-action"; id: number; action: WindowPress }
   /**
    * The deck's demos and whether each is ready: sent on connecting when the deck has any, whenever
    * one changes (its folder, Setup, a step), and when Setup starts and ends. `setup` is how Setup
@@ -933,6 +1119,21 @@ export type ServerMessage =
   /** Cleaning up every demo at once (Ctrl K) is done: the titles of the demos whose cleanup ran. */
   | { type: "demos-cleaned-up"; demos: string[] }
   /**
+   * A command was run in a demo's terminal (Enter reached its shell), to the windows showing it,
+   * sent before the Enter does, so it arrives before anything the command prints. The window clears
+   * the marks it drew and remembers this place: a mark step searches only what was printed after
+   * it, the output of the last command run. Sent too in the middle of a replay, at the same place,
+   * so a window that opens the demo later knows where that output starts.
+   */
+  | { type: "demo-command"; demo: string }
+  /**
+   * Draw mark step `step` (from 0) on a demo's terminal, to the windows showing it: the first match
+   * of `text` on one line of the last command's output, with `callout`, the words beside it, if the
+   * step has them. How it is drawn is the theme's `[marks]`. Each window answers with
+   * `demo-mark-found`. Sent again, after the replay, to a window that opens the demo later.
+   */
+  | { type: "demo-mark"; demo: string; step: number; text: string; callout?: string }
+  /**
    * For nvim: put the cursor on `line` of `file`, opening it if another file is open. Sent when the
    * author clicks a problem in the window's fit report.
    */
@@ -942,4 +1143,26 @@ export type ServerMessage =
    * answers a report or picture request, so the one who asked gets it. `demo` names the demo a
    * presenting window could not open, so it can say so where the terminal would have been.
    */
-  | { type: "error"; page?: string; id?: number; demo?: string; message: string };
+  | { type: "error"; page?: string; id?: number; demo?: string; message: string }
+  /** The phone remote's state (see RemoteStatus), sent on connecting once known, and on every change. */
+  | { type: "remote"; remote: RemoteStatus }
+  /**
+   * To the remote: how many presenting windows are open, and whether one is the presenter view,
+   * when that changes. Presenting starting or ending is otherwise said to nobody outside the
+   * presenting windows, and the phone must hear of it at once.
+   */
+  | { type: "presenters"; windows: number; presenterView: boolean }
+  /** To the remote: a window's answer to "Allow this phone?" (the client message of the same name). */
+  | { type: "remote-answer"; address: string; allow: boolean }
+  /** To the presenting windows: the phone's pointer (see PointerAt), which they draw over what they show. */
+  | ({ type: "pointer" } & PointerAt)
+  /** To the presenting windows: how the pointer looks, on every change and on connecting once a phone has set it. */
+  | ({ type: "pointer-style" } & PointerStyle)
+  /** To the presenting windows: the phone's Clear, so the lines drawn from it go. */
+  | { type: "clear-drawing" }
+  /**
+   * Where the lecture is in its timing plan, as the presenter view last said, with `left` brought
+   * up to now; null when not presenting, with no presenter view, or with no plan. Sent on
+   * connecting and on every change, for the phone remote.
+   */
+  | { type: "timing"; timing: LectureTiming | null };

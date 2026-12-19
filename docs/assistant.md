@@ -4,7 +4,7 @@ How do I let an AI assistant, such as Claude Code, check a burfdeck deck and loo
 
 burfdeck comes with an MCP server: a set of tools an assistant asks questions of. The burfdeck
 app offers them while it is open, and an assistant connects to them with one line of
-configuration. Its tools come in two kinds.
+configuration. Its tools come in three kinds.
 
 Three look at the deck. `list_page_types` says, before anything is written, which page types the
 theme offers and roughly how much each of their boxes holds. `check_deck` reports how every page
@@ -19,6 +19,10 @@ for a rehearsal the assistant can step through, and `presenting_action` presses 
 windows' other keys: blank the screen, show the timing plan, open a live demo and step it, play
 a video, and go back to the slide. Together they let another program drive a whole lecture, as
 "Driving a presentation from another program" below shows.
+
+One teaches. `read_guide` gives burfdeck's guide to writing a deck, a section at a time, so an
+assistant new to burfdeck learns how pages, boxes, notes, demos and the timing plan are written
+without being told each time. "What an assistant is told" below says more.
 
 The assistant still changes a deck the way you do: by editing its markdown files. No tool
 changes a file. They report on the files as they are, and draw them exactly as the app, the
@@ -134,6 +138,7 @@ too: a burfdeck started with `pnpm serve` cannot open the presenting windows, an
 | `presenting_action` | While presenting, does what one of the presenting windows' keys does, and says what happened (or why nothing did: no demo on this page, the last step already on the line), then the slide on show. Refused when the deck is not being presented, and for `timing` when there is no presenter view or no timing plan | `action`: `blank` (B, blank the room's screen or bring it back), `timing` (T, the timing plan in the presenter view, or the next slide again), `demo` (D, the page's next live demo), `video` (V, the slide's next video), `pause` (K, pause or play the video), `close` (Ctrl ], from a demo or video back to the slide, or from the demo browser back to the demo's terminal), `demo-next-step` and `demo-previous-step` (Page Down and Page Up in a demo: the next or previous step onto its input line, not run), `demo-run-step` (Enter in a demo: runs what is on the input line, or opens the step's web page; it does not move on) |
 | `list_decks` | Every deck in the project (the folder holding `layouts/` and `themes/`): its folder and title, with the one the tools are on marked | Nothing |
 | `open_deck` | Opens burfdeck's window on a deck, with nvim beside it, unless it is open already. Another deck than the tools' own becomes theirs for the rest of the session: every tool works on it from then on | `deck`: its folder, as `list_decks` gives it or in full; the tools' own deck unless given |
+| `read_guide` | The authoring guide ([authoring.md](authoring.md)): without `section`, its opening and the list of its sections; with one, that section. Needs no deck | `section`: a section's name as the list gives it (`when-a-page-spills`), its heading, or the start of its name; `guide`: `authoring` unless given, or `file-formats` for [file-formats.md](file-formats.md), whose sections can also be named by their number (`7`) |
 
 Pages are named by their file name without `.md`, and numbered from 1 in the deck's order, as
 `check_deck` lists them.
@@ -181,6 +186,59 @@ not put the next one there, so a remote that wants "run, then the next" presses
 requests from web pages (see "Who can reach the address" above), so a phone's browser cannot
 call it directly. The dashboard needs a small program on the presenting computer that receives
 its presses and passes them on, with no `Origin` header.
+
+burfdeck's own phone remote, an Android app, does not use this address: it talks to the app over
+Bluetooth, with messages of its own that are sent to the phone the moment the slide changes
+([remote.md](remote.md)).
+
+## What an assistant is told
+
+**When it connects**, the tools send a short briefing, which the MCP standard calls the server's
+instructions and which an assistant such as Claude Code puts in front of its model before any tool
+is called. Each tool's description says how to use that tool, but nothing gave the whole picture,
+so an assistant used to find the rules by trial and error. The briefing is about 300 words
+(`packages/mcp/src/instructions.ts`), and says:
+
+- what a deck is: a folder with `deck.toml` and one markdown file per page, in a project with
+  `layouts/` and `themes/`, and that no tool changes a file;
+- the rules: the files are the only source of truth, so a deck is changed by editing them; a
+  page's front matter holds only `type` and `build: true`, never a font, size, colour, position,
+  layout or transition; a spilled page's extra screens exist only in burfdeck and are never
+  written into the markdown; fonts, pictures and videos come from the repository, never the web;
+  a new page needs its file and its line in `pages`; and the author commits;
+- the working loop: `list_page_types` before writing, then the markdown, then `check_deck`, then
+  `render_slide` only for pages the report flags or that were changed, because a picture costs
+  far more than the report;
+- that `read_guide` holds the rest.
+
+**The guide** is [authoring.md](authoring.md), the same document a person reads: a deck from
+nothing, step by step, then a section each on the deck folder, pages and page types, boxes, cues
+and notes, builds, pictures and video, live demos and their mark steps, the timing plan, layout
+sets, reading `check_deck`, what to do when a page spills, and the rules. `read_guide` gives it a
+section at a time, named from its `##` headings, so an assistant fixing one spilled page reads
+only "When a page spills". A test reads every example in the guide as burfdeck reads it, so the
+guide cannot drift from what burfdeck accepts.
+
+**The guides are also resources**, for an assistant or a person that browses them:
+`burfdeck://guide/authoring` and `burfdeck://guide/file-formats` whole, and each section on its
+own, as `burfdeck://guide/authoring/live-demos`.
+
+**Two prompts** start the most common jobs with the steps written out. In Claude Code they are
+slash commands, `/mcp__burfdeck__new_deck` and `/mcp__burfdeck__review_deck`.
+
+- `new_deck` takes the `topic`, and optionally the `audience` and the length in `minutes`. Its
+  steps: read the guide's first section, find the project, plan the pages (one to two minutes
+  each), write the deck file and the title page and open the deck, write the rest to the page
+  types' amounts, check and fix, look only where needed, add a timing plan for the minutes given,
+  and report without committing.
+- `review_deck` takes an optional `layout_set`. Its steps: check the deck, fix every problem by
+  line, cut or split every page on three or more screens (and on two, unless it is meant to be
+  long), cut pages crowded down to their smallest size, write notes for pages that have none, and
+  check again.
+
+**With no network, and with no copy of burfdeck's source.** The guides are built into the app, so
+the AppImage's tools give them offline. The tools over standard input run from a burfdeck
+checkout, and read them from its `docs/` folder.
 
 ## How an assistant should use them
 

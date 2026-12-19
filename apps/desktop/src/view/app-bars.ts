@@ -4,8 +4,9 @@
 // The title bar names the deck and where it sits in its git repository, with the branch and how
 // many files have changed (an amber dot when any have), and a button to present. The status bar
 // says whether the engine (the server) is connected and on which port, how many problems the deck
-// has (clicking goes to the next page with some), whether an assistant is connected, and the
-// theme, layout set and the deck's size in pages and screens.
+// has (clicking goes to the next page with some), the phone remote's state (phone-remote.ts),
+// whether an assistant is connected, and the theme, layout set and the deck's size in pages and
+// screens.
 //
 // Everything here is read-only: git's state comes from the server, which only ever reads it.
 // The design's search box opens search.ts (issue 115), and its Export button the Export dialog
@@ -118,6 +119,14 @@ export class AppBars {
     this.status.append(this.engine, this.problems, element("span", "spacer"), this.assistant, this.theme, this.size);
     this.connected(false);
     this.setStatus({ type: "status", assistants: 0 });
+  }
+
+  /**
+   * Puts the phone remote's state (phone-remote.ts) in the status bar, before the assistant's, where
+   * the design has it. It is made and kept up to date there, with the question it goes with.
+   */
+  placePhone(item: HTMLElement): void {
+    this.assistant.before(item);
   }
 
   /** Whether the window is connected to the server. */

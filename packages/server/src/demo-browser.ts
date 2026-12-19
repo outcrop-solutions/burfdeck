@@ -25,7 +25,12 @@
 // presenter's GitHub account; a pipe is open to burfdeck alone.
 //
 // Ctrl ] in the browser comes back to the demo, as it does from the terminal to the slide: a small
-// script in each page Chrome shows tells burfdeck of it, and of where the mouse is.
+// script in each page Chrome shows tells burfdeck of it, and of where the mouse is. The same script
+// keeps Page Down, Page Up and Enter from the page and tells burfdeck of them too, so the presenter
+// steps through the demo and runs its steps from Chrome as from the terminal (the script, below,
+// says why and which keys). A second script
+// in each page is the layer burfdeck draws a demo's marks and the phone's pointer in (page-layer.ts),
+// so the presenter's Chrome and the room's copy of it show them alike.
 //
 // Coming back to the terminal leaves Chrome running rather than closing it. Some demos have an
 // agent in the terminal working on a page the browser has open: Claude Code changing a design in
@@ -44,6 +49,7 @@ import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Readable, Writable } from "node:stream";
+import { PAGE_LAYER } from "./page-layer.js";
 
 /** Where on the desktop a screen is, in the desktop's coordinates. */
 export interface ScreenPlace {
@@ -53,6 +59,9 @@ export interface ScreenPlace {
   height: number;
 }
 
+/** A demo key pressed in the page: Page Down, Page Up or Enter. */
+export type StepKey = "next" | "previous" | "run";
+
 /** What the demo browser tells whoever opened it. */
 export interface DemoBrowserEvents {
   /** A new picture of the page on show: a JPEG, as base64, and its size in pixels. */
@@ -61,6 +70,11 @@ export interface DemoBrowserEvents {
   pointer(at: { x: number; y: number } | undefined): void;
   /** Ctrl ] was pressed in the browser: back to the demo's terminal. */
   back(): void;
+  /**
+   * Page Down (`next`), Page Up (`previous`) or Enter (`run`) was pressed alone in the page, and
+   * kept from it: do what the key does on the demo's terminal. Only when `stepKeys` is set.
+   */
+  step(key: StepKey): void;
   /** The browser closed, by itself, by Alt F4, or because it was told to. */
   closed(): void;
 }
@@ -78,6 +92,12 @@ export interface DemoBrowserOptions {
   frameSize?: { width: number; height: number };
   /** With no window at all, for the tests. */
   headless?: boolean;
+  /**
+   * Whether Page Down, Page Up and Enter drive the demo rather than the page (`step` in the
+   * events): true for a browser showing a demo's page, false (the default) for the browser opened
+   * to sign in, where Enter has to reach the sign-in form.
+   */
+  stepKeys?: boolean;
 }
 
 /** The programs tried, in order, for the demo browser, when BURFDECK_BROWSER does not name one. */
@@ -101,11 +121,33 @@ export function findChrome(environment: NodeJS.ProcessEnv = process.env): string
  * The script put in every page the demo browser shows. It tells burfdeck where the mouse is (at
  * most once a frame), that it left the page, and Ctrl ], through a function Chrome gives the page
  * for this, `__burfdeck`. It runs again in each new page, so it guards against running twice in one.
+ *
+ * With `stepKeys`, it also keeps Page Down, Page Up and Enter from the page and tells burfdeck,
+ * which steps the demo on, back, or runs the step on show, as the same keys do on the terminal.
+ * Before, every key but Ctrl ] was the page's, so that a page's forms and buttons worked as usual;
+ * but Page Down then scrolled the page instead of moving to the next step, and marking the page
+ * meant Ctrl ] back to the terminal, Page Down there, and Enter to bring the page back marked. A
+ * presenter's clicker sends Page Down and Page Up too. A form that needs Enter is clicked instead
+ * (issue 266).
+ *
+ * Only the keys pressed alone are taken. Shift with a Page key is left to the page, as it scrolls
+ * the terminal rather than stepping (view/demo-keys.ts), and Shift Enter, Ctrl Enter and Alt Enter
+ * are left too, since they mean something else to a page (a new line in a box of text, sending a
+ * message). The arrow keys, Space and the wheel still scroll the page. Enter pressed while an input
+ * method is still putting a character together (Chinese or Japanese typing, say) is the input
+ * method's, not a step. A held key repeats, as it does on the terminal.
+ *
+ * The listeners are on the window, in the capturing phase, and this script is put in before the
+ * page's own, so they hear every key first; stopping the key there keeps it from every listener
+ * the page has. The key's release is kept from the page too, for a key whose press was kept, so a
+ * page that acts when Enter comes up does not act on a step's Enter. Keys typed in a frame inside
+ * the page (an embedded editor) go to that frame and are not seen here.
  */
-const WATCH = `(() => {
+const watch = (stepKeys: boolean): string => `(() => {
   if (window.__burfdeckWatching) return;
   window.__burfdeckWatching = true;
   const tell = (message) => { try { window.__burfdeck(JSON.stringify(message)); } catch {} };
+  const stepKeys = ${stepKeys ? "true" : "false"};
   let queued;
   addEventListener("mousemove", (event) => {
     const first = queued === undefined;
@@ -113,12 +155,32 @@ const WATCH = `(() => {
     if (first) requestAnimationFrame(() => { tell(queued); queued = undefined; });
   }, { capture: true, passive: true });
   addEventListener("mouseout", (event) => { if (event.relatedTarget === null) tell({ at: "left" }); }, true);
+  const kept = new Set();
+  const stepKey = (event) => {
+    if (!stepKeys || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return undefined;
+    if (event.key === "PageDown") return "next";
+    if (event.key === "PageUp") return "previous";
+    if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) return "run";
+    return undefined;
+  };
   addEventListener("keydown", (event) => {
     if (event.ctrlKey && event.code === "BracketRight") {
       event.preventDefault();
       event.stopImmediatePropagation();
       tell({ at: "back" });
+      return;
     }
+    const key = stepKey(event);
+    if (key === undefined) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    kept.add(event.code);
+    tell({ at: "step", key });
+  }, true);
+  addEventListener("keyup", (event) => {
+    if (!kept.delete(event.code)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }, true);
 })();`;
 
@@ -218,6 +280,22 @@ export class DemoBrowser {
     return this.pages.length;
   }
 
+  /**
+   * Runs `expression` in the page on show (the tab shown to the room), waiting for it when it gives
+   * a promise, and answers its value. Throws when the browser is not running, when the expression
+   * throws, and when the page goes away before it has answered (a link followed meanwhile).
+   */
+  async evaluate(expression: string): Promise<unknown> {
+    const page = this.pages.at(-1);
+    if (page === undefined) throw new Error("The demo browser has no page open.");
+    const answer = (await this.call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, page.sessionId)) as {
+      result?: { value?: unknown };
+      exceptionDetails?: { text?: string; exception?: { description?: string } };
+    };
+    if (answer.exceptionDetails !== undefined) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text ?? "The page's script failed.");
+    return answer.result?.value;
+  }
+
   /** Closes Chrome, and waits for it to end (forcing it after three seconds). */
   async close(): Promise<void> {
     const child = this.child;
@@ -309,8 +387,12 @@ export class DemoBrowser {
     await this.call("Runtime.enable", {}, sessionId);
     await this.call("Runtime.addBinding", { name: "__burfdeck" }, sessionId);
     await this.call("Page.enable", {}, sessionId);
-    await this.call("Page.addScriptToEvaluateOnNewDocument", { source: WATCH }, sessionId);
-    await this.call("Runtime.evaluate", { expression: WATCH }, sessionId).catch(() => undefined);
+    const watching = watch(this.options.stepKeys === true);
+    await this.call("Page.addScriptToEvaluateOnNewDocument", { source: watching }, sessionId);
+    await this.call("Runtime.evaluate", { expression: watching }, sessionId).catch(() => undefined);
+    // The layer marks are drawn in: in every page this tab goes to from now on, and in this one.
+    await this.call("Page.addScriptToEvaluateOnNewDocument", { source: PAGE_LAYER }, sessionId);
+    await this.call("Runtime.evaluate", { expression: PAGE_LAYER }, sessionId).catch(() => undefined);
     if (before !== undefined) await this.call("Page.stopScreencast", {}, before.sessionId).catch(() => undefined);
     await this.screencast(sessionId);
   }
@@ -347,15 +429,16 @@ export class DemoBrowser {
         return;
       }
       case "Runtime.bindingCalled": {
-        // Only the tab shown to the room says where the mouse is.
+        // Only the tab shown to the room says where the mouse is, or presses a key burfdeck acts on.
         if (params.name !== "__burfdeck" || message.sessionId !== this.pages.at(-1)?.sessionId) return;
-        let told: { at?: string; x?: number; y?: number };
+        let told: { at?: string; x?: number; y?: number; key?: string };
         try {
           told = JSON.parse(params.payload as string) as typeof told;
         } catch {
           return;
         }
         if (told.at === "back") this.events.back();
+        else if (told.at === "step" && this.options.stepKeys === true && (told.key === "next" || told.key === "previous" || told.key === "run")) this.events.step(told.key);
         else if (told.at === "left") this.events.pointer(undefined);
         else if (told.at === "pointer" && typeof told.x === "number" && typeof told.y === "number") this.events.pointer({ x: told.x, y: told.y });
         return;

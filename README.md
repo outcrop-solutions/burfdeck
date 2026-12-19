@@ -27,6 +27,10 @@ chmod +x burfdeck-*.AppImage && ./burfdeck-*.AppImage
 Beside each AppImage is a `.sha256` file; `sha256sum -c burfdeck-<version>.AppImage.sha256` checks
 the download arrived whole.
 
+To drive a lecture from an Android phone (13 or newer), over Bluetooth, the same page carries the
+phone app, `burfdeck-remote-<version>.apk`. Open it on the phone to install it;
+[docs/remote.md](docs/remote.md), "Installing the app", says more.
+
 You can also make the AppImage yourself from this repository, or run the app straight from it. Both need Node 24 or newer, pnpm, and what it takes to
 compile a small native part: make, a C++ compiler and Python.
 

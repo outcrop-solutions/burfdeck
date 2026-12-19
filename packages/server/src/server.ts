@@ -38,13 +38,14 @@
 // browser on the same computer cannot read a deck through it.
 import { projectFolder, startMeasurer, themeIn, type Measurer } from "@burfdeck/desktop";
 import { exportDeck } from "@burfdeck/desktop/export";
-import { DEFAULT_PORT, themeFamily, type ClientMessage, type LayoutSetInput, type PageFit, type PageReport, type PageDemo, type PageTypeInfo, type PresentingAction, type ProjectInput, type ServerMessage, type ShownDemo, type ThemeInput, type TimingPlan } from "@burfdeck/desktop/protocol";
+import { DEFAULT_PORT, themeFamily, type ClientMessage, type LayoutSetInput, type PageFit, type PageReport, type PageDemo, type PageTypeInfo, type ProjectInput, type ServerMessage, type ShownDemo, type ThemeInput, type TimingPlan, type LectureTiming, type PointerStyle, type RemoteStatus, type WindowPress } from "@burfdeck/desktop/protocol";
 import {
   addPageLine,
   boxMarkdown,
   checkCompatibility,
   checkPage,
   demosOf,
+  marksFor,
   mediaFile,
   newPageText,
   readDeck,
@@ -52,6 +53,7 @@ import {
   readLayoutSet,
   readPage,
   readTheme,
+  stepKind,
   stepsForPage,
   themeExtends,
   type Compatibility,
@@ -128,6 +130,7 @@ const DEMO_MESSAGES: readonly string[] = [
   "demo-browser-sign-in",
   "demo-setup-stop",
   "demos-clean-up",
+  "demo-mark-found",
 ] satisfies DemoMessage["type"][];
 /** A message about the deck's demos, for handleDemo. */
 const isDemoMessage = (message: ClientMessage): message is DemoMessage => DEMO_MESSAGES.includes(message.type);
@@ -210,6 +213,38 @@ interface Project {
 
 /** The presentation canvas, for a set whose set.toml has never been read. */
 const PRESENTATION_CANVAS = { width: 1920, height: 1080 };
+
+/**
+ * How the phone remote's slide pictures are drawn (docs/remote.md, "Slide pictures"): 720 pixels
+ * wide, which is about as wide as a phone shows a slide held either way, as JPEGs of quality 90.
+ *
+ * Every byte of a picture crosses Bluetooth at about 75 KB a second, so the quality is a trade
+ * between sharp letters and how soon the whole deck has reached the phone. Measured on the sample
+ * decks' 103 slides: quality 90 gives 31 to 44 KB a slide on average (54 KB at most), so the 35
+ * slides of the sample lecture are about 1.1 MB, some 15 seconds. Quality 75 saves a quarter of
+ * that, but leaves visible smudges around small text; above 90 the pictures grow faster than they
+ * improve (95 is a fifth bigger again).
+ */
+const REMOTE_PICTURE = { width: 720, quality: 90 };
+
+/**
+ * A JPEG's width and height, from its frame header (the SOF marker), so the phone is told the
+ * size Chromium actually drew rather than one worked out here, which could be a pixel off when the
+ * canvas does not scale to 720 evenly (an A4 page does not).
+ */
+function jpegSize(jpeg: Buffer): { width: number; height: number } {
+  let at = 2;
+  while (at + 9 < jpeg.length) {
+    if (jpeg[at] !== 0xff) throw new Error("The measurer's picture is not a JPEG.");
+    const marker = jpeg[at + 1] ?? 0;
+    // SOF0 to SOF15, without DHT (C4), JPG (C8) and DAC (CC), which share the range.
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: jpeg.readUInt16BE(at + 5), width: jpeg.readUInt16BE(at + 7) };
+    }
+    at += 2 + jpeg.readUInt16BE(at + 2);
+  }
+  throw new Error("The measurer's picture has no size in it.");
+}
 
 /**
  * One layout set, `layouts/<set>/` in `project`: its set.toml's canvas and each layout file. A
@@ -391,8 +426,31 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   // first (`pressInWindow`, below): only the presenter view has the timing plan.
   const presenterViews = new Set<WebSocket>();
   // The key presses handed to a presenting window and not yet answered, by the id sent with them.
-  const pressing = new Map<number, { window: WebSocket; answered: (answer: { note: string; refused?: boolean } | Error) => void }>();
+  const pressing = new Map<number, { window: WebSocket; answered: (answer: { note: string; refused?: boolean; idle?: boolean } | Error) => void }>();
   let presses = 0;
+  // The phone remote (the app's main process, apps/desktop/src/remote/): its connections, which
+  // the presenter's answers to "Allow this phone?" go to, and its state as it last said, which
+  // every window is sent on connecting. The server knows nothing of Bluetooth; it only passes
+  // these on, because the windows that show them (the presenter view in particular) are other
+  // processes that already talk to this server and to nothing else.
+  const remotes = new Set<WebSocket>();
+  let remoteStatus: RemoteStatus | undefined;
+  // How the phone's pointer looks, as a phone last set it, for a presenting window that opens later.
+  let pointerStyle: PointerStyle | undefined;
+  // Where the lecture is in its timing plan, as the presenter view last said, and when it said so:
+  // `left` is brought up to the moment it is passed on. Only the presenter view works the timing
+  // out (view/timing.ts), and it says so only when a section is reached, not every second.
+  let timing: { timing: LectureTiming; at: number } | undefined;
+  /** Tells the remote how many presenting windows there are, as they open and close. */
+  const tellRemotes = (): void => {
+    const message: ServerMessage = { type: "presenters", windows: presenters.size, presenterView: [...presenterViews].some((each) => presenters.has(each)) };
+    for (const each of remotes) send(each, message);
+  };
+  const timingMessage = (): ServerMessage => {
+    if (timing === undefined) return { type: "timing", timing: null };
+    const { left } = timing.timing;
+    return { type: "timing", timing: left === undefined ? timing.timing : { ...timing.timing, left: Math.round(left - (Date.now() - timing.at) / 1000) } };
+  };
   const measurer = options.measurer ?? (await startMeasurer());
 
   // The WebSocket server, for this computer only.
@@ -427,8 +485,16 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       ...(options.settings === undefined ? {} : { settings: options.settings }),
       ...(options.browser === undefined ? {} : { browser: options.browser }),
       pages: () => deck.pages,
+      marks: () => marksFor(project.theme),
     },
-    { send, broadcast },
+    {
+      send,
+      broadcast,
+      // Page Down, Page Up and Enter in the demo browser go the way the phone's step keys do, into a
+      // presenting window (DemoClients.press says why). Nobody is waiting for the answer, and a
+      // press that fails (no presenting window left) has nothing to say it to.
+      press: (action) => void pressInWindow(action).catch(() => undefined),
+    },
   );
   await demos.read();
 
@@ -740,6 +806,39 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   };
 
   /**
+   * A slide's picture for the phone remote (docs/remote.md, "Slide pictures"): slide `slide` (from
+   * 1, as its footer numbers it) of `layoutSet`, drawn by the measurer exactly as `picture` draws it
+   * for render_slide and as the export does, footer included, but REMOTE_PICTURE's width as a JPEG.
+   *
+   * The slide is found by counting every page's screens in that set, so a page that spilled has a
+   * picture for each of its screens, numbered as the room sees them. Every page is fitted first;
+   * while presenting they all are already, so this costs only the drawing, about 85 ms a slide on
+   * the sample lecture.
+   *
+   * It uses the server's own measurer, not one of its own as an export does. The app asks for one
+   * picture at a time, so a page typed meanwhile waits for at most one picture, and a second
+   * measurer would cost a second Chromium for the length of every presentation.
+   */
+  const remotePicture = async (slide: number, layoutSet: string): Promise<Extract<ServerMessage, { type: "remote-picture" }>> => {
+    usableSet(layoutSet);
+    const fitted: { page: string; fit: PageFit }[] = [];
+    for (const page of deck.pages) fitted.push({ page, fit: await fitOf(page, textOf(page), layoutSet) });
+    const slides = fitted.reduce((sum, { fit }) => sum + fit.screens.length, 0);
+    if (!Number.isInteger(slide) || slide < 1 || slide > slides) throw new Error(`The deck has ${slides === 1 ? "1 slide" : `${slides} slides`} in the ${layoutSet} layout set; there is no slide ${slide}.`);
+    let before = 0;
+    for (const { page, fit } of fitted) {
+      if (slide > before + fit.screens.length) {
+        before += fit.screens.length;
+        continue;
+      }
+      const footer = { ...(deck.footer === undefined ? {} : { words: deck.footer }), number: slide };
+      const jpeg = await measurer.picture({ deck: folder, page, text: textOf(page), screen: slide - before - 1, footer, project: projectInput(layoutSet), jpeg: REMOTE_PICTURE });
+      return { type: "remote-picture", id: 0, slide, slides, layoutSet, ...jpegSize(jpeg), jpeg: jpeg.toString("base64") };
+    }
+    throw new Error(`Slide ${slide} could not be found.`);
+  };
+
+  /**
    * Every page type of the deck's theme, and roughly how much each box holds, as the measurer
    * works them out in the theme's own fonts. Worked out again on every request: it takes a moment,
    * and is asked for once before an assistant starts writing, not as it types.
@@ -855,7 +954,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
    * slides presented alone, the room's window is. A window that does not answer within 10 seconds
    * (one built before it knew the message, say) is reported rather than waited on for ever.
    */
-  const pressInWindow = (action: PresentingAction): Promise<{ note: string; refused?: boolean }> => {
+  const pressInWindow = (action: WindowPress): Promise<{ note: string; refused?: boolean; idle?: boolean }> => {
     const window = [...presenterViews].find((each) => presenters.has(each)) ?? [...presenters][0];
     if (window === undefined) return Promise.reject(new Error("The deck is not being presented: start_presenting first."));
     const id = ++presses;
@@ -894,6 +993,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
     // same time would race with them. The answer is the slide on show afterwards, with what the
     // window did as its note.
     let pressed: string | undefined;
+    let idle = false;
     if (request.action !== undefined) {
       if (request.page !== undefined || request.slide !== undefined || request.move !== undefined || request.present !== undefined) {
         throw new Error("A presenting window's key goes alone, without a slide to move to or presenting to start or stop.");
@@ -902,6 +1002,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       const answer = await pressInWindow(request.action);
       if (answer.refused === true) throw new Error(answer.note);
       pressed = answer.note;
+      idle = answer.idle === true;
     }
     // Refused before anything moves.
     if (request.present === "start" && options.present === undefined) {
@@ -1018,7 +1119,10 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       slide,
       slides,
       presenting: presenting || request.present === "start",
+      ...(presenting && presenterViews.size > 0 ? { presenterView: true } : {}),
       ...(note === undefined && pressed === undefined ? {} : { note: note ?? pressed }),
+      // A move that hit either end of the deck, or a press the window could do nothing with.
+      ...(note !== undefined || idle ? { idle: true } : {}),
       ...(request.notes === true ? { cues: boxMarkdown(read, text, "cues"), notes: boxMarkdown(read, text, "notes") } : {}),
       ...(shownDemo === undefined ? {} : { demo: shownDemo }),
       ...(pageDemos.length === 0 ? {} : { pageDemos }),
@@ -1055,14 +1159,20 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       step: info.step,
       total: info.steps.length,
       steps: listed.map((index) => {
-        const { run, open, showBrowser, note } = info.steps[index] ?? {};
+        const step = info.steps[index] ?? {};
+        const { run, open, showBrowser, mark, markPage, callout, note, found } = step;
         return {
           number: index + 1,
+          ...stepKind(step),
           ...(run === undefined ? {} : { run }),
           ...(open === undefined ? {} : { open }),
           ...(showBrowser === true ? { showBrowser } : {}),
+          ...(mark === undefined ? {} : { mark }),
+          ...(markPage === undefined ? {} : { markPage }),
+          ...(callout === undefined ? {} : { callout }),
           ...(note === undefined ? {} : { note }),
           ran: ran.has(index),
+          ...(found === undefined ? {} : { found }),
         };
       }),
       before: grouped ? (listed[0] ?? 0) : 0,
@@ -1155,6 +1265,9 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       case "demo-setup-stop":
         demos.stopSetup(message.demo);
         return;
+      case "demo-mark-found":
+        demos.markFound(message.demo, message.step, message.found);
+        return;
     }
   };
 
@@ -1163,11 +1276,20 @@ export async function startServer(options: ServerOptions): Promise<Server> {
     send(socket, statusMessage());
     if (demos.any()) send(socket, demos.message());
     if (current !== undefined) void show(current, socket);
+    if (remoteStatus !== undefined) send(socket, { type: "remote", remote: remoteStatus });
+    if (timing !== undefined) send(socket, timingMessage());
     socket.on("close", () => {
       demos.leave(socket);
+      remotes.delete(socket);
+      // The presenter view keeps the timing plan; with it gone, there is no timing to give.
+      if (presenterViews.has(socket) && timing !== undefined) {
+        timing = undefined;
+        broadcast(timingMessage());
+      }
       if (assistants.delete(socket)) broadcast(statusMessage());
       presenterViews.delete(socket);
       for (const press of pressing.values()) if (press.window === socket) press.answered(new Error("The presenting window closed before it said what it did."));
+      const wasPresenting = presenters.has(socket);
       if (presenters.delete(socket) && presenters.size === 0) {
         presentingAt = undefined;
         presentingDemo = undefined;
@@ -1175,6 +1297,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         // hidden while the presenter is in a demo's terminal, closes now.
         demos.closeBrowser().catch(() => undefined);
       }
+      if (wasPresenting) tellRemotes();
       for (const [page, by] of typedBy) {
         if (by !== socket) continue;
         typed.delete(page);
@@ -1211,8 +1334,12 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         if (message.client === "assistant") {
           assistants.add(socket);
           broadcast(statusMessage());
+        } else if (message.client === "remote") {
+          remotes.add(socket);
+          tellRemotes();
         } else if (message.client === "presenting") {
           presenters.add(socket);
+          if (pointerStyle !== undefined) send(socket, { type: "pointer-style", ...pointerStyle });
           if (message.role === "presenter") presenterViews.add(socket);
           if (presentingAt === undefined && message.page !== undefined && deck.pages.includes(message.page)) {
             presentingAt = { page: message.page, screen: message.screen ?? 0 };
@@ -1220,7 +1347,40 @@ export async function startServer(options: ServerOptions): Promise<Server> {
             // Opened by the assistant tools on a later screen of a page: on to it, now this window can hear.
             send(socket, { type: "presenting", page: presentingAt.page, screen: presentingAt.screen, blank: false });
           }
+          tellRemotes();
         }
+        return;
+      }
+      if (message.type === "pointer" || message.type === "pointer-style") {
+        // The phone's pointer, about 60 times a second while it is on: to the presenting windows
+        // alone, which draw it (apps/desktop/src/view/pointer-layer.ts), and not to nvim or the
+        // window beside it, which would only throw it away. Never answered: the newest position
+        // wins, so nothing waits on one.
+        if (message.type === "pointer-style") pointerStyle = { size: message.size, trail: message.trail, colour: message.colour };
+        for (const each of presenters) send(each, message);
+        // Over the demo browser, the dot is drawn in the web page itself instead (page-layer.ts).
+        if (message.type === "pointer") demos.pointer({ kind: message.kind, stroke: message.stroke, x: message.x, y: message.y }, pointerStyle, presentingDemo);
+        return;
+      }
+      if (message.type === "clear-drawing") {
+        // The phone's Clear: the lines drawn from it go from both presenting windows, and from the
+        // demo browser's page, where they are drawn while it is on show.
+        for (const each of presenters) send(each, message);
+        demos.clearDrawing();
+        return;
+      }
+      if (message.type === "remote") {
+        remoteStatus = message.remote;
+        broadcast(message);
+        return;
+      }
+      if (message.type === "remote-answer") {
+        for (const each of remotes) send(each, message);
+        return;
+      }
+      if (message.type === "timing") {
+        timing = message.timing === null ? undefined : { timing: message.timing, at: Date.now() };
+        broadcast(timingMessage());
         return;
       }
       if (message.type === "goto") {
@@ -1308,7 +1468,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       if (message.type === "present-action-done") {
         // A presenting window did what the assistant tools asked (`pressInWindow`).
         const press = pressing.get(message.id);
-        if (press?.window === socket) press.answered({ note: message.note, ...(message.refused === true ? { refused: true } : {}) });
+        if (press?.window === socket) press.answered({ note: message.note, ...(message.refused === true ? { refused: true } : {}), ...(message.idle === true ? { idle: true } : {}) });
         return;
       }
       if (message.type === "navigate") {
@@ -1374,6 +1534,20 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         answer.then(
           (reply) => {
             send(socket, reply);
+          },
+          (error: unknown) => {
+            send(socket, { type: "error", id, message: error instanceof Error ? error.message : String(error) });
+          },
+        );
+        return;
+      }
+      if (message.type === "remote-picture") {
+        // The phone remote's pictures, asked for by the app's main process one slide at a time,
+        // in the set being presented unless it names another.
+        const { id } = message;
+        remotePicture(message.slide, message.layoutSet ?? viewing).then(
+          (picture) => {
+            send(socket, { ...picture, id });
           },
           (error: unknown) => {
             send(socket, { type: "error", id, message: error instanceof Error ? error.message : String(error) });

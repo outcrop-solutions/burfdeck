@@ -49,6 +49,7 @@ import { startPresenting } from "./present.js";
 import { AppBars } from "./app-bars.js";
 import { ExportDialog } from "./export-dialog.js";
 import { DemoSetupDialog } from "./demo-setup-dialog.js";
+import { PhoneRemote } from "./phone-remote.js";
 import { Filmstrip } from "./filmstrip.js";
 import { fitReportPanel } from "./fit-report.js";
 import { startTerminalPanel } from "./terminal.js";
@@ -505,6 +506,8 @@ function ask<T extends ServerMessage["type"]>(type: T, request: (id: number) => 
 let exportDialog: ExportDialog | undefined;
 /** Setup's questions and the demos' setup terminal (demo-setup-dialog.ts), over the window. */
 let setupDialog: DemoSetupDialog | undefined;
+/** The phone remote: "Allow this phone?" over the window, and the phone's state in the status bar. */
+let phone: PhoneRemote | undefined;
 let picked: { page: string; screen: number } | undefined;
 const editing = (): boolean => document.body.dataset.editing !== undefined;
 
@@ -839,7 +842,7 @@ function updateKeys(): void {
   if (workspace === null) return;
   const active = document.activeElement;
   const inEditor = active !== null && document.getElementById("editor")?.contains(active) === true;
-  const dialog = search?.open === true || (exportDialog !== undefined && !exportDialog.element.hidden) || setupDialog?.open === true;
+  const dialog = search?.open === true || (exportDialog !== undefined && !exportDialog.element.hidden) || setupDialog?.open === true || phone?.open === true;
   workspace.dataset.keys = inEditor ? "nvim" : dialog ? "none" : "slide";
 }
 
@@ -1062,6 +1065,10 @@ function connect(address: string): void {
       bars?.setStatus(message);
       return;
     } else if (setupDialog?.handle(message) === true) {
+      updateKeys();
+      return;
+    } else if (message.type === "remote") {
+      phone?.update(message.remote);
       updateKeys();
       return;
     } else if (message.type === "demos") {
@@ -1302,7 +1309,12 @@ if (mode === "window" && window.burfdeckTerminal !== undefined) {
   );
   search = new Search(searchItems, focusEditor);
   setupDialog = new DemoSetupDialog((message) => send(message));
-  document.body.append(bars.title, workspace, filmstrip.element, bars.status, search.element, exportDialog.element, setupDialog.element);
+  phone = new PhoneRemote((message) => send(message), "window");
+  // The design's Settings, which would list the phones allowed, is not built: a click on the
+  // phone's state says in a notice what hovering over it says.
+  phone.clicked = (state) => toast(state.text, state.detail, { icon: "▯" });
+  bars.placePhone(phone.status);
+  document.body.append(bars.title, workspace, filmstrip.element, bars.status, search.element, exportDialog.element, setupDialog.element, phone.dialog);
   startTerminalPanel(terminalHost, focusSlide);
   // Which pane has the keyboard, again after every move of focus. Worked out once focus has
   // settled: while focus is leaving one element it has not yet arrived anywhere.

@@ -14,6 +14,10 @@
 // pages fit first time; the report after, which is exact and cheap; pictures only for the pages it
 // flags or that were changed, which cost far more.
 //
+// Beside the tools on a deck, the server tells an assistant how to work with burfdeck the moment it
+// connects (instructions.ts), and offers the guide to writing a deck as a tool, as resources and as
+// prompts (guide-tools.ts), none of which needs a deck.
+//
 // Which deck a call is about is which-deck.ts's question: the one deck the standard-input tools
 // were started for, or, inside the app, the deck in the window the author used last.
 import { PRESENTING_ACTIONS } from "@burfdeck/desktop/protocol";
@@ -21,6 +25,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { DeckConnection, type Shown } from "./connection.js";
+import { addGuides } from "./guide-tools.js";
+import { INSTRUCTIONS } from "./instructions.js";
 import { pageTypesText } from "./page-types-text.js";
 import { reportText } from "./report-text.js";
 import { OneDeck, type Decks } from "./which-deck.js";
@@ -81,8 +87,19 @@ function demoParts(shown: Shown): { type: "text"; text: string }[] {
   const around = [demo.before > 0 ? `${demo.before} before them` : "", demo.after > 0 ? `${demo.after} after them` : ""].filter((each) => each !== "").join(", ");
   const lines = demo.steps.map((step) => {
     const mark = step.number === demo.step + 1 ? "▸" : step.ran ? "✓" : " ";
-    const what = step.run ?? (step.open !== undefined ? `opens ${step.open} in the demo browser` : step.showBrowser === true ? "shows the demo browser again" : "");
-    return `${mark} ${step.number}. ${what.replace(/\n/g, "\n     ")}${step.note === undefined ? "" : `  (${step.note})`}`;
+    const what =
+      step.run ??
+      (step.open !== undefined
+        ? `opens ${step.open} in the demo browser`
+        : step.showBrowser === true
+          ? "shows the demo browser again"
+          : step.mark !== undefined
+            ? `marks "${step.mark}"`
+            : step.markPage !== undefined
+              ? `marks the part of the page \`${step.markPage}\` names`
+              : "");
+    const callout = step.callout === undefined ? "" : `, with the words "${step.callout}"`;
+    return `${mark} ${step.number}. ${what.replace(/\n/g, "\n     ")}${callout}${step.note === undefined ? "" : `  (${step.note})`}`;
   });
   const head = `Demo on show in place of the slide: "${demo.title}" (${demo.name}), ${where}${demo.browsing ? "; the demo browser is on show" : ""}.`;
   return [{ type: "text", text: [head, `The slide's steps${around === "" ? "" : ` (${around})`}:`, ...lines].join("\n") }];
@@ -129,7 +146,7 @@ const NOTES = z
  * `Decks` chooses for each call (the app's own tools, which-deck.ts).
  */
 export function createTools(source: DeckConnection | Decks, version = "0.0.0"): McpServer {
-  const server = new McpServer({ name: "burfdeck", version });
+  const server = new McpServer({ name: "burfdeck", version }, { instructions: INSTRUCTIONS });
   const decks = source instanceof DeckConnection ? new OneDeck(source) : source;
 
   /**
@@ -384,5 +401,6 @@ export function createTools(source: DeckConnection | Decks, version = "0.0.0"): 
       }),
   );
 
+  addGuides(server);
   return server;
 }

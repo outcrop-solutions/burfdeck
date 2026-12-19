@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- bg.base from design/tokens/app/light.json: the window's colour for the moment before the
+         app draws, so starting the app never flashes a colour of Android's own. -->
+    <color name="window">#F6EEDC</color>
+</resources>

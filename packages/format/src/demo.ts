@@ -12,33 +12,40 @@ import { parse as parseToml, TomlError } from "smol-toml";
 import type { Page } from "./page.js";
 import { Checker, isTable, type FileProblem } from "./toml-check.js";
 
+/** Every field that says what a step does; a step has exactly one of them. */
+interface NoKind {
+  run?: undefined;
+  open?: undefined;
+  showBrowser?: undefined;
+  mark?: undefined;
+  markPage?: undefined;
+  callout?: undefined;
+}
+
 /**
  * One step of a demo, as the presenter steps through them: a command put on the terminal's input
- * line (`run`), a web page opened in the demo browser (`open`), or the demo browser shown again as
- * it was left (`show-browser = true`). Only one of the three.
+ * line (`run`), a web page opened in the demo browser (`open`), the demo browser shown again as it
+ * was left (`show-browser = true`), or a highlight drawn over what the room sees (`mark` or
+ * `mark-page`). Only one of the five.
  */
 export type DemoStep = (
-  | {
+  | (Omit<NoKind, "run"> & {
       /**
        * The command, put on the terminal's input line and never run by the app: the presenter
        * presses Enter. A step written over several lines keeps its lines, without a last line
        * break, since that break would be an Enter.
        */
       run: string;
-      open?: undefined;
-      showBrowser?: undefined;
-    }
-  | {
+    })
+  | (Omit<NoKind, "open"> & {
       /**
        * A web address (http or https), opened when the presenter presses Enter on the step: in
        * Google Chrome, full screen on the presenter's own screen, with a live copy shown to the
        * room in place of the terminal (summary, section 11, "Demos").
        */
       open: string;
-      run?: undefined;
-      showBrowser?: undefined;
-    }
-  | {
+    })
+  | (Omit<NoKind, "showBrowser"> & {
       /**
        * Shows the demo browser again, on the page it was left on, without loading it again: for a
        * demo where something in the terminal (an agent) changes a page the browser keeps open, and
@@ -46,9 +53,29 @@ export type DemoStep = (
        * whatever the page was connected to.
        */
       showBrowser: true;
-      run?: undefined;
-      open?: undefined;
-    }
+    })
+  | (Omit<NoKind, "mark" | "callout"> & {
+      /**
+       * Text to highlight when the presenter presses Enter on the step: its first match in the
+       * output of the last command run, while the terminal is on show, or in the page, while the
+       * demo browser is. One line, never empty. The step says only what to mark; how the mark
+       * looks (a box, an underline or a highlighter, and its colour) is the theme's `[marks]`.
+       */
+      mark: string;
+      /** Words the room reads beside the mark, such as "The tool's name". Where they go is the theme's. */
+      callout?: string;
+    })
+  | (Omit<NoKind, "markPage" | "callout"> & {
+      /**
+       * A CSS selector naming the part of the demo browser's page to highlight, for text that is
+       * not unique on the page or is not text at all, such as a button. Only the page has
+       * selectors: with the demo browser left running behind the terminal, Enter shows it again,
+       * marked, and with no page open the step finds nothing.
+       */
+      markPage: string;
+      /** Words the room reads beside the mark. */
+      callout?: string;
+    })
 ) & {
   /** What to say about it, shown beside the step in the presenter view only. */
   note?: string;
@@ -62,6 +89,25 @@ export type DemoStep = (
   /** The line of its `[[step]]` in demo.toml. */
   line: number;
 };
+
+/** What a step does, by the name its field has in demo.toml, as a remote is told it (docs/remote.md, `demo`). */
+export const DEMO_STEP_KINDS = ["run", "open", "show-browser", "mark", "mark-page"] as const;
+export type DemoStepKind = (typeof DEMO_STEP_KINDS)[number];
+
+/**
+ * A step's kind and its text, the one shape every list of steps shows: the command for `run`, the
+ * web address for `open`, the text to highlight for `mark`, the CSS selector for `mark-page`, and
+ * no text for `show-browser`. It takes any object with a step's fields, so it serves the steps as
+ * demo.toml is read and as the windows are sent them. Kept here, beside `stepsForPage`, because the
+ * presenter view, the assistant tools and the phone remote all describe steps and must agree.
+ */
+export function stepKind(step: { run?: string; open?: string; showBrowser?: boolean; mark?: string; markPage?: string }): { kind: DemoStepKind; text?: string } {
+  if (step.open !== undefined) return { kind: "open", text: step.open };
+  if (step.showBrowser === true) return { kind: "show-browser" };
+  if (step.mark !== undefined) return { kind: "mark", text: step.mark };
+  if (step.markPage !== undefined) return { kind: "mark-page", text: step.markPage };
+  return { kind: "run", text: step.run ?? "" };
+}
 
 /** A command the app runs in the demo's container by itself: one of its setup, prepare or cleanup commands. */
 export interface DemoCommand {
@@ -219,8 +265,8 @@ export function readDemo(text: string, file: string): { value?: Demo; problems: 
     }
   }
 
-  for (const { table, path } of tables("step", "with the command in `run`, a web address in `open`, or `show-browser = true`")) {
-    check.onlyKnown(table, ["run", "open", "show-browser", "note", "page"], path);
+  for (const { table, path } of tables("step", "with the command in `run`, a web address in `open`, `show-browser = true`, or text to highlight in `mark` or `mark-page`")) {
+    check.onlyKnown(table, ["run", "open", "show-browser", "mark", "mark-page", "callout", "note", "page"], path);
     const note = check.string(table, "note", path);
     let page = check.string(table, "page", path);
     if (page !== undefined && !/^[^/\\\s]+$/.test(page.replace(/\.md$/, ""))) {
@@ -229,6 +275,24 @@ export function readDemo(text: string, file: string): { value?: Demo; problems: 
     }
     page = page?.replace(/\.md$/, "");
     const extra = { ...(note === undefined ? {} : { note }), ...(page === undefined ? {} : { page }), line: check.lineIn(file, path) };
+    // A step does one thing. Two in one step would leave it unclear which Enter does, and in what
+    // order, so the step is left out until it is split.
+    const kinds = DEMO_STEP_KINDS.filter((kind) => table[kind] !== undefined);
+    if (kinds.length > 1) {
+      check.problem(path, "A step has one of `run`, `open`, `show-browser`, `mark` and `mark-page`: make them separate steps.");
+      continue;
+    }
+    // A callout is words beside a mark; on any other step there is nothing for them to sit beside.
+    // Reported, and the step kept without it, as an unknown field would be.
+    let callout = check.string(table, "callout", path);
+    if (callout !== undefined && kinds[0] !== "mark" && kinds[0] !== "mark-page") {
+      check.problem([...path, "callout"], "`callout` is only for a `mark` or `mark-page` step: the words the room reads beside the mark.");
+      callout = undefined;
+    }
+    if (callout !== undefined && callout.trim() === "") {
+      check.problem([...path, "callout"], "`callout` is empty: give the words the room reads beside the mark, or leave it out.");
+      callout = undefined;
+    }
     if (table["show-browser"] !== undefined) {
       const show = check.boolean(table, "show-browser", path);
       if (show === undefined) continue;
@@ -236,18 +300,35 @@ export function readDemo(text: string, file: string): { value?: Demo; problems: 
         check.problem([...path, "show-browser"], "`show-browser` is only ever `true`: leave it out for a step that does not show the browser.");
         continue;
       }
-      if (table.run !== undefined || table.open !== undefined) {
-        check.problem(path, "A step has one of `run`, `open` and `show-browser`: make them separate steps.");
-        continue;
-      }
       demo.steps.push({ showBrowser: true, ...extra });
       continue;
     }
-    if (table.open !== undefined) {
-      if (table.run !== undefined) {
-        check.problem(path, "A step has `run` or `open`, not both: make them two steps.");
+    if (table.mark !== undefined) {
+      const mark = check.string(table, "mark", path);
+      if (mark === undefined) continue;
+      if (mark.trim() === "") {
+        check.problem([...path, "mark"], "`mark` is empty: give the text to highlight, as the terminal or the page shows it.");
         continue;
       }
+      // The terminal is matched a line at a time, so text across a line break could never be found.
+      if (mark.includes("\n")) {
+        check.problem([...path, "mark"], "`mark` is text on one line: mark one line at a time, in steps of their own.");
+        continue;
+      }
+      demo.steps.push({ mark, ...(callout === undefined ? {} : { callout }), ...extra });
+      continue;
+    }
+    if (table["mark-page"] !== undefined) {
+      const markPage = check.string(table, "mark-page", path);
+      if (markPage === undefined) continue;
+      if (markPage.trim() === "") {
+        check.problem([...path, "mark-page"], "`mark-page` is empty: give a CSS selector for the part of the page to highlight, such as \"#readme h2\".");
+        continue;
+      }
+      demo.steps.push({ markPage: markPage.trim(), ...(callout === undefined ? {} : { callout }), ...extra });
+      continue;
+    }
+    if (table.open !== undefined) {
       const open = check.string(table, "open", path);
       if (open === undefined) continue;
       if (!/^https?:\/\/\S+$/.test(open)) {

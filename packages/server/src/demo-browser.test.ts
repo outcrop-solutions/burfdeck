@@ -40,6 +40,7 @@ describe.skipIf(chrome === undefined)("the demo browser", { timeout: 30_000 }, (
         frame: (_data, width, height) => frames.push({ width, height }),
         pointer: (at) => pointers.push(at),
         back: () => back++,
+        step: () => undefined,
         closed: () => closed++,
       },
     );
@@ -77,6 +78,7 @@ describe.skipIf(chrome === undefined)("the demo browser", { timeout: 30_000 }, (
           if (at !== undefined) heights.push(at.y);
         },
         back: () => undefined,
+        step: () => undefined,
         closed: () => undefined,
       },
     );
@@ -111,10 +113,121 @@ describe.skipIf(chrome === undefined)("the demo browser", { timeout: 30_000 }, (
     await browser.close();
   });
 
+  it("keeps Page Down, Page Up and Enter pressed alone from the page and tells of them, and leaves every other key to the page", async () => {
+    const profile = await mkdtemp(join(tmpdir(), "burfdeck-browser-"));
+    folders.push(profile);
+    const steps: string[] = [];
+    const browser = new DemoBrowser(
+      { executable: chrome ?? "", profile, kiosk: true, headless: true, stepKeys: true },
+      { frame: () => undefined, pointer: () => undefined, back: () => undefined, step: (key) => steps.push(key), closed: () => undefined },
+    );
+    // A page taller than the window, with a form that says when it is sent and a note of every key
+    // press and release that reaches the page's own listeners.
+    const page = `<body style="margin:0;height:5000px"><form><input id="field"></form><script>
+      window.seen = [];
+      window.sent = 0;
+      document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); window.sent++; });
+      for (const type of ["keydown", "keyup"]) {
+        document.addEventListener(type, (event) => {
+          seen.push(type + " " + [event.ctrlKey && "Control", event.altKey && "Alt", event.shiftKey && "Shift", event.key].filter(Boolean).join("+"));
+        });
+      }
+    </script></body>`;
+    await browser.open(`data:text/html,${encodeURIComponent(page)}`);
+    await until(() => browser.tabs === 1, "the page");
+    const seen = async (): Promise<string[]> => (await browser.evaluate("window.seen")) as string[];
+    const scrolled = async (): Promise<number> => (await browser.evaluate("scrollY")) as number;
+    await browser.evaluate(`new Promise((done) => document.readyState === "complete" ? done() : addEventListener("load", () => done()))`);
+    await browser.evaluate(`document.querySelector("#field").focus()`);
+
+    // Real key presses, as Chrome gets them from the keyboard, not events a page makes up: only
+    // those scroll the page or send a form.
+    type Internals = { call(method: string, params: Record<string, unknown>, sessionId?: string): Promise<unknown>; pages: { sessionId: string }[] };
+    const keys: Record<string, { code: string; keyCode: number; text?: string }> = {
+      PageDown: { code: "PageDown", keyCode: 34 },
+      PageUp: { code: "PageUp", keyCode: 33 },
+      Enter: { code: "Enter", keyCode: 13, text: "\r" },
+      ArrowDown: { code: "ArrowDown", keyCode: 40 },
+    };
+    /** Presses `key` in `target`'s page, with Alt (1), Ctrl (2), Meta (4) or Shift (8) held as `modifiers` says. */
+    const pressIn = async (target: DemoBrowser, key: string, modifiers = 0): Promise<void> => {
+      const internals = target as unknown as Internals;
+      const known = keys[key];
+      if (known === undefined) throw new Error(`No key ${key}.`);
+      const sessionId = internals.pages.at(-1)?.sessionId;
+      const text = modifiers === 0 ? known.text : undefined;
+      const common = { key, code: known.code, windowsVirtualKeyCode: known.keyCode, modifiers };
+      await internals.call("Input.dispatchKeyEvent", { type: text === undefined ? "rawKeyDown" : "keyDown", ...common, ...(text === undefined ? {} : { text }) }, sessionId);
+      await internals.call("Input.dispatchKeyEvent", { type: "keyUp", ...common }, sessionId);
+    };
+    const press = (key: string, modifiers = 0): Promise<void> => pressIn(browser, key, modifiers);
+
+    // Each step key, alone: told, and kept from the page, its press and its release.
+    await press("PageDown");
+    await press("PageUp");
+    await press("Enter");
+    await until(() => steps.length === 3, "the three step keys");
+    expect(steps).toEqual(["next", "previous", "run"]);
+    expect(await seen()).toEqual([]);
+    // Enter did not send the form, and Page Down did not scroll the page.
+    expect(await browser.evaluate("window.sent")).toBe(0);
+    expect(await scrolled()).toBe(0);
+
+    // The arrows still scroll the page, and are the page's.
+    await browser.evaluate(`document.activeElement.blur()`);
+    await press("ArrowDown");
+    const started = Date.now();
+    while ((await scrolled()) === 0 && Date.now() - started < 5000) await new Promise((done) => setTimeout(done, 25));
+    expect(await scrolled()).toBeGreaterThan(0);
+    expect(await seen()).toEqual(["keydown ArrowDown", "keyup ArrowDown"]);
+
+    // With Ctrl, Alt or Shift held, the keys are the page's.
+    await browser.evaluate("window.seen = []");
+    await press("Enter", 2);
+    await press("PageDown", 1);
+    await press("PageDown", 8);
+    await press("Enter", 8);
+    expect(await seen()).toEqual([
+      "keydown Control+Enter",
+      "keyup Control+Enter",
+      "keydown Alt+PageDown",
+      "keyup Alt+PageDown",
+      "keydown Shift+PageDown",
+      "keyup Shift+PageDown",
+      "keydown Shift+Enter",
+      "keyup Shift+Enter",
+    ]);
+    // So is an Enter that ends an input method's character, rather than a step.
+    await browser.evaluate("window.seen = []");
+    await browser.evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", isComposing: true, bubbles: true }))`);
+    expect(await seen()).toEqual(["keydown Enter"]);
+    await new Promise((done) => setTimeout(done, 200));
+    expect(steps).toEqual(["next", "previous", "run"]);
+    await browser.close();
+
+    // The browser opened to sign in leaves every key to the page: Enter sends its forms.
+    const signIn = new DemoBrowser(
+      { executable: chrome ?? "", profile, kiosk: false, headless: true },
+      { frame: () => undefined, pointer: () => undefined, back: () => undefined, step: (key) => steps.push(key), closed: () => undefined },
+    );
+    await signIn.open(`data:text/html,${encodeURIComponent(page)}`);
+    await until(() => signIn.tabs === 1, "the page");
+    await signIn.evaluate(`new Promise((done) => document.readyState === "complete" ? done() : addEventListener("load", () => done()))`);
+    await signIn.evaluate(`document.querySelector("#field").focus()`);
+    await pressIn(signIn, "Enter");
+    await pressIn(signIn, "PageDown");
+    const sent = Date.now();
+    while ((await signIn.evaluate("window.sent")) === 0 && Date.now() - sent < 5000) await new Promise((done) => setTimeout(done, 25));
+    expect(await signIn.evaluate("window.sent")).toBe(1);
+    expect(await signIn.evaluate("window.seen")).toEqual(["keydown Enter", "keyup Enter", "keydown PageDown", "keyup PageDown"]);
+    expect(steps).toEqual(["next", "previous", "run"]);
+    await signIn.close();
+  });
+
   it("opens more pages in tabs of their own", async () => {
     const profile = await mkdtemp(join(tmpdir(), "burfdeck-browser-"));
     folders.push(profile);
-    const browser = new DemoBrowser({ executable: chrome ?? "", profile, kiosk: false, headless: true }, { frame: () => undefined, pointer: () => undefined, back: () => undefined, closed: () => undefined });
+    const browser = new DemoBrowser({ executable: chrome ?? "", profile, kiosk: false, headless: true }, { frame: () => undefined, pointer: () => undefined, back: () => undefined, step: () => undefined, closed: () => undefined });
     await browser.openTab(`data:text/html,${encodeURIComponent("<p>one</p>")}`);
     await browser.openTab(`data:text/html,${encodeURIComponent("<p>two</p>")}`);
     await until(() => browser.tabs === 2, "two tabs");
@@ -124,7 +237,7 @@ describe.skipIf(chrome === undefined)("the demo browser", { timeout: 30_000 }, (
   it("says a browser that cannot be started cannot", async () => {
     const profile = await mkdtemp(join(tmpdir(), "burfdeck-browser-"));
     folders.push(profile);
-    const browser = new DemoBrowser({ executable: join(profile, "no-such-chrome"), profile, kiosk: true, headless: true }, { frame: () => undefined, pointer: () => undefined, back: () => undefined, closed: () => undefined });
+    const browser = new DemoBrowser({ executable: join(profile, "no-such-chrome"), profile, kiosk: true, headless: true }, { frame: () => undefined, pointer: () => undefined, back: () => undefined, step: () => undefined, closed: () => undefined });
     await expect(browser.open("about:blank")).rejects.toThrow(/could not be started/);
   });
 });

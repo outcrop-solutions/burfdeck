@@ -1,0 +1,23 @@
+# Gradle's own working folders and everything it builds. `pnpm android` writes the APK under
+# app/build/, so nothing built is ever committed.
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Written by Android Studio with the path of this computer's Android SDK. The path differs on
+# every machine, so it is never committed: scripts/android.sh hands Gradle the SDK through
+# ANDROID_HOME instead.
+local.properties
+
+# Signing keys never go in the repository. A debug build is signed with Android's own debug key
+# in ~/.android; the release key lives outside the repository and is handed in for one build by
+# `pnpm release` (scripts/android.sh, issue 233). `pnpm promote` refuses these names too
+# (scripts/publish-forbidden.txt), in case one is ever added past this file.
+*.jks
+*.keystore
+
+# Android Studio
+.idea/
+*.iml
+captures/

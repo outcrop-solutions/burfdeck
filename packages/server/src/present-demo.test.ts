@@ -332,8 +332,8 @@ describe.skipIf(!hasDocker)("presenting a demo", { timeout: 120_000 }, () => {
         step: 1,
         total: 3,
         steps: [
-          { number: 1, run: "cat greeting.txt", note: "Read the file.", ran: true },
-          { number: 2, run: "echo $((6 * 7))", ran: true },
+          { number: 1, kind: "run", text: "cat greeting.txt", run: "cat greeting.txt", note: "Read the file.", ran: true },
+          { number: 2, kind: "run", text: "echo $((6 * 7))", run: "echo $((6 * 7))", ran: true },
         ],
         before: 0,
         after: 1,

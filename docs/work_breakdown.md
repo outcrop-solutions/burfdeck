@@ -18,7 +18,7 @@ And what do we do with technical debt that belongs to no live feature?
 **Two attributes, three levels.**
 
 ```
-Teams       (project field)      Engine · App · Theme & Design · Assistant · Platform
+Teams       (project field)      Engine · App · Theme & Design · Assistant · Platform · Mobile
 Labels      (cross-cutting)      Accessibility · Testing · QA · security · Technical Debt · Spike · …
 ──────────────────────────────────────────────────────────────────────────────────────────────
 Epic        (issue)              a system we are building.  Closes when it ships.
@@ -161,6 +161,7 @@ A project field, **multi-select**. It answers one question: *who does this work?
 | `Theme & Design` | Penpot, the layout sets, the burfdeck theme's files, fonts and backgrounds, and turning the Penpot tokens into theme files |
 | `Assistant` | the MCP server and its tools |
 | `Platform` | CI, the nvim plugin's packaging, the AppImage, repository tooling |
+| `Mobile` | the Android remote app (`apps/android`): connecting over Bluetooth, the pointer, notes and steps on the phone |
 
 Because it is assignment rather than categorisation, **how many values an item carries follows from
 whether it does work, and how much**:

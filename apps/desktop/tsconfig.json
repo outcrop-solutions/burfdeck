@@ -9,7 +9,13 @@
     "rootDir": "src",
     "outDir": "dist/node",
     "lib": ["ES2023"],
-    "types": ["node"]
+    "types": ["node"],
+    // Lets a file import a neighbour by its .ts name, and writes that as .js in dist/node/. Only
+    // the files Node runs itself need it (build.ts, whose comment says why); the rest import by
+    // the .js name as everywhere else. allowImportingTsExtensions would also accept the .ts name,
+    // but only in a project that writes no JavaScript, and this one writes dist/node/ for the
+    // server to use.
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src"],
   "exclude": ["src/view"],

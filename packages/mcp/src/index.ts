@@ -5,5 +5,7 @@ export { DeckConnection, type ConnectionOptions, type Picture } from "./connecti
 export { pageTypesText } from "./page-types-text.js";
 export { reportText } from "./report-text.js";
 export { createTools } from "./tools.js";
+export { GUIDE_NAMES, guideText, splitGuide, type Guide, type GuideName, type Section } from "./guides.js";
+export { INSTRUCTIONS } from "./instructions.js";
 export { allowed, serveTools } from "./http.js";
 export { AppDecks, OneDeck, type Decks } from "./which-deck.js";

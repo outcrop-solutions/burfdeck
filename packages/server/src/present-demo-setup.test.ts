@@ -3,7 +3,8 @@
 // in a dialog and then shows the demo's setup command in a terminal there, which prints a login's
 // code and address, as gh auth login does, and asks for a passphrase, pasted in; while
 // presenting, Enter on a step that opens a web page shows a live copy of the page in place of the
-// terminal, in both presenting windows, until the browser is closed.
+// terminal, in both presenting windows, until the browser is closed; and Page Down, Page Up and
+// Enter pressed in that page drive the demo's steps, as they do on the terminal.
 //
 // Built from ubuntu:24.04, so on a machine that has that image this needs no network. Skipped
 // without Docker; the browser part is skipped without Chrome.
@@ -48,6 +49,10 @@ const terminalText = (within: string): string => `(document.querySelector("${wit
 describe.skipIf(!hasDocker)("a demo's setup and browser steps, in the app", { timeout: 120_000 }, () => {
   let deck = "";
   let site: HttpServer | undefined;
+  // Keys for the pages under /keys/ to press in themselves, one each time they ask, and what the
+  // page last said of itself: which page it is, and how many marks are drawn on it.
+  const keys: string[] = [];
+  let told: { at: string; pieces: number } | undefined;
   let measurer: Measurer | undefined;
   let server: Server | undefined;
   let editorApp: ElectronApplication | undefined;
@@ -72,11 +77,29 @@ describe.skipIf(!hasDocker)("a demo's setup and browser steps, in the app", { ti
     deck = await mkdtemp(join(tmpdir(), "burfdeck-present-demo-setup-"));
     await cp(SPILL_TESTS, deck, { recursive: true });
     // The page presses Ctrl ] itself, once, a moment after it loads, as the presenter would.
-    site = createServer((_request, response) =>
-      response.end(
-        `<body style="margin:0;background:#2f5bff;color:white;font:80px sans-serif">The repository<script>setTimeout(() => dispatchEvent(new KeyboardEvent("keydown", { ctrlKey: true, code: "BracketRight", key: "]" })), 1500)</script></body>`,
-      ),
-    );
+    // Pages under /keys/ press nothing of their own: they ask the test, every tenth of a second,
+    // for a key to press, as the presenter would press it in Chrome, and say how they are.
+    site = createServer((request, response) => {
+      const url = new URL(request.url ?? "/", "http://127.0.0.1");
+      if (url.pathname === "/next-key") {
+        told = { at: url.searchParams.get("at") ?? "", pieces: Number(url.searchParams.get("pieces")) };
+        response.end(keys.shift() ?? "");
+      } else if (url.pathname.startsWith("/keys/")) {
+        response.end(
+          `<body style="margin:0;background:#1f9d63;color:white;font:80px sans-serif"><h1>${url.pathname}</h1><script>
+            setInterval(async () => {
+              const pieces = document.querySelector("burfdeck-layer")?.shadowRoot?.querySelectorAll(".piece").length ?? 0;
+              const key = await (await fetch("/next-key?at=" + encodeURIComponent(location.pathname) + "&pieces=" + pieces)).text();
+              if (key !== "") dispatchEvent(new KeyboardEvent("keydown", { key, code: key }));
+            }, 100);
+          </script></body>`,
+        );
+      } else {
+        response.end(
+          `<body style="margin:0;background:#2f5bff;color:white;font:80px sans-serif">The repository<script>setTimeout(() => dispatchEvent(new KeyboardEvent("keydown", { ctrlKey: true, code: "BracketRight", key: "]" })), 1500)</script></body>`,
+        );
+      }
+    });
     await new Promise<void>((done) => site?.listen(0, "127.0.0.1", done));
     const address = site.address();
     const page = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/`;
@@ -100,6 +123,15 @@ describe.skipIf(!hasDocker)("a demo's setup and browser steps, in the app", { ti
         "[[step]]",
         `open = "${page}"`,
         'note = "The repository, on GitHub."',
+        // Driven from Chrome: two pages with a mark between them, then a command.
+        "[[step]]",
+        `open = "${page}keys/one"`,
+        "[[step]]",
+        'mark-page = "h1"',
+        "[[step]]",
+        `open = "${page}keys/two"`,
+        "[[step]]",
+        'run = "echo after the browser"',
       ),
     );
 
@@ -218,6 +250,54 @@ describe.skipIf(!hasDocker)("a demo's setup and browser steps, in the app", { ti
     expect(await view().evaluate(`document.querySelector("#presenter .demo-close-browser")?.textContent`)).toBe("Close browser");
     await view().click("#presenter .demo-close-browser");
     await until(room(), `document.querySelector(".demo-browser")?.hidden === true`);
+    await until(view(), `document.querySelector("#presenter .demo-close-browser") === null`);
+  });
+
+  it.skipIf(chrome === undefined)("steps the demo with Page Down and Page Up pressed in the browser's page, and runs the step with Enter there, marking the page in place", async () => {
+    const onLine = `document.querySelector("#presenter li.on-line code")?.textContent`;
+    const copy = `document.querySelector(".demo-browser:not([hidden]) img")?.getAttribute("src")?.startsWith("data:image/jpeg") === true`;
+    /** Waits until the page in Chrome says `ready` of itself. */
+    const pageSays = async (ready: (page: { at: string; pieces: number }) => boolean, what: string): Promise<void> => {
+      const started = Date.now();
+      while (told === undefined || !ready(told)) {
+        if (Date.now() - started > 15_000) throw new Error(`The page never said ${what}.`);
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    };
+    await room().keyboard.press("PageDown");
+    await until(view(), `${onLine}?.endsWith("/keys/one") === true`);
+    await room().keyboard.press("Enter");
+    await until(room(), copy);
+    await pageSays((page) => page.at === "/keys/one", "it is the first page");
+    // The presenter view says which keys work in the browser.
+    const hints = `document.querySelector("#presenter .hints")?.textContent ?? ""`;
+    await until(view(), `(${hints}).includes("next and previous step")`);
+    expect(await view().evaluate(hints)).toContain("Scroll the page");
+
+    // Page Down in the page: the mark step on the input line, in the presenter view, the browser still on show.
+    keys.push("PageDown");
+    await until(view(), `${onLine} === "h1"`);
+    expect(await view().evaluate(hints)).toContain("Mark it");
+    // Enter in the page: marked in place, with no trip back to the terminal.
+    keys.push("Enter");
+    await pageSays((page) => page.at === "/keys/one" && page.pieces === 1, "it is marked");
+    await until(view(), `document.querySelector("#presenter li.on-line .demo-step")?.dataset.number === "✓"`);
+    expect(await room().evaluate(`document.querySelector(".demo-browser")?.hidden`)).toBe(false);
+    // Page Up and Page Down go back to the first page and on to the second; the room's copy follows.
+    keys.push("PageUp");
+    await until(view(), `${onLine}?.endsWith("/keys/one") === true`);
+    keys.push("PageDown", "PageDown");
+    await until(view(), `${onLine}?.endsWith("/keys/two") === true`);
+    await pageSays((page) => page.at === "/keys/two", "it is the second page");
+    await until(room(), copy);
+    // On to a command: back to the terminal in both windows, the command on the line and not run.
+    keys.push("PageDown");
+    await until(view(), `${onLine} === "echo after the browser"`);
+    await until(room(), `document.querySelector(".demo-browser")?.hidden === true`);
+    await until(room(), `${terminalText("#stage")}.includes("echo after the browser")`);
+    // Once on the input line, not twice, as it would be with the command's output under it.
+    expect(await room().evaluate(`${terminalText("#stage")}.split("after the browser").length - 1`)).toBe(1);
+    await view().click("#presenter .demo-close-browser");
     await until(view(), `document.querySelector("#presenter .demo-close-browser") === null`);
   });
 });

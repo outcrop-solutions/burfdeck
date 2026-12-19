@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Turns the design tokens exported from Penpot into the burfdeck theme, and checks the theme's contrast.",
+  "description": "Turns the design tokens exported from Penpot into the burfdeck theme, and checks the theme's contrast; and makes the phone remote's launcher icon from the App icon.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

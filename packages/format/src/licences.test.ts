@@ -19,6 +19,11 @@ const filesUnder = (folder: string): string[] =>
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)));
 
 const shipped = [...filesUnder("examples"), ...filesUnder("packages/engine/src/fonts")].filter((path) => FONT.test(path) || PICTURE.test(path));
+
+// The Android remote's copies of the fonts. Android allows nothing but fonts in an app's font
+// folder, so their licence texts are in the app's assets/licences instead of beside them.
+const ANDROID_LICENCES = "apps/android/app/src/main/assets/licences";
+const androidFonts = filesUnder("apps/android/app/src/main/res/font").filter((path) => FONT.test(path));
 const guide = readFileSync(join(ROOT, "docs/licences.md"), "utf8");
 
 describe("docs/licences.md", () => {
@@ -36,9 +41,20 @@ describe("docs/licences.md", () => {
     expect(existsSync(join(ROOT, path.replace(FONT, "-OFL.txt")))).toBe(true);
   });
 
+  it.each(androidFonts)("names %s", (path) => {
+    expect(guide).toContain(`\`${path}\``);
+  });
+
+  it.each(androidFonts)("finds the licence text for %s in the app's assets", (path) => {
+    // atkinson_hyperlegible_next.ttf goes with AtkinsonHyperlegibleNext-OFL.txt.
+    const font = (path.split("/").at(-1) ?? "").replace(FONT, "").replaceAll("_", "").toLowerCase();
+    const licences = readdirSync(join(ROOT, ANDROID_LICENCES)).map((name) => name.replace(/-OFL\.txt$/, "").toLowerCase());
+    expect(licences).toContain(font);
+  });
+
   it("names only files that exist", () => {
     // A row left behind after a file is deleted or renamed would claim a licence for nothing.
-    const named = [...guide.matchAll(/`((?:examples|packages)\/[^`]+\.[a-z0-9]+)`/g)].map((match) => match[1] ?? "");
+    const named = [...guide.matchAll(/`((?:examples|packages|apps)\/[^`]+\.[a-z0-9]+)`/g)].map((match) => match[1] ?? "");
     expect(named.filter((path) => !existsSync(join(ROOT, path)))).toEqual([]);
   });
 });

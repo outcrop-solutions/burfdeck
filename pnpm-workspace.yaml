@@ -12,3 +12,9 @@ packages:
 allowBuilds:
   electron-winstaller: false
   node-pty: true
+# dbus-next (the app's way to BlueZ, for the phone remote: apps/desktop/src/remote/bluez.ts) can
+# use usocket, a compiled add-on, to pass open files over D-Bus. burfdeck never needs that, and a
+# compiled part would have to be built for the AppImage as node-pty is, so usocket is not
+# installed at all; dbus-next then talks to D-Bus over Node's own sockets.
+ignoredOptionalDependencies:
+  - usocket

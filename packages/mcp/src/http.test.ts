@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { allowed, serveTools } from "./http.js";
+import { INSTRUCTIONS } from "./instructions.js";
 
 const EXAMPLES = join(import.meta.dirname, "..", "..", "..", "examples");
 
@@ -111,12 +112,12 @@ function post(port: number, headers: Record<string, string>, body: unknown = INI
 }
 
 describe("the assistant tools served over HTTP", { timeout: 90_000 }, () => {
-  it("offer all ten tools, and work on the one deck open", async () => {
+  it("offer all eleven tools, and work on the one deck open", async () => {
     const app = new StandInApp();
     app.open_ = [await serverFor(join(project, "week-1"))];
     const { client } = await connect(app);
     const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    expect(names).toEqual(["check_deck", "current_slide", "list_decks", "list_page_types", "open_deck", "presenting_action", "render_slide", "show_slide", "start_presenting", "stop_presenting"]);
+    expect(names).toEqual(["check_deck", "current_slide", "list_decks", "list_page_types", "open_deck", "presenting_action", "read_guide", "render_slide", "show_slide", "start_presenting", "stop_presenting"]);
     const report = textIn(await call(client, "check_deck"));
     // One deck open: the answer is the report alone, with no line naming the deck.
     expect(report.split("\n")[0]).toMatch(/^Spill tests, presentation layouts: 8 pages/);
@@ -164,6 +165,23 @@ describe("the assistant tools served over HTTP", { timeout: 90_000 }, () => {
     expect(textIn(await call(client, "open_deck", { deck: "week-1" }))).toContain(`Opened "Spill tests" (${join(project, "week-1")})`);
     expect(textIn(await call(client, "open_deck", { deck: "week-2" }))).toContain("Already open:");
     expect(app.decks()[0]?.folder).toBe(join(project, "week-2"));
+  });
+
+  it("with no deck open, still brief an assistant, and give the guides, their resources and the prompts", async () => {
+    // Each request gets a fresh set of tools (http.ts), so the instructions, read_guide, the
+    // resources and the prompts must come with every one of them, deck or no deck.
+    const { client } = await connect(new StandInApp());
+    expect(client.getInstructions()).toBe(INSTRUCTIONS);
+    const guide = textIn(await call(client, "read_guide"));
+    expect(guide.split("\n")[0]).toBe("# How do I write a deck that burfdeck can fit?");
+    expect(textIn(await call(client, "read_guide", { section: "builds" })).split("\n")[0]).toBe("## Builds");
+    const unknown = await call(client, "read_guide", { section: "colours" });
+    expect(unknown.isError).toBe(true);
+    const part = (await client.readResource({ uri: "burfdeck://guide/file-formats/6-deck-files-deck-toml" })).contents[0];
+    expect(part && "text" in part ? part.text.split("\n")[0] : "").toBe("## 6. Deck files: `deck.toml`");
+    expect((await client.listPrompts()).prompts.map((prompt) => prompt.name).sort()).toEqual(["new_deck", "review_deck"]);
+    const review = await client.getPrompt({ name: "review_deck", arguments: {} });
+    expect(review.messages[0]?.content.type === "text" ? review.messages[0].content.text.split("\n")[0] : "").toBe("Review this burfdeck deck, and fix what needs fixing by editing its files.");
   });
 
   it("refuse a request from a web page, or addressed to another name", async () => {

@@ -4,7 +4,26 @@
 export { boxMarkdown, readPage } from "./page.js";
 export type { Box, Item, ItemKind, Page, Problem, Title } from "./page.js";
 
-export { BUILD_EFFECTS, BULLET_SHAPES, PLACES, TRANSITION_EFFECTS, readDeck, readLayout, readLayoutSet, readTheme, ROLES, SLOTS, themeExtends, transitionFor } from "./files.js";
+export {
+  BUILD_EFFECTS,
+  BULLET_SHAPES,
+  CALLOUT_PLACEMENTS,
+  MARK_EFFECTS,
+  MARK_STYLES,
+  MARKS_DEFAULTS,
+  marksFor,
+  PLACES,
+  POINTER_COLOURS,
+  TRANSITION_EFFECTS,
+  readDeck,
+  readLayout,
+  readLayoutSet,
+  readTheme,
+  ROLES,
+  SLOTS,
+  themeExtends,
+  transitionFor,
+} from "./files.js";
 export type {
   Deck,
   FileProblem,
@@ -25,7 +44,9 @@ export type {
   LayoutOverride,
   LayoutSet,
   Look,
+  Marks,
   NumberStyle,
+  PointerColour,
   Palette,
   PageType,
   Place,
@@ -48,8 +69,8 @@ export type { ResolvedPageType, StyleProblem } from "./resolve.js";
 export { addPageLine, isPageName, newPageText } from "./deck-edit.js";
 
 export { checkPage } from "./checks.js";
-export { DEMO_NAME, demosOf, readDemo, stepsForPage } from "./demo.js";
-export type { Demo, DemoAsk, DemoCommand, DemoName, DemoStep } from "./demo.js";
+export { DEMO_NAME, DEMO_STEP_KINDS, demosOf, readDemo, stepKind, stepsForPage } from "./demo.js";
+export type { Demo, DemoAsk, DemoCommand, DemoName, DemoStep, DemoStepKind } from "./demo.js";
 export { checkCompatibility } from "./compatibility.js";
 export type { Compatibility } from "./compatibility.js";
 export type { CheckContext, PageWarning } from "./checks.js";

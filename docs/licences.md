@@ -36,6 +36,20 @@ copy the text files, so the AppImage carries their two licence texts separately,
 `resources/licences/fonts/` folder (`apps/desktop/electron-builder.yml`). The theme's fonts need
 nothing extra: the AppImage copies the whole theme folder, licence texts included.
 
+The Android remote (`apps/android/`) carries its own copies of all three, byte for byte the same
+files, under the names Android requires (small letters and underscores):
+
+| Font | File |
+|---|---|
+| Atkinson Hyperlegible Next | `apps/android/app/src/main/res/font/atkinson_hyperlegible_next.ttf` |
+| Atkinson Hyperlegible Mono | `apps/android/app/src/main/res/font/atkinson_hyperlegible_mono.ttf` |
+| Bricolage Grotesque | `apps/android/app/src/main/res/font/bricolage_grotesque.ttf` |
+
+Android allows only fonts in an app's font folder, so their licence texts go in the app's
+`assets/licences/` folder instead (`AtkinsonHyperlegibleNext-OFL.txt` and so on), which Android
+packs into the app with the fonts. The phone shows them in no screen yet; they travel inside the
+app, as the licence asks.
+
 ## Pictures
 
 Every picture in the sample was made for burfdeck, so it is under the MIT licence with the code.

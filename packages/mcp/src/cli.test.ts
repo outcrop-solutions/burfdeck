@@ -21,7 +21,7 @@ async function freePort(): Promise<number> {
   return address.port;
 }
 
-it("speaks only the MCP protocol on stdout, and checks the deck", async () => {
+it("speaks only the MCP protocol on stdout, checks the deck, and gives the guide", async () => {
   if (!existsSync(CLI)) throw new Error(`${CLI} is missing: build first (pnpm build).`);
   const transport = new StdioClientTransport({ command: process.execPath, args: [CLI, SPILL_TESTS, "--port", String(await freePort())], stderr: "pipe" });
   const unreadable: Error[] = [];
@@ -32,6 +32,10 @@ it("speaks only the MCP protocol on stdout, and checks the deck", async () => {
     const result = await client.callTool({ name: "check_deck", arguments: {} });
     const text = (result.content as { type: string; text?: string }[]).find((part) => part.type === "text")?.text ?? "";
     expect(text.split("\n")[0]).toMatch(/^Spill tests, presentation layouts: 8 pages/);
+    // The briefing, and the guide read from the checkout's docs/ by the built tools.
+    expect(client.getInstructions()).toContain("The working loop:");
+    const guide = await client.callTool({ name: "read_guide", arguments: { section: "boxes" } });
+    expect((guide.content as { type: string; text?: string }[])[0]?.text?.split("\n")[0]).toBe("## Boxes");
     expect(unreadable).toEqual([]);
   } finally {
     await client.close();

@@ -16,7 +16,9 @@
 // the next screen (timing.ts has the sums). Above the slide, a section bar (issue 218) shows the
 // section's first and last slide numbers, the one on show, a progress bar with its demos marked,
 // and, when a demo with a length is still to come, the time left for the slides before it
-// (section-bar.ts has those sums). None of that is ever drawn in the room's window.
+// (section-bar.ts has those sums). The top bar also says whether a phone remote is connected, and
+// the presenter view asks "Allow a phone to drive your presentations?" when a new one connects
+// (phone-remote.ts). None of that is ever drawn in the room's window.
 //
 // The two keep step through the server. Whichever window a key is pressed in moves (or blanks, or
 // ends), then tells the server where it now is; the server passes that on to the other presenting
@@ -69,11 +71,12 @@
 //
 // Nothing here reaches the network: the main process refuses every request but the connection to
 // the server on this computer (main.ts), and pictures come from the deck's folder.
-import { demosOf, readPage, stepsForPage, transitionFor, type Page } from "@burfdeck/format";
+import { demosOf, marksFor, readPage, stepsForPage, transitionFor, type Page } from "@burfdeck/format";
 import { drawFooter, drawScreen, picturesDecoded, type DrawnCanvas } from "@burfdeck/engine";
-import type { ClientMessage, DemoInfo, LayoutSetInput, PresentingAction, ServerMessage, ThemeInput, TimingPlan } from "../protocol.js";
+import type { ClientMessage, DemoInfo, LayoutSetInput, LectureTiming, ServerMessage, ThemeInput, TimingPlan, WindowPress } from "../protocol.js";
 import { buildsOf, DEFAULT_BUILD, showBuilds } from "./builds.js";
 import { DemoSetupDialog } from "./demo-setup-dialog.js";
+import { PhoneRemote } from "./phone-remote.js";
 import { layoutOf, swapScreens } from "./transitions.js";
 import { clipTime, streaming, VideoStage, videosOf } from "./clips.js";
 import { demoKey, scrollKey } from "./demo-keys.js";
@@ -81,9 +84,10 @@ import { press } from "./presenting-actions.js";
 import { DemoTerminal, type DemoLook } from "./demo-terminal.js";
 import { canvasOf, frameCanvas, laidOut, optionsFor, planOf, ready, themeFonts, themeOf } from "./pages.js";
 import { drawNotes, notesItems } from "./notes.js";
+import { PointerLayer } from "./pointer-layer.js";
 import { stepAside } from "./system.js";
 import { demoMinutes, pace, paceText, sectionBar, sectionSpan } from "./section-bar.js";
-import { ALLOWANCE, arrive, barText, clockTime, duration, planRows, REHEARSAL_WINDOW, rehearsing, sectionOf, standing } from "./timing.js";
+import { ALLOWANCE, arrive, barText, lectureTiming, clockTime, duration, planRows, REHEARSAL_WINDOW, rehearsing, sectionOf, standing } from "./timing.js";
 
 type PageMessage = Extract<ServerMessage, { type: "page" }>;
 type Deck = {
@@ -180,8 +184,9 @@ function stepCount(count: number): string {
 function demoLook(state: Presenting): DemoLook {
   const deck = state.deck;
   const canvas = deck?.set.canvas ?? { width: 1920, height: 1080 };
-  const fallback: DemoLook = { font: "Atkinson Hyperlegible Mono", size: Math.round(canvas.height / 38), lineHeight: 1.3, background: "#141114", foreground: "#f6eedc", canvas };
   const theme = themeOf(deck?.theme);
+  // How the demo's marks look is the theme's alone, whatever else it leaves to the fallback.
+  const fallback: DemoLook = { font: "Atkinson Hyperlegible Mono", size: Math.round(canvas.height / 38), lineHeight: 1.3, background: "#141114", foreground: "#f6eedc", canvas, marks: marksFor(theme) };
   const layout = theme?.pageTypes[theme.defaultPageType]?.layout;
   if (deck === undefined || theme === undefined || layout === undefined) return fallback;
   // The code style is a role's, the same in every layout, so the default page type's layout serves.
@@ -196,6 +201,7 @@ function demoLook(state: Presenting): DemoLook {
     background: colour(code.background) ?? fallback.background,
     foreground: colour(code.colour) ?? fallback.foreground,
     canvas,
+    marks: marksFor(theme),
   };
 }
 
@@ -214,6 +220,14 @@ function nextStep(state: Presenting, at: Position): Position | undefined {
   if (at.build !== undefined && at.build < state.builds) return { ...at, build: at.build + 1 };
   const next = after(state, at);
   return next === undefined ? undefined : arriving(next);
+}
+
+/** Where ← goes from `at`: back a bullet first, then back a screen (shown whole), then the page before's last. */
+function previousStep(at: Position): Position | undefined {
+  if (at.build !== undefined && at.build > 0) return { ...at, build: at.build - 1 };
+  if (at.screen > 0) return { page: at.page, screen: at.screen - 1 };
+  if (at.page > 0) return { page: at.page - 1, screen: -1 };
+  return undefined;
 }
 
 /**
@@ -329,14 +343,17 @@ export function startPresenting(address: string, startPage: string | undefined, 
   let send: (message: ClientMessage) => void = () => undefined;
   document.body.dataset.role = role;
   /**
-   * The step on the demo's input line, when Enter on it is the browser's: one that opens a web page,
-   * or one that shows the browser again, when it is running hidden. Otherwise Enter is the shell's.
+   * The step on the demo's input line, when Enter on it is not the shell's: one that opens a web
+   * page, one that shows the browser again when it is running hidden, or one that marks text (a
+   * mark step leaves the input line empty, and an Enter passed to the shell would run an empty
+   * command and scroll away the output it marks). The server still gives the shell the Enter when
+   * the presenter has typed since the step was put there.
    */
   const pageStep = (): boolean => {
     const demo = state.demos.find((each) => each.name === state.demo);
     if (demo === undefined || demo.browsing) return false;
     const step = demo.steps[demo.step];
-    return step?.open !== undefined || (step?.showBrowser === true && demo.browserOpen);
+    return step?.open !== undefined || step?.mark !== undefined || step?.markPage !== undefined || (step?.showBrowser === true && demo.browserOpen);
   };
   const opensPage = (event: KeyboardEvent): boolean => event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.altKey && pageStep();
   const terminal = new DemoTerminal(role, (message) => send(message), opensPage);
@@ -362,7 +379,35 @@ export function startPresenting(address: string, startPage: string | undefined, 
           terminal,
         }, video)
       : undefined;
-  document.body.append(presenter?.root ?? stage, ...(role === "audience" ? [curtain] : []), prompt, ...(setupDialog === undefined ? [] : [setupDialog.element]));
+  // The phone's pointer, over the slide on show (or the demo's terminal, or the video) in either
+  // window, and gone while the room's screen is blanked (pointer-layer.ts). The lines drawn from
+  // the phone go when what is under them changes: another slide or screen (a bullet coming in moves
+  // nothing, so it is left out), a video or demo opened or closed, the demo moved to another step
+  // or one run, the demo browser shown or hidden, or the terminal's lines moving.
+  const pointer = new PointerLayer(
+    () => presenter?.screen ?? stage,
+    () => state.blank,
+    () => {
+      const demo = state.demos.find((each) => each.name === state.demo);
+      return JSON.stringify([state.at.page, state.at.screen, state.video ?? "", state.demo ?? "", demo?.step ?? -1, demo?.ran.length ?? 0, demo?.browsing ?? false, terminal.moves]);
+    },
+  );
+  terminal.moved = () => pointer.refresh();
+  document.body.append(
+    presenter?.root ?? stage,
+    pointer.canvas,
+    ...(role === "audience" ? [curtain] : []),
+    prompt,
+    ...(setupDialog === undefined ? [] : [setupDialog.element]),
+  );
+  // "Allow this phone?" and the phone's state in the top bar, in the presenter view only: the
+  // window beside the editor is usually behind the presenting windows, and the room must never
+  // see the question (phone-remote.ts says more).
+  const phone = role === "presenter" ? new PhoneRemote((message) => send(message), "presenter") : undefined;
+  if (phone !== undefined) {
+    presenter?.root.querySelector(".bar .end")?.before(phone.status);
+    document.body.append(phone.dialog);
+  }
 
   /** Asks the server for the pages either side of the one on show, so moving on is instant. */
   const fetchAround = (): void => {
@@ -374,7 +419,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
 
   let drawing = Promise.resolve();
   const render = (): void => {
-    drawing = drawing.then(draw, draw);
+    // The pointer's layer checks its lines against what is now shown once it is drawn.
+    drawing = drawing.then(draw, draw).then(() => pointer.refresh());
   };
   const draw = async (): Promise<void> => {
     curtain.hidden = !state.blank;
@@ -410,6 +456,7 @@ export function startPresenting(address: string, startPage: string | undefined, 
     state.drawn = state.at;
     if (presenter !== undefined) {
       await presenter.show(state, now);
+      reportTiming();
       if (state.video !== undefined && state.demo === undefined) video.show(state.video, state.paused || state.blank);
       presenter.tick(state);
       return;
@@ -428,6 +475,23 @@ export function startPresenting(address: string, startPage: string | undefined, 
     // The timers, once a second, without redrawing the screens.
     setInterval(() => presenter.tick(state), 1000);
   }
+
+  /**
+   * Tells the server where the lecture is in its timing plan, for the phone remote, when that has
+   * changed: presenting started, a section was reached, or the plan was edited. Not every second:
+   * the phone keeps the clock itself from what it was told (timing.ts, lectureTiming). Only the
+   * presenter view keeps the plan, so only it says anything.
+   */
+  let timingSaid: string | undefined;
+  const reportTiming = (): void => {
+    if (role !== "presenter" || state.deck === undefined) return;
+    const plan = state.deck.timing;
+    const timing: LectureTiming | null = plan === undefined ? null : lectureTiming(plan, reachedIn(plan, state), Date.now());
+    const said = timing === null ? "none" : `${plan?.sections.length ?? 0}\n${timing.index ?? 0}\n${timing.section ?? ""}`;
+    if (said === timingSaid) return;
+    timingSaid = said;
+    send({ type: "timing", timing });
+  };
 
   /** Moves (or blanks), and tells the other presenting windows, unless it came from one of them. */
   const moved = (tell: boolean): void => {
@@ -495,6 +559,7 @@ export function startPresenting(address: string, startPage: string | undefined, 
     // Down otherwise both counted from the step before, and the demo moved on only one.
     demo.step = index;
     presenter?.demos(state);
+    pointer.refresh();
     terminal.focus();
   };
   const go = (position: Position): void => {
@@ -519,7 +584,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
    * Presses a key for the assistant tools (`present-action`), as the keyboard would, and says what
    * happened. Which demo or video is next, and every sentence, come from presenting-actions.ts.
    */
-  const pressFromOutside = async (action: PresentingAction): Promise<{ note: string; refused?: boolean }> => {
+  const pressFromOutside = async (action: WindowPress): Promise<{ note: string; refused?: boolean; idle?: boolean }> => {
+    if (action === "next" || action === "previous") return arrowFromOutside(action);
     const demo = state.demos.find((each) => each.name === state.demo);
     const lastDemo = state.demoShown.get(state.at.page);
     const lastVideo = videoShown.get(state.at.page);
@@ -577,7 +643,25 @@ export function startPresenting(address: string, startPage: string | undefined, 
       case "refused":
         break;
     }
-    return decided.kind === "refused" ? { note: decided.note, refused: true } : { note: decided.note };
+    if (decided.kind === "refused") return { note: decided.note, refused: true };
+    return decided.kind === "nothing" ? { note: decided.note, idle: true } : { note: decided.note };
+  };
+
+  /**
+   * → or ←, pressed from outside: the phone remote's next and previous (docs/remote.md, `go`). As
+   * the keys do, a bullet at a time on a page that builds, then a screen, with the theme's
+   * transition. With a demo or a video in place of the slide, the keyboard's arrows belong to the
+   * demo's shell or do nothing, so from outside they say why nothing moved: moving the slide behind
+   * a demo the room is watching would leave the presenter lost when they close it.
+   */
+  const arrowFromOutside = (direction: "next" | "previous"): { note: string; idle?: boolean } => {
+    const demo = state.demos.find((each) => each.name === state.demo);
+    if (state.demo !== undefined) return { note: `The demo "${demo?.title ?? state.demo}" is on show: close goes back to the slide first.`, idle: true };
+    if (state.video !== undefined) return { note: "A video is on show: close goes back to the slide first.", idle: true };
+    const target = direction === "next" ? nextStep(state, state.at) : previousStep(state.at);
+    if (target === undefined) return { note: direction === "next" ? "This is already the deck's last slide." : "This is already the deck's first slide.", idle: true };
+    go(target);
+    return { note: direction === "next" ? "Moved on." : "Moved back." };
   };
 
   onkeydown = (event): void => {
@@ -647,10 +731,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
       const next = nextStep(state, state.at);
       if (next !== undefined) go(next);
     } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(key)) {
-      // Back a bullet first, then back a screen, shown whole.
-      if (state.at.build !== undefined && state.at.build > 0) go({ ...state.at, build: state.at.build - 1 });
-      else if (state.at.screen > 0) go({ page: state.at.page, screen: state.at.screen - 1 });
-      else if (state.at.page > 0) go({ page: state.at.page - 1, screen: -1 });
+      const back = previousStep(state.at);
+      if (back !== undefined) go(back);
     } else if (key === "Home") go(arriving({ page: 0, screen: 0 }));
     else if (key === "End") go({ page: (state.deck?.pages.length ?? 1) - 1, screen: -1 });
     else if (key === "v" || key === "V") {
@@ -691,9 +773,13 @@ export function startPresenting(address: string, startPage: string | undefined, 
     socket.addEventListener("open", () => {
       const page = state.deck?.pages[state.at.page] ?? startPage;
       send({ type: "hello", client: "presenting", role, ...(page === undefined ? {} : { page }), ...(state.deck === undefined ? {} : { screen: state.at.screen }) });
+      // A server reached again (after a drop) has forgotten the timing: said afresh.
+      timingSaid = undefined;
+      reportTiming();
     });
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(String(event.data)) as ServerMessage;
+      if (pointer.handle(message)) return;
       if (message.type === "deck") {
         const starting = state.deck === undefined;
         // The author switched the layout set: every page held was fitted in the old one, so they are
@@ -713,6 +799,7 @@ export function startPresenting(address: string, startPage: string | undefined, 
           ...(role === "presenter" && message.timing !== undefined ? { timing: message.timing } : {}),
           ...(role === "presenter" && message.timingProblems !== undefined ? { timingProblems: message.timingProblems } : {}),
         };
+        pointer.setTheme(marksFor(themeOf(message.theme)).pointer);
         document.title = `${message.title} · ${role === "presenter" ? "presenter view" : "presenting"}`;
         if (starting) state.at = arriving({ page: Math.max(0, startPage === undefined ? 0 : message.pages.indexOf(startPage)), screen: 0 });
         fetchAround();
@@ -751,6 +838,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
         );
       } else if (setupDialog?.handle(message) === true) {
         return;
+      } else if (message.type === "remote") {
+        phone?.update(message.remote);
       } else if (message.type === "demos") {
         const wasBrowsing = state.demos.find((demo) => demo.name === state.demo)?.browsing === true;
         state.demos = message.demos;
@@ -770,6 +859,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
           terminal.focus();
         }
         presenter?.demos(state);
+        // Another step, or one run: the phone's lines over the demo go.
+        pointer.refresh();
       } else if (message.type === "demo-frame") {
         terminal.frame(message.demo, message.data, message.width, message.height);
       } else if (message.type === "demo-pointer") {
@@ -779,6 +870,10 @@ export function startPresenting(address: string, startPage: string | undefined, 
         presenter?.demos(state);
       } else if (message.type === "demo-output") {
         terminal.output(message.demo, message.data, message.replay === true);
+      } else if (message.type === "demo-command") {
+        terminal.commandRan(message.demo);
+      } else if (message.type === "demo-mark") {
+        terminal.mark(message.demo, message.step, message.text, message.callout);
       } else if (message.type === "demo-scroll") {
         terminal.scrollTo(message.demo, message.up);
       } else if (message.type === "demo-size") {
@@ -835,6 +930,8 @@ function presenterView(
   video: VideoStage,
 ): {
   root: HTMLElement;
+  /** Where the slide on show is, or the demo's terminal or the video in its place: what the pointer is drawn over. */
+  screen: HTMLElement;
   show: (state: Presenting, now: { canvas: DrawnCanvas; page: PageMessage; parsed: Page; screen: number; screens: number }) => Promise<void>;
   tick: (state: Presenting) => void;
   onEnd: (handler: () => void) => void;
@@ -1087,6 +1184,15 @@ function presenterView(
       if (step.open !== undefined) choose.append(element("span", "demo-opens", "Opens in the browser"), element("code", undefined, step.open));
       else if (step.showBrowser === true) {
         choose.append(element("span", "demo-opens", showing.browserOpen ? "Shows the browser again, as it was left" : "Shows the browser again: not open yet, a step that opens a page opens it"));
+      } else if (step.mark !== undefined || step.markPage !== undefined) {
+        // Marked with what it marks, and the words the room will read beside it.
+        choose.append(element("span", "demo-opens", step.mark !== undefined ? "Marks" : "Marks on the page"), element("code", undefined, step.mark ?? step.markPage ?? ""));
+        if (step.callout !== undefined) choose.append(element("span", "demo-note", `“${step.callout}”`));
+        // Run, and nothing marked: the room saw nothing, and the presenter is told why.
+        if (step.found === false) {
+          const why = step.markPage !== undefined && !showing.browserOpen ? "no page is open in the demo browser" : step.markPage !== undefined ? "nothing on the page matches it" : "the text is not there";
+          choose.append(element("span", "demo-not-found", `Not found: ${why}, so nothing was marked`));
+        }
       } else choose.append(element("code", undefined, step.run ?? ""));
       if (step.note !== undefined) choose.append(element("span", "demo-note", step.note));
       item.append(choose);
@@ -1120,13 +1226,31 @@ function presenterView(
     demoPanel.replaceChildren(head, ...warning, ...banner, ...elsewhere(earlier, "earlier", false), steps, ...elsewhere(later, "later", true), actions);
     steps.querySelector(".on-line")?.scrollIntoView({ block: "nearest" });
     const onLine = showing.steps[showing.step];
+    // In the browser, Page Down, Page Up and Enter are the demo's, as on the terminal; the page keeps
+    // the arrows, Space and the wheel. Enter does nothing there on a command, which would run in a
+    // terminal nobody can see (presenting-actions.ts), so it is not offered for one.
+    const enterInBrowser = onLine?.open !== undefined ? "Open the page" : onLine?.mark !== undefined || onLine?.markPage !== undefined ? "Mark it" : undefined;
     showHints(
       showing.browsing
-        ? [["Ctrl ]", "In the browser: back to the terminal, the page left running"]]
+        ? [
+            ["PgDn PgUp", "In the browser: next and previous step"],
+            ...(enterInBrowser === undefined ? [] : [["Enter", enterInBrowser] as [string, string]]),
+            ["↑↓ Space", "Scroll the page"],
+            ["Ctrl ]", "Back to the terminal, the page left running"],
+          ]
         : [
             ["PgDn PgUp", "Next and previous step"],
             ["Shift ↑↓ PgUp PgDn", "Scroll back, and down"],
-            ["Enter", onLine?.open !== undefined ? "Open the page" : onLine?.showBrowser === true && showing.browserOpen ? "Show the browser" : "Run the step"],
+            [
+              "Enter",
+              onLine?.open !== undefined
+                ? "Open the page"
+                : onLine?.showBrowser === true && showing.browserOpen
+                  ? "Show the browser"
+                  : onLine?.mark !== undefined || onLine?.markPage !== undefined
+                    ? "Mark it"
+                    : "Run the step",
+            ],
             ...(showing.browserOpen ? [["Ctrl Shift B", "Back to the browser, as it was left"] as [string, string]] : []),
             ["Ctrl ]", "Back to slide"],
           ],
@@ -1281,6 +1405,7 @@ function presenterView(
 
   return {
     root,
+    screen: currentScreen,
     tick,
     onEnd: (handler) => endButton.addEventListener("click", handler),
     demos: fillDemos,

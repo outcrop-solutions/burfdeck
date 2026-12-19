@@ -296,6 +296,35 @@ safe-area = { right = 20 }
 [look.accent.layout.title.box.kicker]
 colour = "title"
 
+# The pointer from the phone remote, and the highlights a demo's `mark` steps bring in, as the
+# design's "Phone remote" page draws them. The pointer starts red, at the middle of its sizes, with
+# half a second's trail; the presenter can change all three from the phone while presenting.
+# Marks are amber boxes, drawn on, with their callouts stacked in the margin beside numbered badges.
+# The design's amber, #F5C451, is drawn for dark terminals; on this theme's own cream terminal it
+# is all but invisible (1.4:1), and so on white web pages, so marks there take a darker amber,
+# #A86A00, which keeps at least 3.8:1 on white, cream and the dark terminal alike. Each surface
+# uses whichever of the two stands out more against what is under the mark.
+[marks]
+pointer-colour = "red"
+pointer-size = 0.5
+pointer-trail = 500
+style = "box"
+colour = "#F5C451"
+colour-on-light = "#A86A00"
+thickness = 4
+effect = "draw"
+seconds = 0.3
+callout-placement = "margin"
+callout-colour = "#1A171A"
+callout-background = "#F5C451"
+
+[marks.pointer-colours]
+red = "#E0383E"
+cobalt = "#2F5BFF"
+amber = "#D99A00"
+green = "#1F9D63"
+white = "#FFFDF8"
+
 # The page types: the only thing a page chooses. One for each layout in the default look, named
 # after the layout, and the six the design draws on its "Looks and page types" board.
 [page-types]

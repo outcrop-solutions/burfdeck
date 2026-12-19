@@ -3,8 +3,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveLayoutInLook } from "@burfdeck/format";
-import { contrast, contrastProblems } from "./contrast.js";
+import { marksFor, resolveLayoutInLook } from "@burfdeck/format";
+import { contrast, contrastProblems, MARKS, TEXT } from "./contrast.js";
 import { checkTheme, readThemeFiles } from "./theme.js";
 import { replaceBlock, themeBlock } from "./theme-block.js";
 import { readTokens } from "./tokens.js";
@@ -28,6 +28,24 @@ describe("the burfdeck theme", () => {
     expect(Object.keys(theme?.pageTypes ?? {}).sort()).toEqual(
       ["code", "full-image", "quote", "quote-dark", "section", "section-dark", "text-image", "title", "title-accent", "title-body", "title-body-accent", "title-body-dark", "two-columns"].sort(),
     );
+  });
+});
+
+describe("the burfdeck theme's marks", () => {
+  // A demo's marks are drawn over terminals and web pages, whose background the theme does not
+  // decide, so each surface draws a mark in whichever of the theme's two mark colours stands out
+  // more there. Over the theme's own terminal (the code panel of the look `[demo]` names, or of the
+  // default look), a white page and a dark one, that one must reach the 3:1 marks need.
+  it("stand out on its terminal, on a white web page and on a dark one, and their callouts read", async () => {
+    const { theme } = await readThemeFiles(THEME, LAYOUTS);
+    if (theme === undefined) throw new Error("The theme did not read.");
+    const { mark, callout } = marksFor(theme);
+    const look = theme.demo?.look;
+    const terminal = (look === undefined ? undefined : theme.looks[look]?.colours["code-bg"]) ?? theme.colours["code-bg"];
+    for (const behind of [terminal, "#FFFFFF", "#0D1117"]) {
+      expect(Math.max(contrast(mark.colour, behind), contrast(mark.colourOnLight, behind)), `a mark on ${behind}`).toBeGreaterThanOrEqual(MARKS);
+    }
+    expect(contrast(callout.colour, callout.background)).toBeGreaterThanOrEqual(TEXT);
   });
 });
 

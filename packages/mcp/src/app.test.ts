@@ -120,7 +120,7 @@ describe("the app serving the assistant tools", { timeout: 120_000 }, () => {
     if (window === undefined) throw new Error("No window.");
     expect(await window.evaluate<string>(`document.querySelector(".statusbar .assistant").title`)).toContain(`http://127.0.0.1:${port}/mcp`);
     const client = await assistant(port);
-    expect((await client.listTools()).tools).toHaveLength(10);
+    expect((await client.listTools()).tools).toHaveLength(11);
     expect(textIn(await call(client, "check_deck")).split("\n")[0]).toMatch(/^Spill tests, presentation layouts: 8 pages/);
     expect(textIn(await call(client, "current_slide"))).toMatch(/^Slide 1 of \d+: page 1/);
     // The status bar says an assistant is connected, once the tools have asked the deck's server.
@@ -149,6 +149,15 @@ describe("the app serving the assistant tools", { timeout: 120_000 }, () => {
     const refused = await call(client, "check_deck");
     expect(refused.isError).toBe(true);
     expect(textIn(refused)).toContain("burfdeck is open, but on no deck");
+    // The briefing and the guides need no deck. The app's tools are a bundle with the guides'
+    // text in it (apps/desktop/src/build.ts): the bundle sits in apps/desktop/dist/app/, where no
+    // docs/ folder is found three folders up, so this passes only if the text was built in, as the
+    // AppImage needs.
+    expect(client.getInstructions()).toContain("The working loop:");
+    const guide = await call(client, "read_guide", { section: "when-a-page-spills" });
+    expect(guide.isError).toBeFalsy();
+    expect(textIn(guide).split("\n")[0]).toBe("## When a page spills");
+    expect(textIn(await call(client, "read_guide", { guide: "file-formats", section: "7" })).split("\n")[0]).toBe("## 7. Pages");
   });
 
   it("opens as usual when the port is taken, and says so in the status bar", async () => {

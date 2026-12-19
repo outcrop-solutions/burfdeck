@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Finding burfdeck's Bluetooth service and connecting to it (Android 12 and later). The app
+         never works out where the phone is, and says so with neverForLocation, so Android does
+         not ask the presenter for the phone's location. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- The app does nothing without Bluetooth Low Energy, so a phone without it is not offered
+         the app at all. -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+
+    <!-- The icon is burfdeck's App icon, made from design/app-icon.svg by `pnpm icons`
+         (packages/design/src/android-icon.ts). -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.Remote">
+        <!-- Upright only. The screens are drawn for a phone held upright, with the keys under the
+             thumb; and the pointer (issue 237) is aimed by turning and tilting the phone, which
+             would otherwise turn the screen sideways in the middle of pointing. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

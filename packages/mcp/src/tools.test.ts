@@ -136,6 +136,7 @@ describe("the assistant tools, with the author's server running", () => {
       "list_page_types",
       "open_deck",
       "presenting_action",
+      "read_guide",
       "render_slide",
       "show_slide",
       "start_presenting",

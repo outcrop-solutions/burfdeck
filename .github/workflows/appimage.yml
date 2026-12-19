@@ -1,12 +1,24 @@
-# Builds the Linux AppImage and proves it starts on a clean Ubuntu (issue 63). It runs the same
+# Builds the Linux AppImage and proves it starts on a clean Ubuntu (issue 63), and for a release
+# also the phone app, signed with the release key (issue 233). It runs the same
 # script a person runs, `pnpm release` (scripts/release.sh), so building by hand and here cannot
 # drift apart.
 #
-# - Every push to `main`: built and proved under a version such as 0.0.0-main.42, not published.
-#   The AppImage is kept as the run's download, for trying a change before it is released.
+# - Every push to `main`: the AppImage alone (--no-apk), built and proved under a version such as
+#   0.0.0-main.42, not published. It is kept as the run's download, for trying a change before it
+#   is released. The phone app is left out because only a release is signed with the release key.
 # - "Run workflow" on GitHub, with a version such as 0.1.0: built, proved and published as the
-#   release v0.1.0, with the AppImage and its checksum attached. The script refuses a commit that
-#   is not the tip of `main`, and a version already released.
+#   release v0.1.0, with the AppImage, the phone app's APK and their checksums attached. The script
+#   refuses a commit that is not the tip of `main`, and a version already released.
+#
+# The release key reaches the release job through two secrets of the public repository:
+# BURFDECK_ANDROID_KEYSTORE_BASE64, the keystore file in base64 (`base64 -w0 <file>`), and
+# BURFDECK_ANDROID_KEYSTORE_PASSWORD, its password. The job writes the keystore to the runner's
+# temporary folder for the build, outside the checkout, and deletes it afterwards. Without the
+# secrets the release fails, saying so, rather than publishing an unsigned app
+# (docs/remote.md, "Installing the app").
+#
+# The Android steps have not run on GitHub yet: they were written in burfdeck-dev, which has no
+# Actions minutes until January 2027, so the first release made after them is their first run.
 #
 # There is no trigger on pushed tags. A release published from a person's machine makes its tag
 # through GitHub, and a tag trigger would then build and publish the same release a second time.
@@ -59,7 +71,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build and prove
-        run: pnpm release "0.0.0-main.${{ github.run_number }}"
+        run: pnpm release "0.0.0-main.${{ github.run_number }}" --no-apk
 
       - name: Keep the AppImage as the run's download
         uses: actions/upload-artifact@v7
@@ -73,7 +85,9 @@ jobs:
   release:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Longer than the main build's: the phone app is built too, and Gradle downloads its
+    # libraries afresh on every run.
+    timeout-minutes: 45
     # Publishing a release writes to the repository; only this job may.
     permissions:
       contents: write
@@ -90,8 +104,35 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The phone app's build: JDK 21, and the Android SDK packages it compiles against, at the
+      # versions in apps/android/gradle/libs.versions.toml (compileSdk and buildTools).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platforms;android-37.2 build-tools;37.0.0"
+
+      - name: Write the release key for the build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BURFDECK_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "The secret BURFDECK_ANDROID_KEYSTORE_BASE64 is not set; see docs/remote.md, \"Installing the app\"." >&2
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/burfdeck-release.jks"
+
       - name: Build, prove and publish
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          BURFDECK_ANDROID_KEYSTORE: ${{ runner.temp }}/burfdeck-release.jks
+          BURFDECK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.BURFDECK_ANDROID_KEYSTORE_PASSWORD }}
         run: pnpm release "$VERSION" --publish
+
+      - name: Delete the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/burfdeck-release.jks"

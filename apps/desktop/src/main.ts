@@ -15,7 +15,8 @@
 // The app, started either way with a window (never as the measurer or the presenting windows),
 // also serves the assistant tools at http://127.0.0.1:7331/mcp while it is open, or on the port
 // BURFDECK_MCP_PORT gives (assistant.ts, issue 193). It tells them which decks its windows show,
-// and which window was used last, since that is the deck a call is about.
+// and which window was used last, since that is the deck a call is about. The phone remote's
+// Bluetooth service is offered from here too, on the same deck (remote/start.ts, issue 230).
 //
 // Both load the same page (view/), which is the only place the engine runs, so the window, the
 // exports and the assistant's pictures are all drawn by Electron's own Chromium, and only the
@@ -44,10 +45,15 @@ import { startAssistantTools, type AssistantApp, type AssistantState } from "./a
 import { type Area, placePresenting } from "./displays.js";
 import { copySample, decksIn, deckTitle, recentDecks, rememberDeck, shownFolder, startOwnServer, type OwnServer } from "./home.js";
 import { projectLayouts, projectTheme } from "./project.js";
+import { startRemote, type Remote } from "./remote/start.js";
+import { appVersion } from "./version.js";
 import { nvimStart, runTerminal } from "./terminal.js";
 import type { LayoutSetInput, PageInput, ProjectInput, Reply, Request } from "./protocol.js";
 
 const VIEW = join(import.meta.dirname, "view", "index.html");
+
+/** burfdeck's version outside a release, worked out when the app was built (build.ts, version.ts). */
+declare const __BURFDECK_VERSION__: string;
 
 /** The exit code of nvim's :BurfdeckLeave: back to the no-project screen, not out of the app. */
 const LEAVE_CODE = 3;
@@ -277,10 +283,16 @@ async function measure(): Promise<void> {
         // The picture is the canvas, at its layout set's own size. The window is the presentation
         // canvas's 1920 by 1080, so an A4 page (794 by 1123) is taller than the window: it is
         // taken beyond the window's edge rather than cut off at it.
+        //
+        // A phone remote's picture (`jpeg`) is the same canvas drawn smaller, as a JPEG. Chromium
+        // draws the page again at that scale rather than shrinking the full-size picture, so the
+        // letters are drawn for the smaller size and stay sharp, and where each line breaks is
+        // the same as on the room's screen: the layout is the canvas's, only the drawing is scaled.
         const canvas = page.set?.canvas ?? { width: 1920, height: 1080 };
+        const jpeg = request.jpeg;
         const shot = (await window.webContents.debugger.sendCommand("Page.captureScreenshot", {
-          format: "png",
-          clip: { x: 0, y: 0, width: canvas.width, height: canvas.height, scale: 1 },
+          ...(jpeg === undefined ? { format: "png" } : { format: "jpeg", quality: jpeg.quality }),
+          clip: { x: 0, y: 0, width: canvas.width, height: canvas.height, scale: jpeg === undefined ? 1 : jpeg.width / canvas.width },
           captureBeyondViewport: true,
         })) as { data: string };
         answer({ id: request.id, ok: true, picture: shot.data });
@@ -376,14 +388,23 @@ let lastUse = 0;
 function trackDeckWindow(folder: string, server: string, window: BrowserWindow): void {
   const entry = { folder, server, window, used: ++lastUse };
   deckWindows.push(entry);
+  remote?.decksChanged();
   window.on("focus", () => {
     entry.used = ++lastUse;
+    remote?.decksChanged();
   });
   window.on("closed", () => {
     const at = deckWindows.indexOf(entry);
     if (at !== -1) deckWindows.splice(at, 1);
+    remote?.decksChanged();
   });
 }
+
+/**
+ * The phone remote (remote/), once the app has started: offered while a deck is open, on the deck
+ * the assistant tools would choose, the one whose window was used last.
+ */
+let remote: Remote | undefined;
 
 /** Whether the assistant tools are being served (startAssistantTools), once the app has started. */
 let assistantState: AssistantState | undefined;
@@ -414,6 +435,7 @@ const assistantApp: AssistantApp = {
       each.window.focus();
       // Counted here too: a desktop may refuse to focus a window a program asks it to.
       each.used = ++lastUse;
+      remote?.decksChanged();
       return "already open";
     }
     const problem = await openDeck(folder);
@@ -794,8 +816,11 @@ app
     // here: the measurer, the presenting windows and the terminal-only windows returned above, and
     // never open the port.
     if (!presenting) {
-      assistantState = await startAssistantTools(import.meta.dirname, assistantApp, process.env, app.getVersion());
+      // burfdeck's own version, not Electron's, which is what app.getVersion() gives outside a release.
+      const version = appVersion(app.isPackaged, app.getVersion(), __BURFDECK_VERSION__);
+      assistantState = await startAssistantTools(import.meta.dirname, assistantApp, process.env, version);
       if (!assistantState.on) console.error(`burfdeck: ${assistantState.problem}`);
+      remote = startRemote({ settings: app.getPath("userData"), version, decks: () => assistantApp.decks(), env: process.env });
     }
     // The no-project screen can be reached from any editor window ("Open another deck").
     answerHome();
@@ -826,6 +851,7 @@ app
 app.on("will-quit", () => {
   for (const each of ownServers) each.stop();
   if (assistantState?.on === true) void assistantState.endpoint.close();
+  void remote?.close();
 });
 
 app.on("window-all-closed", () => {

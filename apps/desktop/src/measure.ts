@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import type { FooterRequest, PageFit, PageRequest, PageTypeInfo, ProjectInput, Reply, Request } from "./protocol.js";
+import type { FooterRequest, JpegRequest, PageFit, PageRequest, PageTypeInfo, ProjectInput, Reply, Request } from "./protocol.js";
 
 // The project's files as the view needs them, for the server to send the window (project.ts).
 export { projectFolder, projectLayouts, projectSet, projectTheme, themeIn } from "./project.js";
@@ -22,8 +22,11 @@ export { projectFolder, projectLayouts, projectSet, projectTheme, themeIn } from
 export interface Measurer {
   /** How the page fits: its screens, sizes and problems. */
   fit(request: PageRequest): Promise<PageFit>;
-  /** One screen of the page, drawn at the canvas's full size, as a PNG, with its footer if given. */
-  picture(request: PageRequest & { screen: number; footer?: FooterRequest }): Promise<Buffer>;
+  /**
+   * One screen of the page, drawn at the canvas's full size, as a PNG, with its footer if given;
+   * or, with `jpeg`, drawn at that width as a JPEG (the phone remote's pictures).
+   */
+  picture(request: PageRequest & { screen: number; footer?: FooterRequest; jpeg?: JpegRequest }): Promise<Buffer>;
   /**
    * The whole deck as a PDF, one page per screen, and how many screens that is: in the layouts,
    * theme and layout set given, or the project's presentation set when none are.

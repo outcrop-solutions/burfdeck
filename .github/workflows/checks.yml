@@ -20,7 +20,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -60,6 +60,23 @@ jobs:
       - name: Let Chromium's sandbox start
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
+      # Ubuntu's own nvim package is older than the plugin needs (`nvim -l` arrived in 0.9),
+      # so the current stable release is downloaded instead.
+      #
+      # It must be installed before the unit tests, not just before the nvim test below: 7 of the
+      # unit test files start burfdeck's nvim, in the app's editor panel or on its own. GitHub's
+      # machines have no nvim, and this step used to come after the unit tests, so on every run
+      # up to 0.2.4 those files failed, 24 tests in all. Without nvim the editor panel's terminal
+      # ends at once, and the app closes its window when nvim ends, as it does when a person
+      # quits nvim. Each test then waited its full time for a window that was gone, which is
+      # also why the unit tests took nearly 8 minutes there.
+      - name: Install nvim
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/nvim.tar.gz" \
+            https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
       - name: Unit tests
         run: pnpm test
 
@@ -75,14 +92,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      # Ubuntu's own nvim package is older than the plugin needs (`nvim -l` arrived in 0.9),
-      # so the current stable release is downloaded instead.
-      - name: Install nvim
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/nvim.tar.gz" \
-            https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz
-          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
-
       - name: nvim plugin smoke test
         run: pnpm test:nvim
+
+      # The Android remote's unit tests (apps/android). GitHub's Ubuntu machines come with the
+      # Android SDK (named by ANDROID_HOME, with its licences accepted, so Gradle fetches the
+      # platform the app compiles against if it is missing); the JDK is set to 21, the one the app
+      # is built with on a developer's machine. Not yet run here: burfdeck-dev has no Actions
+      # minutes until January 2027, so this step is first tried on a promoted release.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android remote's unit tests
+        run: pnpm test:android

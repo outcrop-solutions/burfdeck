@@ -7,10 +7,20 @@
 // the bundled fonts as files, and it uses `format` and the engine from their source, as the
 // engine's tests do. The main process is bundled so the app carries everything it needs and does
 // not depend on how the workspace's packages were built.
-import { copyFile, rm } from "node:fs/promises";
+import { copyFile, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+// This one import names the .ts file, where every other import in the code names .js. Node runs
+// this file itself (`node src/build.ts`, by `pnpm build`), stripping the types as it reads it, and
+// Node looks for exactly the file an import names: there is no version.js beside this file, so a
+// .js import here stopped `pnpm build` and `pnpm app` with "module not found". The rest of the
+// code never meets this, because it is either bundled by Vite or run by Vitest, and both find the
+// .ts file behind a .js name. tsc accepts the .ts name because this package's tsconfig.json turns
+// on rewriteRelativeImportExtensions, and writes it as .js in its own output (dist/node/). Any
+// other file Node runs directly must import its neighbours the same way; the app's tests run the
+// build with Node, as `pnpm build` does, so a .js import here fails `pnpm check` (test-setup.ts).
+import { buildVersion } from "./version.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repository = join(root, "..", "..");
@@ -36,15 +46,21 @@ export async function buildApp(): Promise<void> {
     logLevel: "warn",
     resolve: { alias },
     // node-pty is native code, a compiled file beside its JavaScript, so it is left out of the
-    // bundle and shipped as itself (electron-builder.yml).
-    ssr: { noExternal: true, external: ["electron", "node-pty"] },
+    // bundle and shipped as itself (electron-builder.yml). dbus-next, the phone remote's way to
+    // BlueZ (src/remote/bluez.ts), asks for two packages only when it can use them, inside a
+    // `try`: usocket, a compiled add-on that is never installed (pnpm-workspace.yaml), and x11, for
+    // finding the session bus, which burfdeck never uses. Both are left to be asked for at run
+    // time, where they are not found and dbus-next does without them.
+    ssr: { noExternal: true, external: ["electron", "node-pty", "usocket", "x11"] },
+    // burfdeck's version outside a release, which Electron cannot give the app (version.ts).
+    define: { __BURFDECK_VERSION__: JSON.stringify(buildVersion(repository)) },
     build: {
       ssr: join(root, "src", "main.ts"),
       outDir: out,
       emptyOutDir: false,
       target: "node22",
       reportCompressedSize: false,
-      rollupOptions: { external: ["electron", "node-pty"], output: { entryFileNames: "main.js", format: "es" } },
+      rollupOptions: { external: ["electron", "node-pty", "usocket", "x11"], output: { entryFileNames: "main.js", format: "es" } },
     },
   });
   // The server (packages/server/src/cli.ts), for the app to run itself when it is started without
@@ -80,6 +96,14 @@ export async function buildApp(): Promise<void> {
   // the tools depend on the app and the app may not depend on them as a package in turn. main.js
   // loads this file when it starts. The deck's server is not in it: inside the app the tools
   // never start a server of their own, and connection.ts only names the server's type.
+  //
+  // The guides the tools give an assistant (read_guide, packages/mcp/src/guides.ts) are written
+  // into the bundle as text. Outside the app the tools read them from the checkout's docs/, but the
+  // AppImage has no docs/ folder, and an assistant must be able to read them with no network.
+  const guides = {
+    authoring: await readFile(join(repository, "docs", "authoring.md"), "utf8"),
+    "file-formats": await readFile(join(repository, "docs", "file-formats.md"), "utf8"),
+  };
   await build({
     configFile: false,
     root,
@@ -93,6 +117,7 @@ export async function buildApp(): Promise<void> {
       ],
     },
     ssr: { noExternal: true, external: ["electron", "bufferutil", "utf-8-validate"] },
+    define: { __BURFDECK_GUIDES__: JSON.stringify(guides) },
     build: {
       ssr: join(repository, "packages", "mcp", "src", "http.ts"),
       outDir: out,

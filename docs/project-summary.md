@@ -1254,6 +1254,16 @@ terminal: Chrome sends a picture of the page each time it changes, and the
 windows draw it, with a dot where the presenter's mouse is. Ctrl ] in the
 browser comes back to the terminal.
 
+The phone's pointer is drawn inside the page itself, by the same script that
+draws a demo's marks there, so the presenter's Chrome and the room's copy both
+show it; the room's window draws no dot of its own over the copy. The server
+sends each position into the page as it arrives; one arriving while the page is
+still taking the last replaces any waiting, so a slow page skips positions rather
+than falling behind. The copy keeps up: in a test with a dot moving
+across a 1920 by 1080 page at 60 positions a second, Chrome sent 43 to 60
+pictures a second (a picture every 16 to 19 ms at the median), and putting a
+position into the page took under a millisecond at the median.
+
 Coming back leaves the browser running, hidden, rather than closing it. In some
 demos an agent in the terminal works through the page the browser has open:
 Claude Code changing a design in Penpot can reach Penpot only through a tab
@@ -1278,6 +1288,18 @@ to a `run` step hides Chrome, as Ctrl ] does, and puts the command on the input
 line without running it. Enter in the hidden terminal would run a command nobody
 can see, so a remote's run-step key is refused for a command while Chrome is on
 show, and works for a page.
+
+In Chrome, Page Down, Page Up and Enter drive the demo as they do on the
+terminal. At first every key but Ctrl ] was the page's, so that its forms and
+buttons worked as usual; but Page Down then scrolled the page instead of moving
+to the next step, and marking the page meant Ctrl ] back to the terminal, a step
+there, and Enter to bring the page back marked. The script burfdeck puts in every
+page Chrome shows, which already caught Ctrl ], now keeps these three keys from
+the page too, pressed alone, and burfdeck presses the same key in the presenter
+view, as it does for the phone's step keys, so the presenter view, the room and
+the phone all follow. The page keeps the arrow keys, Space, the wheel, and these
+keys with Shift, Ctrl or Alt held. A form that needs Enter is clicked instead.
+The browser opened to sign in leaves every key to the page.
 
 Presenting on one screen, as when rehearsing at a desk, there is no presenter
 view: the slides' own full-screen window is the only presenting window, and
@@ -1322,6 +1344,139 @@ recording that stops matching as soon as the presenter types something else.
 **Docker.** Demos need Docker installed; it is not inside the AppImage. A deck
 with no demos never needs it. Browser steps need Google Chrome or Chromium.
 
+### The phone remote
+
+(Decided 18 December 2026.) To move between slides the presenter stands at the
+laptop, or uses a web page on a phone that reaches burfdeck through a program on
+the laptop and the assistant tools' address (section 12). To point at the
+projector they turn their back to the room. In a lecture hall that ties them to
+the lectern, and the room loses them each time they turn. So burfdeck has a
+remote of its own: an Android app, in this repository, that drives the lecture,
+shows the presenter what the presenter view shows, and points at the room's
+screen when the phone is tilted. Every message between the two is in
+[remote.md](remote.md), which both sides are built to.
+
+**Bluetooth, not the network.** The phone and the laptop talk over Bluetooth Low
+Energy. The laptop offers a Bluetooth service, through BlueZ, Linux's Bluetooth
+service; the phone finds it and connects, with nothing typed. Three obvious
+routes fail. A web page on the phone over Wi-Fi gets the phone's motion sensor
+only over HTTPS, which a page served from a laptop does not have without
+certificate trouble; campus and venue Wi-Fi often stop two devices on it from
+reaching each other; and burfdeck would have to listen beyond the laptop, which
+section 12 rules out. The assistant tools set up a fresh set of tools for every
+call and wait for the presenting window to answer a press, which suits a press
+but not 60 pointer positions a second, and they can only answer, never tell, so a
+phone would have to keep asking whether the slide changed. So the address for
+programs on this computer stays exactly as it was, and presenting still needs no
+network.
+
+**One service for the laptop, in the app.** burfdeck runs one server per open
+deck, and a laptop can offer only one burfdeck service, so the service lives in
+the Electron app's main process, beside the assistant tools' address, not in each
+deck's server. Like the assistant tools, it acts on the deck in the window the
+presenter used last, and passes each message to that deck's server. It is
+offered whenever a deck is open, so the phone can start presenting as well as
+drive it. Offering it only while presenting would shorten the time anyone nearby
+can see it, but a phone the presenter has not allowed can do nothing either way,
+and the presenter would have to start each lecture at the laptop.
+
+**A small set of messages of its own.** The remote's messages are not the
+messages burfdeck's own parts pass each other, which change with nearly every
+pull request and include editing pages, which a remote must never do. From the
+phone: next and previous (exactly as → and ← while presenting, bullets and
+transitions included), going to a slide by its footer number, starting and
+stopping, every key `presenting_action` presses, pointer positions and drawn
+lines. To the phone, the moment they change, never when asked: the slide on show,
+its cues and notes as the author wrote them, whether it is presenting or blank,
+the timing plan's state, and the demo on show with its steps, run or not. Small
+JSON messages for all of it except the two fast streams: the pointer, 8 bytes a
+position, and the slide pictures, which are JPEG bytes already.
+
+**Allowing a phone.** The service requires an encrypted link with a phone paired
+with the laptop, the pairing confirmed by the same six-digit number on both
+screens, so BlueZ refuses any other phone before burfdeck sees it. Paired is not
+the same as trusted to drive a lecture, so the first time a paired phone
+connects, burfdeck's window asks the presenter whether to allow it, and remembers
+the answer in burfdeck's settings. A phone not allowed can press nothing and read
+nothing.
+
+**Slide pictures are sent ahead.** When presenting starts, the measurer draws
+every screen as a phone-sized JPEG, about 720 pixels wide, exactly as the exports
+draw them, and they are sent in the background: the slide on show and the next
+few first, then the rest. Sending each picture as the slide changed would leave
+the phone blank for the second or two each takes. A deck is not edited while it
+is presented, so they are made once per presentation. The phone acknowledges
+every 16 chunks and burfdeck keeps at most 48 unacknowledged, so it never fills
+BlueZ's queue; a 40-slide deck arrives in about 25 seconds.
+
+**Marks are drawn by each surface.** A mark is anything drawn over what the room
+sees from the phone or a demo's steps: the pointer, a demo's planned highlights
+(mark steps in `demo.toml`), and lines drawn from the phone. The presenting
+windows draw them over the slide, the terminal and the video, and a script inside
+the demo browser's page draws them on the page, so each is fixed to what it
+marks and moves when a terminal or page scrolls. A see-through window over
+everything was rejected. The desktop decides which window is on top, and KDE
+Plasma put a full-screen Chrome above one asking to stay on top; such a window
+knows only screen pixels, so a highlight stays put when the text under it
+scrolls; and on two screens the room sees a copy of the demo browser made from
+the page itself, which would not include it. Marks exist only while presenting:
+never in a page, a file or an export. How they look is the theme's, except that
+the presenter may change the pointer's look from the phone while presenting.
+The presenter view draws the pointer too, over its copy of the slide or terminal,
+so the presenter sees where the room sees it: the phone's positions are fractions
+of what is shown (of a terminal, its characters), which each window turns into
+its own pixels.
+
+**Drawing from the phone.** Tapping Pointer turns the pointer on and off; pressing
+and holding it while it is on, for a quarter of a second, draws a line where the
+pointer goes, and letting go ends the line. Held while the pointer is off, it
+only turns the pointer on, so a line never starts before the presenter can see
+where the dot is. Holding the phone's volume-up key while the pointer is on draws
+too, for hands that find it hard to keep a thumb on the screen while aiming; it
+is the only physical key the remote uses, and only while the pointer is on, so
+otherwise both volume keys change the volume as usual. A line is the pointer's
+colour, a quarter of the dot's width, with a faint dark edge so it shows on any
+slide, and the phone shows it over its own copy of the slide too. Unlike a
+demo's mark, a freehand line has nothing in the slide, terminal or page to be
+fixed to, so it is fixed to the screen; when
+what is under it changes (another slide or screen, a demo step, a terminal or
+page scrolling) it would be over the wrong thing, so it is taken away rather than
+left there. Otherwise lines stay until the phone's Clear: they do not fade,
+because a circle that fades while the presenter is still talking about it has to
+be drawn again. Lines that stay with a slide, kept for the next time it is shown,
+are not built: they would have to be stored somewhere, and nothing presenting
+does is written to a file.
+
+**The app.** Kotlin with Jetpack Compose, built with the Gradle wrapper, in
+`apps/android/`, for Android 13 and later. It is installed from the APK attached
+to each release, not the Play Store. Its buttons are taps on the screen, not the
+volume keys, except that volume up draws while the pointer is on (see "Drawing
+from the phone"). The pointer is a toggle: tap Pointer on, and the phone's
+orientation, from its gyroscope and accelerometer, moves the dot, ignoring the
+compass so a steel lectern does not make it jump, with about 20 degrees either
+way reaching the slide's edge; tap again to turn it off. Swinging the top left or
+right and twisting the phone about its own long axis both move the dot across
+(raising the right edge moves it left), and tipping the top moves it up and down. A toggle rather than a
+button held down leaves the thumb free while pointing, so while the pointer is on
+the phone shows its controls: the dot's size, how long a trail it
+leaves, five colours (red, cobalt, amber, green and white, each with a white ring
+and a thin dark edge so it shows on light, dark and cobalt slides), and
+Re-centre, which takes the phone's orientation at that moment as the slide's
+middle. The theme gives the starting look and what each colour is; the phone
+changes it live and remembers it between lectures, and burfdeck keeps it only
+while presenting, never in a file. An iPhone app is
+not planned; the web remote through the assistant tools keeps working for any
+phone.
+
+**What was measured.** On 18 December 2026, a Pixel 10 Pro on Android 17 and the
+development laptop with BlueZ 5.88: the largest packet size (MTU 517), the faster
+2M radio mode and the fastest connection interval were all granted. 900 of 900
+pointer positions at 60 a second arrived, about 15 ms from phone to laptop, in
+15 ms slots, the longest gap 31 to 32 ms; so the dot glides towards the newest
+position each frame rather than jumping. Pictures went at 74 to 80 KB a second
+with none lost, the same at about 20 feet. Not verified: pairing and encryption,
+other laptops' Bluetooth adapters, a large hall, and Android before 17.
+
 ## 12. Working with an AI assistant
 
 **The files stay the only source of truth.** An assistant that can reach the
@@ -1364,6 +1519,21 @@ cut or restructure it, not treat a successful spill as finished.
 This closes the "does not fit" gap. It narrows the gap in taste but does not
 close it; the author will still move things occasionally.
 
+**Telling an assistant how burfdeck works.** The tools' descriptions each say
+how to use one tool, but an assistant reads them one at a time, and none gave
+the whole picture: that a deck is changed by editing its files, that a page
+carries no font or colour, that a spilled page's screens are never typed into
+the markdown. So the tools brief an assistant the moment it connects, in the
+MCP standard's server instructions: the rules above and the routine, in about
+300 words, read on every connection, so kept short. The rest is the authoring
+guide (`docs/authoring.md`), the same document a person reads, which a
+`read_guide` tool gives a section at a time, so an assistant fixing one page
+reads one section. The guides are offered as resources too, and two prompts,
+`new_deck` and `review_deck`, start the most common jobs. The guide is built
+into the app, so the AppImage's tools give it with no network. A tool and not
+only resources, because every assistant calls tools and not every one reads
+resources.
+
 **Going through a deck together.** The author and the assistant often review a
 deck side by side: "open slide 15", "next slide", "this one is too busy". So the
 assistant can also move what the author sees, though never what the files say.
@@ -1392,7 +1562,10 @@ lines of the page's text so nothing is rewritten on the way. While a demo is on
 show, the same answers say which, and list the slide's steps as the presenter
 view lists them (stepsForPage, shared by both), so a phone can show the demo's
 commands in place of the slide; `presenting_action`'s `demo-run-step` presses
-Enter on the demo's input line.
+Enter on the demo's input line. burfdeck's own phone remote does not go through
+these tools: it talks to the app over Bluetooth, with messages of its own
+(section 11, "The phone remote"), because the tools can only answer and a remote
+needs to be told when the slide changes.
 
 These tools move the author's own burfdeck, never one the tools started for
 themselves, which has no window. Slides are named by the number in their
@@ -1418,7 +1591,8 @@ arguments are the same either way.
 The address is for programs on this computer working with the person at it,
 never for anything remote: it listens on 127.0.0.1 only, and refuses a request
 that names another host or comes from a web page (an `Origin` other than its own
-address), as the MCP standard asks of local servers. There is no sign-in. A
+address), as the MCP standard asks of local servers. A phone reaches burfdeck
+over Bluetooth instead, never through this address. There is no sign-in. A
 second copy of the app finds the port taken, says so in its status bar, and
 otherwise works; `BURFDECK_MCP_PORT` moves the port. Without the app, the
 standard-input program (`scripts/mcp.sh`) still serves one deck, starting a
@@ -1454,6 +1628,8 @@ server of its own.
 | A program inside each demo's container that steps through its commands | It would have to copy a shell's behaviour and be installed in every image. The app types each step onto a real shell's input line instead. See section 11, "Demos". |
 | The up arrow for a demo's next step | It would take away the shell's own history. Page Down and Page Up step, as a clicker sends them. |
 | A page listing its demos in the front matter | The front matter holds only the page type. A `::: demo` box carries the list, as `::: notes` carries notes. |
+| A phone remote as a web page over Wi-Fi | The phone's motion sensor needs HTTPS, campus Wi-Fi often keeps devices apart, and burfdeck would listen beyond the laptop. Bluetooth instead. See section 11, "The phone remote". |
+| A see-through window over everything for the pointer and marks | The desktop decides what is on top, a mark could not follow text that scrolls, and the room's copy of the demo browser would not show it. Each surface draws its own marks. See section 11, "The phone remote". |
 
 ## 14. Risks and hard parts
 
@@ -1653,6 +1829,7 @@ properly.
 | Room around a code block's text | The code role's `padding`, inside each block's panel, and its `radius` for the corners. The code is fitted inside the padding; a split block's pieces each have it at both ends, and the split counts it. A theme without `padding` draws code as before, its panel a shadow around the text | Section 8 |
 | Making what a demo works on before the lecture | Prepare commands (`[[prepare]]`) in `demo.toml`, run at Setup and at Reset after the setup and the cleanup commands, in the setup terminal; one that fails fails the demo. Chosen over making it in a setup command, which the cleanup that follows at Setup deleted, and over moving the cleanup before the setup commands, which need to log in first | Section 11 |
 | Going back from the demo browser to the terminal | Ctrl ] brings the presenter view back over Chrome, which goes on running full screen behind it, its page not slowed down (the presenter view minimises itself to show Chrome, and is restored; Chrome told to minimise stayed on top on KDE Plasma); Ctrl Shift B, or a `show-browser` step, shows it again as it was. Chrome closes at Alt F4, Reset, the end of presenting, another demo's page, and burfdeck closing. Chosen over closing it, as before, which ended whatever the page was connected to (Penpot's link to Claude Code). Ctrl Shift B rather than B, which the presenter types in the terminal | Section 11 |
+| The demo's keys in the demo browser | Page Down, Page Up and Enter pressed alone in Chrome step through the demo and run the step on show, as on the terminal, kept from the page by burfdeck's script in it and pressed in the presenter view as the phone's step keys are. The page keeps the arrows, Space, the wheel and the keys with Shift, Ctrl or Alt; a form is clicked rather than sent with Enter; the browser opened to sign in keeps every key. Chosen over leaving every key to the page, which made Page Down scroll the page and took three keys and a trip to the terminal to mark it | Section 11 |
 
 ### Decided on 13 December 2026
 
@@ -1669,6 +1846,25 @@ properly.
 | Whether the lecture is on time | A timing plan in `deck.toml` (`[timing]`): sections from a page each, with minutes, and an optional start time. The presenter view's top bar shows the section, its time left and ahead or behind in whole minutes, warning past a minute; T shows the whole plan with what each finished section took. Timed from the first section's page (or the start time, when the first section is reached within 30 minutes of it; further off is a rehearsal, timed as if there were none), not from when presenting begins, so a title slide left up while the room fills is not counted; each section from when it was first reached, so lateness shows on arrival, and going back moves nothing. Chosen over times written on the slides, wrong whenever a lecture moves, and over reading the schedule off the clock alone, which could not show a late section until it had run past its planned end. Never shown to the room | Section 11 |
 | How far through a section, and whether the demo still fits | A section bar over the slide in the presenter view: the section's slide numbers, a progress bar with its demos marked, and, for a demo with `minutes` in its `demo.toml`, the time left for the slides before it (the section's time left less the demo's). Chosen over a row under the timers across the window, which would cost the notes and cues a line, and over adding demo lengths to the plan's minutes, which already include them. Never shown to the room | Section 11 |
 
+### Decided on 18 December 2026
+
+| Question | Decision | Where |
+|---|---|---|
+| How a phone remote reaches burfdeck | Bluetooth Low Energy, the laptop offering a service through BlueZ over D-Bus and the phone connecting to it. No Wi-Fi and nothing listening beyond the laptop, so the assistant tools' address stays for programs on this computer. Chosen over a web page over Wi-Fi (the motion sensor needs HTTPS, campus Wi-Fi keeps devices apart) and over the assistant tools (a fresh set of tools per call, a wait for the window's answer, and no way to tell the phone the slide changed) | Section 11, [remote.md](remote.md) |
+| Where the Bluetooth service runs | One service for the laptop, in the Electron app's main process beside the assistant tools' address, acting on the deck in the window used last as the tools do, and passing each message to that deck's server. Not in each deck's server: there is one server per open deck, and a laptop can offer only one burfdeck service | Section 11 |
+| When the Bluetooth service is offered | Whenever a deck is open, so the phone can start presenting. Chosen over only while presenting, a shorter time for anyone nearby to see it, because a phone not allowed can do nothing either way | Section 11, [remote.md](remote.md) |
+| What the remote and burfdeck say to each other | A small, stable set of messages of their own, in [remote.md](remote.md), not the messages between burfdeck's own parts, which change with nearly every pull request and include editing pages. JSON for presses and state, framed across Bluetooth packets; binary for the pointer (8 bytes a position) and the slide pictures (a 4-byte header naming the slide and chunk). State is sent the moment it changes, never asked for | [remote.md](remote.md) |
+| Which phones may drive a lecture | Only one paired with the laptop over an encrypted link, the pairing confirmed by a six-digit number on both screens (BlueZ's `encrypt-authenticated` flags), and allowed by the presenter in burfdeck's window the first time it connects; allowed phones are remembered in burfdeck's settings. A phone not allowed can press nothing and read nothing | Section 11, [remote.md](remote.md) |
+| The pointer's controls | A toggle, not a button held down: tap Pointer on, tap again off. While it is on, the phone changes the dot's size, its trail (none to 2 seconds) and its colour (one of five, red, cobalt, amber, green and white, each ringed in white with a thin dark edge so it shows on any slide) live, and Re-centre takes the phone's orientation as the middle, on the phone alone. The theme gives the starting look, the smallest and largest sizes and the five colours; the phone's changes are presenting-only state, sent as `pointer-style`, remembered by the phone between lectures and by burfdeck only while it is open, never written to a page or any file. Chosen over holding a Laser button down to point (the first design), which keeps the thumb on that button and leaves it no way to reach the controls | Section 11, [remote.md](remote.md) |
+| Next and previous from the phone | While presenting, exactly what → and ← do: a bullet at a time on a page that builds, and the theme's transition between screens. Chosen over stepping a screen, as the assistant tools' `show_slide` does, which would skip a page's bullets | [remote.md](remote.md) |
+| Slide pictures on the phone | Drawn by the measurer when presenting starts, every screen at about 720 pixels wide as a JPEG, and sent ahead in the background, the slide on show and the next few first. Acknowledged every 16 chunks, with at most 48 unacknowledged, the numbers measured to lose nothing. Made once per presentation, since a deck is not edited while presented. Chosen over sending each slide's picture when it comes up, which leaves the phone blank for a second or two | Section 11, [remote.md](remote.md) |
+| How a demo's marks look | A step says only what to mark (`mark`, text in the last command's output or on the page, or `mark-page`, a CSS selector) and, if it likes, a `callout`, words for the room. The rest is the theme's `[marks]`, beside the pointer's starting look: a box, underline or highlighter, its thickness and how it comes in, and where callouts go (`margin`, numbered badges with the words stacked in the empty margin, or `under`, a bubble under the newest mark). Two mark colours, one for dark backgrounds and one for light, each surface using the one that stands out more, because the design's amber suits a dark terminal and vanishes on a cream terminal or a white page. Chosen over a colour or style per step, which would let every demo mark things differently | [file-formats.md](file-formats.md), sections 5 and 9 |
+| Where marks are drawn | The pointer, a demo's mark steps and lines drawn from the phone are drawn by each surface: the presenting windows over what they show, a script inside the demo browser's page over the page. A demo's mark is fixed to what it marks and moves when it scrolls; the pointer and lines drawn from the phone, which mark nothing in particular, are fixed to the screen, and the lines go when what is under them moves. Never in a page, a file or an export; how they look is the theme's. Chosen over a see-through window over everything, which the desktop may put underneath, which knows only screen pixels, and which the room's copy of the demo browser would not show | Section 11 |
+| Drawing from the phone | Press and hold Pointer while it is on, for a quarter of a second, to draw; let go to end the line. Held while the pointer is off, it only turns the pointer on. While the pointer is on, holding volume up draws too, at once, and its press does not change the volume; with the pointer off, the volume keys keep their own job. Both held together make one line. Chosen because holding a thumb on the screen while aiming is hard for large hands, and a side key leaves the grip steady. Lines in the pointer's colour, a quarter of the dot's width, over a faint dark edge, in both presenting windows, in the demo browser's page and on the phone's copy of the slide. They stay until the phone's Clear, another slide or screen, another demo step, or what is under them moving (a terminal's lines, a page scrolling); they do not fade. Chosen over lines that fade, which vanish while the presenter is still talking about them, and over lines left in place when the slide or page moves, which would then circle the wrong thing | Section 11, [remote.md](remote.md) |
+| The phone app | Android, Kotlin with Jetpack Compose and the Gradle wrapper, in `apps/android/`, for Android 13 and later, installed from the APK attached to each release. Taps on the screen only, not the volume keys, except volume up drawing while the pointer is on. The pointer is turned on and off with a tap, and moved by the game rotation vector (gyroscope and accelerometer, no compass). No iPhone app; the web remote through the assistant tools keeps working for any phone | Section 11 |
+| How the phone aims the pointer | Chosen on 18 December 2026, on a phone. Across counts two motions one for one: the swing of the phone's top (top to the right, dot to the right) and its twist about its own long axis (right edge up, dot to the left). Down is how high the top points. About 20 degrees either way reaches the edge. Chosen over the turn about the upright alone (the first version), which a presenter twisting the wrist felt at under half strength and the other way round, and over the twist the other way, which tried on the phone did not draw as the hand expected. Its cost: a motion that is both a twist and a swing moves the dot more the more steeply the phone points, without limit straight up | Section 11, [remote.md](remote.md) |
+| How an assistant learns to write a deck | The tools send server instructions when an assistant connects (the rules and the routine, about 300 words), and a `read_guide` tool gives the authoring guide, `docs/authoring.md`, a section at a time, split at its headings; the same guides are MCP resources, and `new_deck` and `review_deck` are prompts. The guide's text is built into the app for the AppImage. A test reads every example in the guide as burfdeck does. Chosen over a long briefing with everything in it, which every session would pay for, and over resources alone, which not every assistant reads (#256) | Section 12, [assistant.md](assistant.md) |
+
 ### Still open
 
 - **The exact fields** of the deck file, theme file and layout file. The
@@ -1682,6 +1878,9 @@ properly.
   wipe, clock wipe or iris, and builds appear, fade, rise or fly in from the
   left (both built 10 December 2026).
   Others are added when a lecture needs them.
+- **Whether lines drawn from the phone fade after a few seconds or stay until
+  cleared.** Decided when drawing is planned; if both are wanted, it is a theme
+  setting.
 - **Whether a clip can loop, or start by itself.** Not in the design of 10
   December 2026: every clip starts on →. Added if a lecture needs it, as a
   setting on the clip, not the page.
@@ -1707,3 +1906,5 @@ properly.
 | Demo browser | Google Chrome, with a profile of burfdeck's own, opened by a demo's browser step on the presenter's screen; the room sees a copy |
 | Build | One thing → shows while presenting before it moves to the next screen: a top-level bullet, with its sub-bullets, on a page with `build: true`, or a video or sound clip on any page |
 | Step | One command in a demo's `demo.toml`, put on the terminal's input line for the author to run, or a web page to open in the demo browser |
+| Remote | burfdeck's Android app, which drives a lecture over Bluetooth and shows the presenter each slide, its notes and the demo's steps |
+| Mark | Something drawn over what the room sees while presenting, never in a file: the pointer, a demo's planned highlight, a line drawn from the phone |

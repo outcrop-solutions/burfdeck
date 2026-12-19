@@ -27,9 +27,12 @@ const formatSource = new URL("./packages/format/src/index.ts", import.meta.url).
 const desktopSource = new URL("./apps/desktop/src/measure.ts", import.meta.url).pathname;
 const protocolSource = new URL("./apps/desktop/src/protocol.ts", import.meta.url).pathname;
 const exportSource = new URL("./apps/desktop/src/export.ts", import.meta.url).pathname;
+const remoteSource = new URL("./apps/desktop/src/remote/index.ts", import.meta.url).pathname;
+const remotePicturesSource = new URL("./apps/desktop/src/remote-pictures.ts", import.meta.url).pathname;
+const pictureSenderSource = new URL("./apps/desktop/src/picture-sender.ts", import.meta.url).pathname;
 const previewDeck = process.env.BURFDECK_PREVIEW;
 /** The tests that use Docker (the `docker` project, below). */
-const dockerTests = ["packages/server/src/demos.test.ts", "packages/server/src/demo-setup.test.ts", "packages/server/src/present-demo.test.ts", "packages/server/src/present-demo-setup.test.ts"];
+const dockerTests = ["packages/server/src/demos.test.ts", "packages/server/src/demo-setup.test.ts", "packages/server/src/present-demo.test.ts", "packages/server/src/present-demo-setup.test.ts", "packages/server/src/present-terminal-marks.test.ts"];
 
 /** Chromium as the engine's tests and the preview use it: headless, at the presentation canvas's size. */
 const chromium = {
@@ -61,14 +64,25 @@ const chromium = {
 export default defineConfig({
   resolve: {
     // Longest first: "@burfdeck/desktop/protocol" must not be read as "@burfdeck/desktop".
-    alias: { "@burfdeck/desktop/protocol": protocolSource, "@burfdeck/desktop/export": exportSource, "@burfdeck/desktop": desktopSource, "@burfdeck/format": formatSource },
+    alias: {
+      "@burfdeck/desktop/protocol": protocolSource,
+      "@burfdeck/desktop/export": exportSource,
+      "@burfdeck/desktop/remote-pictures": remotePicturesSource,
+      "@burfdeck/desktop/picture-sender": pictureSenderSource,
+      "@burfdeck/desktop/remote": remoteSource,
+      "@burfdeck/desktop": desktopSource,
+      "@burfdeck/format": formatSource,
+    },
   },
   test: {
     // Every app the tests start serves the assistant tools (apps/desktop/src/assistant.ts) on a
     // free port of its own rather than 7331, so a test never takes the port from a burfdeck the
     // developer has open, nor finds it taken and runs differently. Tests of the tools' port set
     // their own.
-    env: { BURFDECK_MCP_PORT: "0" },
+    // Nor does any offer the phone remote's Bluetooth service (apps/desktop/src/remote/start.ts):
+    // dozens of apps registering with BlueZ on the developer's laptop, and advertising to every
+    // phone nearby, would test nothing the remote's own tests do not.
+    env: { BURFDECK_MCP_PORT: "0", BURFDECK_REMOTE: "off" },
     projects: [
       {
         extends: true,

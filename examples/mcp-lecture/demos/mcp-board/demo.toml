@@ -9,6 +9,21 @@ minutes = 8
 run  = "mcp tools/list"
 note = "Conversation 1: the menu the model reads. Point at a name, a description, and the inputs it needs."
 
+# Three marks on the menu tools/list just printed, each brought in with Enter, building up until the
+# next command: the first tool's name, its description and the input it requires. Each text is as
+# the command prints it, and its first match in that output is the one marked.
+[[step]]
+mark    = "list_cards"
+callout = "The tool's name"
+
+[[step]]
+mark    = "List the cards in one column of the board."
+callout = "What it does, in the words the model reads"
+
+[[step]]
+mark    = '"required": ["column"]'
+callout = "What it needs"
+
 [[step]]
 run  = "mcp tools/call list_cards column=Planning"
 note = "Ask 1: “What's still in Planning this sprint?” The model picked list_cards from the menu."
