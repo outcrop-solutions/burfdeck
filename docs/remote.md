@@ -430,7 +430,8 @@ author edits the page.
   "screens": 2,
   "cues": "- Ask who has seen a raisin swell",
   "notes": "Water moves towards the side with more dissolved in it.\n\n**Pause** for the question.",
-  "demos": [{ "name": "osmosis-sim", "title": "Osmosis simulator", "ready": true }]
+  "demos": [{ "name": "osmosis-sim", "title": "Osmosis simulator", "ready": true }],
+  "videos": 1
 }
 ```
 
@@ -444,6 +445,16 @@ author edits the page.
   in its own way, for its own screen.
 - `demos`: the live demos the page's `::: demo` box names, in order, and whether each is set up;
   `[]` when none. A phone lights its Demo button when there are some.
+- `videos`: while presenting, how many videos V plays on the screen on show; `0` when it has
+  none, and while the deck is not being presented, when V does nothing. It counts the screen, not
+  the page: a page that spills can have its video on its second screen, and V plays only the
+  videos of the screen on show. A video on the web in a deck without `stream-videos = true` is
+  drawn as a placeholder and does not play, so it does not count. The presenting windows count
+  them as they draw the screen, from the same list V plays from, so the number and V always agree;
+  just after a move it can be `0` for a moment, until the windows have drawn the new screen and a
+  second `slide` brings the count. The phone lights its Video key when there is at least one and
+  dims it otherwise, as it does Demo. A burfdeck older than this field leaves it out, and the
+  phone then keeps Video lit, as before.
 
 ### `presenting`
 
@@ -598,9 +609,27 @@ phone                                   laptop
 ```
 
 **A dropped connection changes nothing on the room's screen.** The laptop forgets the phone's
-connection and carries on; the keyboard still drives the lecture. The phone reconnects by itself
-(Android's `autoConnect`), says `hello` again with the pictures it has, and is sent everything
-afresh. Message numbers start again from 0 on the new connection.
+connection and carries on; the keyboard still drives the lecture. The phone reconnects by itself,
+straight to the same laptop, says `hello` again with the pictures it has, and is sent everything
+afresh. Message numbers start again from 0 on the new connection. Meanwhile the phone keeps the
+last slide on show, with its keys dimmed under a banner, "Lost the laptop for a moment".
+
+**How the phone tries again.** It waits 1, 2, 4, 8, 16 and then 30 seconds between tries, until
+it connects or the presenter disconnects. A try counts as failed, and the next one is booked, when
+Android will not start it (`connectGatt` gives back nothing, as it does while Bluetooth is off) or
+when the laptop has not answered within 10 seconds. Before both were counted, a try made while the
+phone's Bluetooth was off waited for an answer that never came, and the phone never reconnected
+(issue 269).
+
+**When the phone's own Bluetooth is turned off.** While it is connected or reconnecting, the phone
+listens for its Bluetooth being turned off and on (Android's `ACTION_STATE_CHANGED`). Turned off,
+it stops trying, since no try can work, and the banner over the last slide says "Bluetooth is off
+on this phone. Turn it on to reconnect." Turned on again, it connects to the same laptop at once,
+with the wait between tries started afresh, rather than up to 30 seconds later. The laptop needs
+nothing for this: it already lets a phone it has allowed come back, and catches it up. A phone
+that was disconnected while Bluetooth was off stays disconnected when it comes back on. Opening
+the app with Bluetooth off says so, and the phone starts looking for the laptop as soon as it is
+turned on.
 
 **When the service is offered.** Whenever burfdeck has a deck open, so the phone can start
 presenting, not only while presenting. When the last deck closes, burfdeck takes the service and

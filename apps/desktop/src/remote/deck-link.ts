@@ -70,6 +70,9 @@ export function slideOf(shown: Shown): SlideState {
     cues: shown.cues ?? "",
     notes: shown.notes ?? "",
     demos: shown.pageDemos ?? [],
+    // Always a number, 0 when the deck is not being presented, so a phone can tell "no video on
+    // this screen" from a burfdeck too old to say, which leaves the field out.
+    videos: shown.videos ?? 0,
   };
 }
 
@@ -277,6 +280,8 @@ export class DeckLink implements RemoteDeck {
         return;
       case "focus":
       case "demos":
+      case "screen-videos":
+        // screen-videos: a presenting window has drawn a screen and counted its videos anew.
         this.refresh();
         return;
       case "presenting":

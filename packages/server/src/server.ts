@@ -422,6 +422,14 @@ export async function startServer(options: ServerOptions): Promise<Server> {
   // as they move; undefined while the slide is on show. Only for the assistant tools' answers: a
   // phone driving the lecture shows the demo's steps in place of the slide picture.
   let presentingDemo: string | undefined;
+  // How many videos V plays on each screen the presenting windows have drawn, by page and screen
+  // ("page\nscreen"), from what they say after drawing it (`screen-videos`). Only the windows know:
+  // they draw the screen, and V plays what they find in the drawing. Kept for every screen drawn
+  // rather than only the last, so a window that says it late, for a screen the other window has
+  // already moved on from, cannot overwrite the count of the screen now on show. Forgotten when
+  // presenting ends, since the next presentation draws every screen again.
+  const presentingVideos = new Map<string, number>();
+  const videosKey = (page: string, screen: number): string => `${page}\n${screen}`;
   // Which of them are presenter views, so the assistant tools' key presses go to one of those
   // first (`pressInWindow`, below): only the presenter view has the timing plan.
   const presenterViews = new Set<WebSocket>();
@@ -1020,6 +1028,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       broadcast({ type: "presenting", ended: true });
       presentingAt = undefined;
       presentingDemo = undefined;
+      presentingVideos.clear();
     }
     const presenting = presenters.size > 0 && presentingAt !== undefined && request.present !== "stop";
     // Where the author is looking: the presenting windows' screen while presenting; otherwise the
@@ -1109,6 +1118,8 @@ export async function startServer(options: ServerOptions): Promise<Server> {
     const read = readText(at.page, text);
     const shownDemo = presenting && presentingDemo !== undefined && request.present !== "start" ? demoOnShow(presentingDemo, at.page) : undefined;
     const pageDemos = demosOnPage(read);
+    // The screen's videos as the presenting windows counted them; 0 until one has drawn it.
+    const videos = presenting ? (presentingVideos.get(videosKey(at.page, at.screen)) ?? 0) : undefined;
     return {
       type: "shown",
       page: at.page,
@@ -1126,6 +1137,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       ...(request.notes === true ? { cues: boxMarkdown(read, text, "cues"), notes: boxMarkdown(read, text, "notes") } : {}),
       ...(shownDemo === undefined ? {} : { demo: shownDemo }),
       ...(pageDemos.length === 0 ? {} : { pageDemos }),
+      ...(videos === undefined ? {} : { videos }),
     };
   };
 
@@ -1293,6 +1305,7 @@ export async function startServer(options: ServerOptions): Promise<Server> {
       if (presenters.delete(socket) && presenters.size === 0) {
         presentingAt = undefined;
         presentingDemo = undefined;
+        presentingVideos.clear();
         // Presenting has ended, so the demos have: the demo browser, which goes on running
         // hidden while the presenter is in a demo's terminal, closes now.
         demos.closeBrowser().catch(() => undefined);
@@ -1319,11 +1332,22 @@ export async function startServer(options: ServerOptions): Promise<Server> {
         if (message.ended === true) {
           presentingAt = undefined;
           presentingDemo = undefined;
+          presentingVideos.clear();
         } else if (message.page !== undefined) {
           presentingAt = { page: message.page, screen: message.screen ?? 0 };
           // Every move says what is on show in full, so a move without a demo means the slide is.
           presentingDemo = message.demo;
         }
+        return;
+      }
+      if (message.type === "screen-videos") {
+        // A presenting window drew a screen. A phone's link hears of it only when the count is new,
+        // and then asks again what is on show, to light or dim its Video key.
+        if (!presenters.has(socket)) return;
+        const key = videosKey(message.page, message.screen);
+        if (presentingVideos.get(key) === message.videos) return;
+        presentingVideos.set(key, message.videos);
+        for (const each of remotes) send(each, message);
         return;
       }
       if (isDemoMessage(message)) {

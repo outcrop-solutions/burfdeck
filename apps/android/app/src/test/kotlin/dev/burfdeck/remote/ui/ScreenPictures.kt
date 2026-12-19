@@ -132,6 +132,9 @@ class ScreenPictures {
     @Test fun reconnectingDark() = drawDark("reconnecting", withPicture(Lectures.reconnecting, 7))
     @Test fun reconnectingLight() = drawLight("reconnecting", withPicture(Lectures.reconnecting, 7))
 
+    @Test fun bluetoothOffReconnectingDark() = drawDark("reconnecting-bluetooth-off", withPicture(Lectures.bluetoothOff, 7))
+    @Test fun bluetoothOffReconnectingLight() = drawLight("reconnecting-bluetooth-off", withPicture(Lectures.bluetoothOff, 7))
+
     @Test fun pointerOnDark() {
         pointerOn = true
         drawDark("pointer-on", withPicture(Lectures.presentingState, 7))

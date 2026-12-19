@@ -43,6 +43,13 @@ sealed interface LinkPhase {
     /** The connection dropped; trying again by itself in [inMs], for the [attempt]th time. */
     data class Reconnecting(val laptop: Laptop, val attempt: Int, val inMs: Long) : LinkPhase
 
+    /**
+     * The phone's Bluetooth was turned off while connected to [laptop], or on the way to it. No
+     * tries are made, since none could work; the moment Bluetooth is on again the phone connects
+     * to [laptop] by itself. Shown as Reconnecting is, with the last slide kept, but saying why.
+     */
+    data class WaitingForBluetooth(val laptop: Laptop) : LinkPhase
+
     /** Stopped, for a reason the presenter must act on (the pairing was not confirmed, say). */
     data class Failed(val reason: String) : LinkPhase
 }

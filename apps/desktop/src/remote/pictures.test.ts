@@ -92,7 +92,7 @@ describe("slide pictures through the remote's service", () => {
     await settle();
     expect(opened).toBe(0);
 
-    deck?.change({ type: "slide", slide: 2, slides: SLIDES, page: "middle", number: 2, title: "Middle", screen: 1, screens: 1, cues: "", notes: "", demos: [] });
+    deck?.change({ type: "slide", slide: 2, slides: SLIDES, page: "middle", number: 2, title: "Middle", screen: 1, screens: 1, cues: "", notes: "", demos: [], videos: 0 });
     presenting(true);
     await settle();
     const announced = phone.read("pictures");

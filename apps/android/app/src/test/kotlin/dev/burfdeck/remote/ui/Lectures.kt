@@ -46,6 +46,9 @@ object Lectures {
 
     val reconnecting = presentingState.copy(link = LinkPhase.Reconnecting(laptop, 1, 1000), access = Access.NotConnected)
 
+    /** Reconnecting, with the phone's Bluetooth turned off: nothing is tried until it is on again. */
+    val bluetoothOff = reconnecting.copy(link = LinkPhase.WaitingForBluetooth(laptop))
+
     val demo = DemoOnShow(
         name = "mcp-board",
         title = "An MCP server, by hand",

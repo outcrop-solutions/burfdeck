@@ -28,6 +28,9 @@ class ScreenChoiceTest {
         assertEquals(Screen.Stopped(Screen.Why.NoPermission), screenFor(fresh.copy(link = LinkPhase.Unavailable(LinkPhase.Unavailable.Why.NO_PERMISSION))))
         assertEquals(Screen.Stopped(Screen.Why.NoBluetooth), screenFor(fresh.copy(link = LinkPhase.Unavailable(LinkPhase.Unavailable.Why.NO_BLUETOOTH))))
         assertEquals(Screen.Stopped(Screen.Why.Failed("No laptop")), screenFor(fresh.copy(link = LinkPhase.Failed("No laptop"))))
+        // Bluetooth went off on the way to a laptop, before any lecture reached the phone: there is
+        // nothing to keep on show, and "Connecting" would be untrue.
+        assertEquals(Screen.Stopped(Screen.Why.BluetoothOff), screenFor(fresh.copy(link = LinkPhase.WaitingForBluetooth(laptop))))
     }
 
     @Test
@@ -52,6 +55,8 @@ class ScreenChoiceTest {
         for (link in listOf(LinkPhase.Looking, LinkPhase.Connecting(laptop), LinkPhase.Connected(laptop, 517))) {
             assertEquals(Screen.Lecture(Screen.View.PRESENTING, catchingUp = true), screenFor(Lectures.reconnecting.copy(link = link, access = Access.Waiting)))
         }
+        // Bluetooth off on the phone keeps the lecture on show too; the banner says why.
+        assertEquals(Screen.Lecture(Screen.View.PRESENTING, catchingUp = true), screenFor(Lectures.bluetoothOff))
         // But a failure says so, rather than leaving the lecture on show as if it might come back.
         assertEquals(Screen.Stopped(Screen.Why.Failed("gone")), screenFor(Lectures.reconnecting.copy(link = LinkPhase.Failed("gone"))))
     }

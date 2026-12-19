@@ -38,6 +38,7 @@ import dev.burfdeck.remote.protocol.DemoOnShow
 import dev.burfdeck.remote.protocol.DemoStep
 import dev.burfdeck.remote.protocol.PresentingAction
 import dev.burfdeck.remote.session.Access
+import dev.burfdeck.remote.session.LinkPhase
 import dev.burfdeck.remote.session.RemoteState
 
 // The screens with a lecture on the phone: Ready to present, Presenting and Demo on show, each also
@@ -118,7 +119,7 @@ fun ReadyScreen(state: RemoteState, catchingUp: Boolean, context: LectureContext
             Gap(14.dp)
             BigButton("Present from the start", strong = false, onClick = { context.controls.startPresenting(1) }, enabled = !catchingUp)
         }
-        if (catchingUp) ReconnectBanner(Modifier.align(Alignment.Center))
+        if (catchingUp) ReconnectBanner(state.link, Modifier.align(Alignment.Center))
     }
     Gap(14.dp)
     Text(
@@ -235,7 +236,7 @@ fun PresentingScreen(state: RemoteState, catchingUp: Boolean, context: LectureCo
         state.note?.let { NoteBanner(it.text, Modifier.align(Alignment.BottomCenter).padding(8.dp)) }
     }
     Gap(12.dp)
-    KeysAndMoves(catchingUp, context, pointer.key) {
+    KeysAndMoves(catchingUp, state.link, context, pointer.key) {
         val press = context.controls::press
         val video = presenting.videoPaused != null
         Key("Blank", if (presenting.blank) KeyLook.LIT else KeyLook.PLAIN, { press(PresentingAction.BLANK) }, Modifier.weight(1f), enabled = !catchingUp)
@@ -247,9 +248,15 @@ fun PresentingScreen(state: RemoteState, catchingUp: Boolean, context: LectureCo
         } else {
             val demos = slide?.demos.orEmpty().isNotEmpty()
             Key("Demo", if (demos) KeyLook.LIT else KeyLook.DISABLED, { press(PresentingAction.DEMO) }, Modifier.weight(1f), enabled = !catchingUp)
-            // burfdeck does not say whether a slide has a video, so Video is always offered; on a
-            // slide with none, burfdeck answers with a note saying so.
-            Key("Video", KeyLook.PLAIN, { press(PresentingAction.VIDEO) }, Modifier.weight(1f), enabled = !catchingUp)
+            // Lit when the screen on show has a video V plays, dimmed when it has none, as Demo is.
+            // A burfdeck too old to say how many leaves Video as it always was, plain and working:
+            // on a slide with none, burfdeck answers with a note saying so.
+            val videoLook = when (slide?.videos) {
+                null -> KeyLook.PLAIN
+                0 -> KeyLook.DISABLED
+                else -> KeyLook.LIT
+            }
+            Key("Video", videoLook, { press(PresentingAction.VIDEO) }, Modifier.weight(1f), enabled = !catchingUp)
         }
     }
 }
@@ -280,7 +287,7 @@ fun DemoScreen(state: RemoteState, demo: DemoOnShow, catchingUp: Boolean, contex
         state.note?.let { NoteBanner(it.text, Modifier.align(Alignment.BottomCenter).padding(8.dp)) }
     }
     Gap(12.dp)
-    KeysAndMoves(catchingUp, context, pointer.key) {
+    KeysAndMoves(catchingUp, state.link, context, pointer.key) {
         val press = context.controls::press
         Key("Back", KeyLook.PLAIN, { press(PresentingAction.DEMO_PREVIOUS_STEP) }, Modifier.weight(1f), hint = "step back", enabled = !catchingUp)
         Key("Run", KeyLook.STRONG, { press(PresentingAction.DEMO_RUN_STEP) }, Modifier.weight(1f), hint = "Enter", enabled = !catchingUp)
@@ -294,7 +301,7 @@ fun DemoScreen(state: RemoteState, demo: DemoOnShow, catchingUp: Boolean, contex
  * connection is being made again the keys rest, dimmed, under the Reconnecting board's banner.
  */
 @Composable
-private fun KeysAndMoves(catchingUp: Boolean, context: LectureContext, pointer: PointerKey, keys: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun KeysAndMoves(catchingUp: Boolean, link: LinkPhase, context: LectureContext, pointer: PointerKey, keys: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Box {
         Column(Modifier.alpha(if (catchingUp) 0.45f else 1f)) {
             KeyRow(content = keys)
@@ -302,13 +309,17 @@ private fun KeysAndMoves(catchingUp: Boolean, context: LectureContext, pointer: 
             MoveRow(context.controls::previous, context.controls::next, pointer, enabled = !catchingUp)
         }
         // Over the row of four keys, as on the board.
-        if (catchingUp) ReconnectBanner(Modifier.offset(y = (-8).dp))
+        if (catchingUp) ReconnectBanner(link, Modifier.offset(y = (-8).dp))
     }
 }
 
-/** The Reconnecting board's banner. The laptop's own keyboard still drives the lecture meanwhile. */
+/**
+ * The Reconnecting board's banner, worded for why the phone is not connected (reconnectWords). The
+ * laptop's own keyboard still drives the lecture meanwhile.
+ */
 @Composable
-private fun ReconnectBanner(modifier: Modifier = Modifier) {
+private fun ReconnectBanner(link: LinkPhase, modifier: Modifier = Modifier) {
+    val (heading, sentence) = reconnectWords(link)
     val c = LocalAppColours.current
     Column(
         modifier
@@ -318,10 +329,10 @@ private fun ReconnectBanner(modifier: Modifier = Modifier) {
             .border(1.dp, c.statusShrunkText.colour, Corner.panel)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text("Lost the laptop for a moment", style = Type.bodyStrong, color = c.statusShrunkText.colour)
+        Text(heading, style = Type.bodyStrong, color = c.statusShrunkText.colour)
         Gap(4.dp)
         Text(
-            "The room’s screen hasn’t changed. Keys come back when the phone reconnects; the laptop’s keyboard still works.",
+            sentence,
             style = Type.caption,
             color = c.textSecondary.colour,
         )

@@ -1,4 +1,4 @@
-// Video while presenting: the room's window and the presenter view, on a deck of two pages inside a copy of the sample
+// Video while presenting: the room's window and the presenter view, on a deck of four pages inside a copy of the sample
 // project, the first with a bullet and a three-second test clip (src/test-media/clip.webm, made
 // with ffmpeg's test pattern, 320 by 180, with a tone). WebM, because every Chromium plays it.
 // Everything runs with no display, as in window.test.ts; Electron plays video and sound without
@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _electron as electron, type ElectronApplication, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { ServerMessage } from "@burfdeck/desktop/protocol";
 import { startServer, type Server } from "./server.js";
 import { Client, isPage } from "./test-client.js";
 
@@ -44,9 +45,13 @@ beforeAll(async () => {
   await mkdir(join(deck, "pages"), { recursive: true });
   await mkdir(join(deck, "media"));
   await cp(CLIP, join(deck, "media", "clip.webm"));
-  await writeFile(join(deck, "deck.toml"), 'title = "Video"\ntheme = "burfdeck"\npages = ["clip", "after", "web"]\n');
+  await writeFile(join(deck, "deck.toml"), 'title = "Video"\ntheme = "burfdeck"\npages = ["clip", "after", "long", "web"]\n');
   await writeFile(join(deck, "pages", "clip.md"), "# A clip\n\n- What to look for\n\n![The test pattern](../media/clip.webm)\n");
   await writeFile(join(deck, "pages", "after.md"), "# After the clip\n\n- Nothing moves here\n");
+  // A list too long for one screen, with the clip after it: the page spills, and the clip falls on
+  // its second screen, the one V plays it from.
+  const bullets = Array.from({ length: 24 }, (_, index) => `- Point ${index + 1}, which needs a line of its own to say`).join("\n");
+  await writeFile(join(deck, "pages", "long.md"), `# A long list\n\n${bullets}\n\n![The test pattern](../media/clip.webm)\n`);
   // A YouTube link, in a deck that does not allow streaming: nothing here may reach the network.
   await writeFile(join(deck, "pages", "web.md"), "# On the web\n\n![Big Buck Bunny](https://youtu.be/aqz-KE-bpKQ)\n");
   measurer = await startMeasurer();
@@ -145,6 +150,86 @@ describe("a video, while presenting", () => {
     expect(await view().evaluate<boolean>(`window.playingVideo.paused`)).toBe(true);
     expect(await view().evaluate<number>(`document.querySelectorAll("#stage video").length`)).toBe(0);
     await until(`document.querySelector("#presenter .current [data-burfdeck='canvas']") !== null`, 5000, presenter);
+  });
+});
+
+describe("the count of videos a phone remote is told, for its Video key", () => {
+  let remote: Client | undefined;
+  let asked = 1000;
+  afterAll(() => {
+    remote?.close();
+  });
+
+  /** Asks what is on show, moving the presentation to `screen` (from 0) of `page` when given. */
+  async function shown(to?: { page: string; screen: number }): Promise<Extract<ServerMessage, { type: "shown" }>> {
+    if (remote === undefined) throw new Error("The remote's connection did not open.");
+    const id = ++asked;
+    const from = remote.messages.length;
+    remote.send({ type: "navigate", id, ...(to ?? {}) });
+    return remote.next((message): message is Extract<ServerMessage, { type: "shown" }> => message.type === "shown" && message.id === id, from, 10_000);
+  }
+
+  /**
+   * Moves the presentation to `screen` of `page`, waits until the room's window has drawn it, and
+   * gives the count of videos the server then says the screen has, once the windows have told it.
+   * `counted`, when given, is a count the windows are first heard telling the server for this
+   * screen: for a count of 0, which is also what the server says before any window has drawn the
+   * screen, that is what shows the windows counted it rather than that the server did not know.
+   */
+  async function videosOn(page: string, screen: number, counted?: number): Promise<number | undefined> {
+    if (remote === undefined) throw new Error("The remote's connection did not open.");
+    const from = remote.messages.length;
+    await shown({ page, screen });
+    await until(`(() => { const canvas = document.querySelector("#stage [data-burfdeck='canvas']"); return canvas?.dataset.page === "${page}" && canvas?.dataset.screen === "${screen}"; })()`);
+    if (counted !== undefined) {
+      const said = await remote.next(
+        (message): message is Extract<ServerMessage, { type: "screen-videos" }> => message.type === "screen-videos" && message.page === page && message.screen === screen,
+        from,
+        10_000,
+      );
+      expect(said.videos).toBe(counted);
+    }
+    // Asked again until the answer settles: the windows say the count just after drawing.
+    const deadline = Date.now() + 5000;
+    let answer = await shown();
+    while (Date.now() < deadline) {
+      const again = await shown();
+      if (again.videos === answer.videos && again.page === page) return again.videos;
+      answer = again;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    return answer.videos;
+  }
+
+  beforeAll(async () => {
+    if (server === undefined) throw new Error("The server did not start.");
+    remote = await Client.connect(server.url);
+    remote.send({ type: "hello", client: "remote" });
+  });
+
+  it("is 1 on a slide with a video, and 0 on one without", async () => {
+    expect(await videosOn("clip", 0)).toBe(1);
+    expect(await videosOn("after", 0)).toBe(0);
+  });
+
+  it("counts the screen on show, not the page: a page that spilled has its video on its second screen only", async () => {
+    if (server === undefined) throw new Error("The server did not start.");
+    const nvim = await Client.connect(server.url);
+    try {
+      nvim.send({ type: "get", page: "long" });
+      const page = await nvim.next(isPage("long"), 0, 15_000);
+      expect(page.fit.screens).toHaveLength(2);
+    } finally {
+      nvim.close();
+    }
+    expect(await videosOn("long", 0, 0)).toBe(0);
+    expect(await videosOn("long", 1, 1)).toBe(1);
+  });
+
+  it("leaves out a video on the web in a deck that does not stream, as V does", async () => {
+    expect(await videosOn("web", 0, 0)).toBe(0);
+    expect(await view().evaluate<number>(`document.querySelectorAll("#stage img[data-video]").length`)).toBe(1);
+    await videosOn("clip", 0);
   });
 });
 

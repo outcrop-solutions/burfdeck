@@ -85,5 +85,6 @@ private fun describe(phase: LinkPhase): String = when (phase) {
     is LinkPhase.Pairing -> "pairing with ${phase.laptop.name}: confirm the same number on both screens"
     is LinkPhase.Connected -> "connected to ${phase.laptop.name}, MTU ${phase.mtu}"
     is LinkPhase.Reconnecting -> "reconnecting to ${phase.laptop.name} in ${phase.inMs / 1000} s (try ${phase.attempt})"
+    is LinkPhase.WaitingForBluetooth -> "Bluetooth is off; reconnecting to ${phase.laptop.name} once it is on"
     is LinkPhase.Failed -> phase.reason
 }

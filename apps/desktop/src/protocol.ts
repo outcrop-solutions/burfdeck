@@ -428,6 +428,24 @@ export interface Presenting {
 }
 
 /**
+ * How many videos a presenting window found on the screen it has just drawn: the ones V plays, so a
+ * video on the web counts only in a deck that streams (clips.ts, `videosOf`). Sent by each
+ * presenting window after drawing a screen, whenever page, screen or count differ from what it
+ * said last, and passed on by the server to the phone remotes' links.
+ *
+ * Only the presenting windows can know it, because only they draw the screen, and whether a video
+ * on the web plays depends on the window being online. Working it out again in the server from the
+ * page's text would be a second answer that could disagree with what V does.
+ */
+export interface ScreenVideos {
+  type: "screen-videos";
+  /** The page, by name, and which of its screens (from 0) was drawn. */
+  page: string;
+  screen: number;
+  videos: number;
+}
+
+/**
  * One of the deck's live demos (summary, section 11, "Demos"), as the windows are told it: what
  * its demo.toml says, and whether it is ready to show.
  */
@@ -741,6 +759,8 @@ export type ClientMessage =
    * presenter's keep step.
    */
   | Presenting
+  /** A presenting window has drawn a screen, with this many videos V plays on it. */
+  | ScreenVideos
   /**
    * The window's Setup: build every demo's image and start a fresh container for each. Questions
    * whose answers are kept are asked again only when an answer no longer works, or when `ask` is
@@ -1035,6 +1055,13 @@ export type ServerMessage =
        * presenting windows' D key (and a remote's `demo`) shows. Left out when there are none.
        */
       pageDemos?: PageDemo[];
+      /**
+       * While presenting, how many videos V plays on the screen on show (not the page: a page that
+       * spilled has its videos on the screens they fell on), as the presenting windows counted them
+       * when they drew it. 0 until a window has drawn the screen. Left out when the deck is not
+       * being presented, since V then does nothing.
+       */
+      videos?: number;
     }
   /** Every page type of the deck's theme, answering a `page-types` request with its `id`. */
   | {
@@ -1075,6 +1102,12 @@ export type ServerMessage =
   | { type: "reloaded"; pages: number; layouts: number; took: number; problems: string[] }
   /** Another presenting window moved, blanked or ended (see the client message of the same name). */
   | Presenting
+  /**
+   * To the phone remotes' links only: a presenting window drew a screen with a different count of
+   * videos than the server had for it (see the client message of the same name). The link asks
+   * what is on show again, and the answer's `videos` has the new count.
+   */
+  | ScreenVideos
   /**
    * To one presenting window: do what the key `action` does, as if it were pressed there, and say
    * what happened with `present-action-done` and the same `id`. Sent for the assistant tools'

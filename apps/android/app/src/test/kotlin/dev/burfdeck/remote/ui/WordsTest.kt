@@ -2,6 +2,8 @@ package dev.burfdeck.remote.ui
 
 import dev.burfdeck.remote.protocol.DemoStep
 import dev.burfdeck.remote.protocol.TimingPlace
+import dev.burfdeck.remote.session.Laptop
+import dev.burfdeck.remote.session.LinkPhase
 import dev.burfdeck.remote.session.TimingClock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -72,5 +74,16 @@ class WordsTest {
         assertEquals("Medium · 1 second", trailLabel(1000))
         assertEquals("Long · 1½ seconds", trailLabel(1500))
         assertEquals("Long · 2 seconds", trailLabel(2000))
+    }
+
+    @Test
+    fun theReconnectingBannerSaysWhenBluetoothIsOff() {
+        val laptop = Laptop("AA:BB", "jp-laptop")
+        assertEquals("Lost the laptop for a moment", reconnectWords(LinkPhase.Reconnecting(laptop, 1, 1000)).first)
+        val (heading, sentence) = reconnectWords(LinkPhase.WaitingForBluetooth(laptop))
+        assertEquals("Bluetooth is off on this phone", heading)
+        // It must not promise the keys come back by themselves: they come back only once the
+        // presenter turns Bluetooth on.
+        assertEquals("Turn it on to reconnect. The room’s screen hasn’t changed, and the laptop’s keyboard still works.", sentence)
     }
 }

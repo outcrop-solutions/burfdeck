@@ -82,6 +82,10 @@ fun screenFor(state: RemoteState): Screen {
         is LinkPhase.Failed -> return Screen.Stopped(Screen.Why.Failed(link.reason))
         is LinkPhase.Choosing -> return Screen.Choosing(link.laptops)
         is LinkPhase.Pairing -> return Screen.Approval(link.laptop, 1)
+        // With a lecture on the phone this is drawn as Reconnecting, below, with a banner saying
+        // Bluetooth is off. With none, there is nothing to keep on show, and "Connecting" would be
+        // untrue while Bluetooth is off.
+        is LinkPhase.WaitingForBluetooth -> if (state.slide == null) return Screen.Stopped(Screen.Why.BluetoothOff)
         else -> {}
     }
     if (state.access is Access.Welcomed) return Screen.Lecture(view(state), catchingUp = false)
@@ -107,5 +111,6 @@ fun laptop(link: LinkPhase): Laptop? = when (link) {
     is LinkPhase.Pairing -> link.laptop
     is LinkPhase.Connected -> link.laptop
     is LinkPhase.Reconnecting -> link.laptop
+    is LinkPhase.WaitingForBluetooth -> link.laptop
     else -> null
 }

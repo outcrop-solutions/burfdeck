@@ -30,7 +30,7 @@ export class TestDeck implements RemoteDeck {
   ) {
     this.parts = [
       { type: "deck", title },
-      { type: "slide", slide: 1, slides: 3, page: "intro", number: 1, title: "Intro", screen: 1, screens: 1, cues: "", notes: "Say hello.", demos: [] },
+      { type: "slide", slide: 1, slides: 3, page: "intro", number: 1, title: "Intro", screen: 1, screens: 1, cues: "", notes: "Say hello.", demos: [], videos: 0 },
       NOT_PRESENTING,
       { type: "demo", demo: null },
       { type: "timing", timing: null },

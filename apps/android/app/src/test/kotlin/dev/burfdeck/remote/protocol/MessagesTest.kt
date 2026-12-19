@@ -113,7 +113,8 @@ class MessagesTest {
               "screens": 2,
               "cues": "- Ask who has seen a raisin swell",
               "notes": "Water moves towards the side with more dissolved in it.\n\n**Pause** for the question.",
-              "demos": [{ "name": "osmosis-sim", "title": "Osmosis simulator", "ready": true }]
+              "demos": [{ "name": "osmosis-sim", "title": "Osmosis simulator", "ready": true }],
+              "videos": 1
             }
         """
         assertEquals(
@@ -122,9 +123,18 @@ class MessagesTest {
                 cues = "- Ask who has seen a raisin swell",
                 notes = "Water moves towards the side with more dissolved in it.\n\n**Pause** for the question.",
                 demos = listOf(DemoName("osmosis-sim", "Osmosis simulator", true)),
+                videos = 1,
             ),
             State.decode(text),
         )
+    }
+
+    @Test
+    fun aSlideFromAnOlderBurfdeckSaysNothingOfItsVideos() {
+        // Left out by a burfdeck from before the field, which the phone must tell from "none".
+        val slide = State.decode("""{ "type": "slide", "slide": 4, "slides": 31, "demos": [] }""") as State.Slide
+        assertNull(slide.videos)
+        assertEquals(0, (State.decode("""{ "type": "slide", "slide": 4, "slides": 31, "demos": [], "videos": 0 }""") as State.Slide).videos)
     }
 
     @Test

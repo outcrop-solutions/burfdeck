@@ -85,6 +85,8 @@ export interface SlideState {
   cues: string;
   notes: string;
   demos: PageDemo[];
+  /** How many videos V plays on the screen on show, while presenting; 0 otherwise. */
+  videos: number;
 }
 
 export interface PresentingState {

@@ -3,6 +3,7 @@ package dev.burfdeck.remote.ui
 import dev.burfdeck.remote.protocol.DemoOnShow
 import dev.burfdeck.remote.protocol.DemoStep
 import dev.burfdeck.remote.protocol.State
+import dev.burfdeck.remote.session.LinkPhase
 import dev.burfdeck.remote.session.TimingClock
 
 // The sentences the screens build from what burfdeck sent, kept apart from the drawing so each is
@@ -42,6 +43,20 @@ fun aheadText(ahead: Int): String {
     val minutes = kotlin.math.abs(ahead) / 60
     if (minutes == 0) return "on time"
     return "$minutes min ${if (ahead > 0) "ahead" else "behind"}"
+}
+
+/**
+ * The Reconnecting board's banner, a heading and a sentence, while the connection is being made
+ * again over [link]. The board words the usual case, a dropped connection; with the phone's
+ * Bluetooth off, nothing reconnects until the presenter turns it on, so the banner says that
+ * instead of promising the keys will come back by themselves.
+ */
+fun reconnectWords(link: LinkPhase): Pair<String, String> = if (link is LinkPhase.WaitingForBluetooth) {
+    "Bluetooth is off on this phone" to
+        "Turn it on to reconnect. The room’s screen hasn’t changed, and the laptop’s keyboard still works."
+} else {
+    "Lost the laptop for a moment" to
+        "The room’s screen hasn’t changed. Keys come back when the phone reconnects; the laptop’s keyboard still works."
 }
 
 /** "Slide 7 of 10". */

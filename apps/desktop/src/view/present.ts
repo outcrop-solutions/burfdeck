@@ -338,6 +338,8 @@ export function startPresenting(address: string, startPage: string | undefined, 
   };
   // The room's window plays the sound; the presenter view plays the same video silently.
   const video = new VideoStage(role === "presenter");
+  /** The screen drawn last, by page name and screen, and how many videos V plays on it (reportVideos). */
+  let videosCounted: { page: string; screen: number; videos: number } | undefined;
   /** Each page's video played last, by its place on the screen, so V goes on to the next. */
   const videoShown = new Map<number, number>();
   let send: (message: ClientMessage) => void = () => undefined;
@@ -454,6 +456,10 @@ export function startPresenting(address: string, startPage: string | undefined, 
     state.videos = videosOf(now.canvas.canvas, streaming(state.deck?.streamVideos));
     state.at = { page: state.at.page, screen: now.screen, ...(builds.shown === undefined ? {} : { build: builds.shown }) };
     state.drawn = state.at;
+    // By the page and screen actually drawn: another move can arrive while a screen is drawn,
+    // changing `state.at` to a page this drawing is not of.
+    videosCounted = { page: now.page.page, screen: now.screen, videos: state.videos.length };
+    reportVideos();
     if (presenter !== undefined) {
       await presenter.show(state, now);
       reportTiming();
@@ -475,6 +481,24 @@ export function startPresenting(address: string, startPage: string | undefined, 
     // The timers, once a second, without redrawing the screens.
     setInterval(() => presenter.tick(state), 1000);
   }
+
+  /**
+   * Tells the server how many videos V plays on the screen just drawn, for the phone remote, which
+   * dims its Video key on a screen with none. Counted from `state.videos`, the very list V plays
+   * from, so the phone's key and V cannot disagree: a page that spilled has its video only on the
+   * screen it fell on, and a video on the web in a deck that does not stream is left out of both.
+   * Said only when the page, screen or count differ from what this window said last. Both windows
+   * say it, as both draw the screen; the server keeps one count for each screen, so the second
+   * changes nothing.
+   */
+  let videosSaid: string | undefined;
+  const reportVideos = (): void => {
+    if (videosCounted === undefined) return;
+    const said = `${videosCounted.page}\n${videosCounted.screen}\n${videosCounted.videos}`;
+    if (said === videosSaid) return;
+    videosSaid = said;
+    send({ type: "screen-videos", ...videosCounted });
+  };
 
   /**
    * Tells the server where the lecture is in its timing plan, for the phone remote, when that has
@@ -776,6 +800,9 @@ export function startPresenting(address: string, startPage: string | undefined, 
       // A server reached again (after a drop) has forgotten the timing: said afresh.
       timingSaid = undefined;
       reportTiming();
+      // And the count of videos on the screen drawn last, for the same reason.
+      videosSaid = undefined;
+      reportVideos();
     });
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(String(event.data)) as ServerMessage;

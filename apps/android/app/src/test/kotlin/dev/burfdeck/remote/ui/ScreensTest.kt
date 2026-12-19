@@ -2,6 +2,7 @@ package dev.burfdeck.remote.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
@@ -224,6 +225,25 @@ class ScreensTest {
     }
 
     @Test
+    fun videoIsDimmedOnAScreenWithNoVideo() {
+        show(Lectures.presentingState.copy(slide = Lectures.slide.copy(videos = 0)))
+        rule.onNodeWithText("Video").assertIsNotEnabled()
+    }
+
+    @Test
+    fun videoIsLitOnAScreenWithOne() {
+        show(Lectures.presentingState.copy(slide = Lectures.slide.copy(videos = 1)))
+        rule.onNodeWithText("Video").assertIsEnabled().performClick()
+        assertEquals(listOf("video"), controls.pressed)
+    }
+
+    @Test
+    fun videoStaysOfferedWhenAnOlderBurfdeckDoesNotSayHowManyVideosTheScreenHas() {
+        show(Lectures.presentingState.copy(slide = Lectures.slide.copy(videos = null)))
+        rule.onNodeWithText("Video").assertIsEnabled()
+    }
+
+    @Test
     fun whileAVideoPlaysItsKeysTakeDemoAndVideosPlaces() {
         show(Lectures.presentingState.copy(presenting = Lectures.presenting.copy(videoPaused = false)))
         rule.onNodeWithText("Pause").performClick()
@@ -250,6 +270,15 @@ class ScreensTest {
         rule.onNodeWithText("Hold up the soap bubble wand.").assertIsDisplayed()
         rule.onNodeWithText("Next").assertIsNotEnabled()
         rule.onNodeWithText("Previous").assertIsNotEnabled()
+    }
+
+    @Test
+    fun bluetoothOffKeepsTheSlideAndSaysToTurnItOn() {
+        show(Lectures.bluetoothOff)
+        rule.onNodeWithText("Bluetooth is off on this phone").assertIsDisplayed()
+        rule.onNodeWithText("Turn it on to reconnect. The room’s screen hasn’t changed, and the laptop’s keyboard still works.").assertIsDisplayed()
+        rule.onNodeWithText("Hold up the soap bubble wand.").assertIsDisplayed()
+        rule.onNodeWithText("Next").assertIsNotEnabled()
     }
 
     @Test

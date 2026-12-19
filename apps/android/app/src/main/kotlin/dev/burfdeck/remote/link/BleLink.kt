@@ -2,6 +2,7 @@ package dev.burfdeck.remote.link
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -51,7 +52,18 @@ import java.util.UUID
  * **After a drop**, the link connects again by itself, straight to the same laptop, waiting 1, 2,
  * 4, 8, 16 and then 30 seconds between tries, until it connects or the presenter presses
  * Disconnect. Nothing on the room's screen depends on the phone, so there is no hurry that would
- * justify draining the phone's battery with faster tries.
+ * justify draining the phone's battery with faster tries. A try counts as failed when Android
+ * will not start it (`connectGatt` gives back nothing, as it does while Bluetooth is off) or when
+ * the laptop has not answered within [CONNECT_TIMEOUT_MS]; either way the next try is booked.
+ * Before both were counted, one try made while Bluetooth was off left the link waiting for an
+ * answer that could never come, and the phone never reconnected (issue 269).
+ *
+ * **The phone's own Bluetooth.** While the link is wanted, it listens for Bluetooth being turned
+ * off and on. Off, it stops trying, since no try can work, and says so
+ * ([LinkPhase.WaitingForBluetooth]); on again, it connects to the same laptop at once, with the
+ * wait between tries started afresh, rather than up to 30 seconds later. The listener is there
+ * only while the link is wanted, so a phone that was told to disconnect does not reconnect when
+ * Bluetooth comes back.
  *
  * Everything runs on the main thread: Android's Bluetooth callbacks arrive on a thread of their
  * own and are handed over through [handler] before touching anything here.
@@ -65,6 +77,18 @@ class BleLink(
     private val handler: Handler,
     private val scheduler: Scheduler,
     private val events: Events,
+    /**
+     * Starts a connection to the laptop: Android's `connectGatt`, which gives back nothing when
+     * Android will not start one. Replaced only in tests, which cannot make Android's give back
+     * nothing.
+     */
+    private val startConnection: (BluetoothDevice, BluetoothGattCallback) -> BluetoothGatt? = { device, callback ->
+        // Android 17 replaces this with a form taking BluetoothGattConnectionSettings, which
+        // Android 13 to 16 do not have; this form still works on 17, and is the one the research
+        // check connected with.
+        @Suppress("DEPRECATION")
+        device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+    },
 ) : LinkPort {
     interface Events {
         fun phase(phase: LinkPhase)
@@ -78,8 +102,27 @@ class BleLink(
     private val writer = FrameWriter()
     private val reader = FrameReader()
 
-    /** True from Connect to Disconnect: whether to reconnect by itself after a drop. */
+    /**
+     * True from Connect to Disconnect: whether to reconnect by itself after a drop. The phone's
+     * Bluetooth is listened to only while this or [lookWhenOn] is true (watchBluetooth).
+     */
     private var wanted = false
+        set(value) {
+            field = value
+            watchBluetooth()
+        }
+
+    /**
+     * The presenter asked to look for a laptop while Bluetooth was off, or it went off before a
+     * laptop was picked: look as soon as it is on again. Not [wanted], because there is no laptop
+     * yet to reconnect to, and because [connect] must still be able to start looking itself.
+     */
+    private var lookWhenOn = false
+        set(value) {
+            field = value
+            watchBluetooth()
+        }
+
     private var phase: LinkPhase = LinkPhase.Off
 
     private var scanning = false
@@ -87,6 +130,10 @@ class BleLink(
     private var stopLooking: () -> Unit = {}
     private var cancelReconnect: () -> Unit = {}
     private var attempt = 0
+
+    /** Gives up a connection the laptop has not answered (see [open]); cancelled once it answers. */
+    private var cancelConnectTimeout: () -> Unit = {}
+    private var watchingBluetooth = false
 
     private var laptop: Laptop? = null
     private var device: BluetoothDevice? = null
@@ -112,9 +159,13 @@ class BleLink(
         when {
             adapter == null -> return show(LinkPhase.Unavailable(LinkPhase.Unavailable.Why.NO_BLUETOOTH))
             !permitted() -> return show(LinkPhase.Unavailable(LinkPhase.Unavailable.Why.NO_PERMISSION))
-            !adapter.isEnabled -> return show(LinkPhase.Unavailable(LinkPhase.Unavailable.Why.BLUETOOTH_OFF))
+            // The screen tells the presenter to turn Bluetooth on, and that the phone then looks
+            // by itself: this is what makes that true, however Bluetooth is turned on.
+            !adapter.isEnabled -> return lookOnceOn()
         }
+        // Wanted first, so the listener for Bluetooth stays registered through the change.
         wanted = true
+        lookWhenOn = false
         wasConnected = false
         attempt = 0
         look()
@@ -123,7 +174,9 @@ class BleLink(
     /** Connects to the laptop the presenter picked from the list of several. */
     fun choose(address: String) {
         val (picked, pickedDevice) = found[address] ?: return
+        // Wanted first, so the listener for Bluetooth stays registered through the change.
         wanted = true
+        lookWhenOn = false
         wasConnected = false
         attempt = 0
         open(picked, pickedDevice)
@@ -132,6 +185,7 @@ class BleLink(
     /** Disconnects, and stops reconnecting. */
     fun disconnect() {
         wanted = false
+        lookWhenOn = false
         stopScan()
         cancelReconnect()
         drop()
@@ -166,7 +220,7 @@ class BleLink(
     // ── Finding the laptop ──────────────────────────────────────────────────────────────────────
 
     private fun look() {
-        val scanner = manager?.adapter?.bluetoothLeScanner ?: return show(LinkPhase.Unavailable(LinkPhase.Unavailable.Why.BLUETOOTH_OFF))
+        val scanner = manager?.adapter?.bluetoothLeScanner ?: return lookOnceOn()
         found.clear()
         show(LinkPhase.Looking)
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(RemoteService.SERVICE)).build()
@@ -189,6 +243,8 @@ class BleLink(
 
         override fun onScanFailed(errorCode: Int) {
             handler.post {
+                // A scan already stopped (Bluetooth went off, say) has nothing left to fail.
+                if (!scanning) return@post
                 stopScan()
                 wanted = false
                 show(LinkPhase.Failed("Android could not look for laptops (error $errorCode). Try again in a moment."))
@@ -231,19 +287,28 @@ class BleLink(
 
     // ── Connecting ──────────────────────────────────────────────────────────────────────────────
 
+    /**
+     * One try at connecting to [to]. A try that cannot start, or that the laptop does not answer
+     * within [CONNECT_TIMEOUT_MS], is counted as failed, and [dropped] books the next. Without
+     * that, a try made while Bluetooth was off waited for an answer for ever (issue 269).
+     */
     private fun open(to: Laptop, toDevice: BluetoothDevice) {
         stopScan()
         cancelReconnect()
         drop()
         laptop = to
         device = toDevice
+        // A try booked before Bluetooth went off, or before Android said it had: no try can
+        // work now, so wait for Bluetooth instead of failing over and over.
+        if (!bluetoothOn()) return waitForBluetooth()
         show(LinkPhase.Connecting(to))
         events.said("connecting to ${to.name}")
-        // Android 17 replaces this with a form taking BluetoothGattConnectionSettings, which
-        // Android 13 to 16 do not have; this form still works on 17, and is the one the research
-        // check connected with.
-        @Suppress("DEPRECATION")
-        gatt = toDevice.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+        val opened = startConnection(toDevice, gattCallback)
+            ?: return dropped("Android would not start a connection to the laptop")
+        gatt = opened
+        cancelConnectTimeout = scheduler.after(CONNECT_TIMEOUT_MS) {
+            if (gatt === opened) dropped("the laptop did not answer within ${CONNECT_TIMEOUT_MS / 1000} seconds")
+        }
     }
 
     /** Forgets the connection: every waiting request, and the half-read message. */
@@ -253,6 +318,8 @@ class BleLink(
         val old = gatt
         gatt = null
         ready = false
+        cancelConnectTimeout()
+        cancelConnectTimeout = {}
         discovery?.cancel()
         discovery = null
         queue.clear()
@@ -266,8 +333,9 @@ class BleLink(
         pointerCharacteristic = null
     }
 
-    private fun dropped(status: Int) {
-        events.said("disconnected (status $status)")
+    /** The connection closed, or a try at one failed, for the reason [why]: try again by itself. */
+    private fun dropped(why: String) {
+        events.said(why)
         drop()
         val to = laptop
         val toDevice = device
@@ -275,6 +343,8 @@ class BleLink(
             if (phase !is LinkPhase.Failed) show(LinkPhase.Off)
             return
         }
+        // Android may close the connection a moment before it says Bluetooth is going off.
+        if (!bluetoothOn()) return waitForBluetooth()
         attempt++
         val wait = minOf(MAX_BACKOFF_MS, 1000L shl minOf(attempt - 1, 5))
         show(LinkPhase.Reconnecting(to, attempt, wait))
@@ -288,7 +358,7 @@ class BleLink(
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     began()
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
-                    dropped(status)
+                    dropped("disconnected (status $status)")
                 }
             }
         }
@@ -336,6 +406,8 @@ class BleLink(
 
     /** Connected: the requests that set the link up, in the contract's order. */
     private fun began() {
+        cancelConnectTimeout()
+        cancelConnectTimeout = {}
         events.said("connected")
         mtu = RemoteService.SMALLEST_MTU
         writer.reset()
@@ -383,7 +455,7 @@ class BleLink(
                 // again. The first time, it means the laptop is not running a burfdeck this app
                 // can talk to.
                 if (wasConnected) {
-                    dropped(BluetoothGatt.GATT_SUCCESS)
+                    dropped("burfdeck's service is missing for now")
                 } else {
                     fail("This laptop does not offer burfdeck's remote service as this app knows it. Is burfdeck up to date?")
                 }
@@ -498,6 +570,94 @@ class BleLink(
         context.registerReceiver(bondReceiver, IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED), null, handler, Context.RECEIVER_EXPORTED)
     }
 
+    // ── The phone's own Bluetooth ───────────────────────────────────────────────────────────────
+
+    /**
+     * Listens for Bluetooth being turned off and on while the link has something to do then: a
+     * laptop to reconnect to ([wanted]) or a laptop to look for ([lookWhenOn]). Called whenever
+     * either changes; it registers or unregisters only when that changes, so the receiver is
+     * never registered twice or left behind after Disconnect or [close].
+     */
+    private fun watchBluetooth() {
+        val should = wanted || lookWhenOn
+        if (should == watchingBluetooth) return
+        watchingBluetooth = should
+        if (should) {
+            // A protected broadcast, which only Android's Bluetooth service can send, as the
+            // pairing one below is. Android 12 and later deliver it only to an app holding
+            // BLUETOOTH_CONNECT, which connect() has checked before anything here is wanted.
+            context.registerReceiver(bluetoothReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), null, handler, Context.RECEIVER_EXPORTED)
+        } else {
+            runCatching { context.unregisterReceiver(bluetoothReceiver) }
+        }
+    }
+
+    private val bluetoothReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                // Turning off as well as off: the connection is already going, and a try made in
+                // between would only fail.
+                BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> bluetoothWentOff()
+                BluetoothAdapter.STATE_ON -> bluetoothCameOn()
+            }
+        }
+    }
+
+    private fun bluetoothWentOff() {
+        if (!wanted) return
+        events.said("Bluetooth went off on this phone")
+        stopScan()
+        cancelReconnect()
+        drop()
+        when (phase) {
+            // No laptop picked yet: look again from the start once Bluetooth is back.
+            LinkPhase.Looking, is LinkPhase.Choosing -> lookOnceOn()
+            else -> waitForBluetooth()
+        }
+    }
+
+    private fun bluetoothCameOn() {
+        if (phase is LinkPhase.WaitingForBluetooth || lookWhenOn) events.said("Bluetooth is on again")
+        // The permission is checked again before Bluetooth is used: an app may not take it for
+        // granted that what was allowed at Connect still is.
+        if ((wanted || lookWhenOn) && !permitted()) {
+            wanted = false
+            lookWhenOn = false
+            return show(LinkPhase.Unavailable(LinkPhase.Unavailable.Why.NO_PERMISSION))
+        }
+        val to = laptop
+        val toDevice = device
+        when {
+            wanted && phase is LinkPhase.WaitingForBluetooth && to != null && toDevice != null -> {
+                // Straight away, and counted as a first try, since every earlier one failed only
+                // because Bluetooth was off.
+                attempt = 0
+                open(to, toDevice)
+            }
+            lookWhenOn -> connect()
+        }
+    }
+
+    /**
+     * Bluetooth is off with a laptop to go back to: no tries until it is on again. The laptop is
+     * kept, so [bluetoothCameOn] reconnects to it, and so is what the phone last showed.
+     */
+    private fun waitForBluetooth() {
+        cancelReconnect()
+        attempt = 0
+        val to = laptop ?: return lookOnceOn()
+        show(LinkPhase.WaitingForBluetooth(to))
+    }
+
+    /** Bluetooth is off before a laptop was picked: say so, and look once it is on. */
+    private fun lookOnceOn() {
+        lookWhenOn = true
+        wanted = false
+        show(LinkPhase.Unavailable(LinkPhase.Unavailable.Why.BLUETOOTH_OFF))
+    }
+
+    private fun bluetoothOn() = manager?.adapter?.isEnabled == true
+
     /** Stops for good, with a reason the presenter must act on. */
     private fun fail(reason: String) {
         events.said(reason)
@@ -571,6 +731,14 @@ class BleLink(
         const val GATHER_MS = 1_500L
 
         const val MAX_BACKOFF_MS = 30_000L
+
+        /**
+         * How long a try at connecting may go unanswered before it counts as failed. Android's
+         * own limit on a direct connection is about 30 seconds, and it may never answer at all
+         * when Bluetooth goes off in between; a laptop in the same room answers within a second
+         * or two, so 10 seconds gives a slow one room without leaving the presenter waiting long.
+         */
+        const val CONNECT_TIMEOUT_MS = 10_000L
 
         /** Some phones never answer the 2M request when the radio already runs at 2M. */
         const val PHY_TIMEOUT_MS = 1_500L

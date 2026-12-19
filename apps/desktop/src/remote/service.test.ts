@@ -344,7 +344,7 @@ describe("a welcomed phone", () => {
   });
 
   it("sends each part of the lecture as it changes", () => {
-    deck().change({ type: "slide", slide: 2, slides: 3, page: "intro", number: 1, title: "Intro", screen: 2, screens: 2, cues: "- Ask", notes: "", demos: [] });
+    deck().change({ type: "slide", slide: 2, slides: 3, page: "intro", number: 1, title: "Intro", screen: 2, screens: 2, cues: "- Ask", notes: "", demos: [], videos: 0 });
     deck().change({ type: "timing", timing: { sections: 4, section: "Part 2: Tools", index: 2, left: 312, late: 180 } });
     expect(phone.read("slide").at(-1)).toMatchObject({ slide: 2, screen: 2, cues: "- Ask" });
     expect(phone.read("timing").at(-1)).toEqual({ type: "timing", timing: { sections: 4, section: "Part 2: Tools", index: 2, left: 312, late: 180 } });
@@ -360,7 +360,7 @@ describe("a welcomed phone", () => {
     hello(pixel, "0000000000000002");
     await settle();
     const notes = "Speaker notes, long enough to need several frames. ".repeat(80);
-    deck().change({ type: "slide", slide: 2, slides: 3, page: "intro", number: 1, title: "Intro", screen: 1, screens: 1, cues: "", notes, demos: [] });
+    deck().change({ type: "slide", slide: 2, slides: 3, page: "intro", number: 1, title: "Intro", screen: 1, screens: 1, cues: "", notes, demos: [], videos: 0 });
     expect(pixel.read("slide").at(-1)).toMatchObject({ slide: 2, notes });
     expect(phone.read("slide").at(-1)).toMatchObject({ slide: 2, notes });
   });

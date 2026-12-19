@@ -133,7 +133,7 @@ describe("the phone remote, against a deck's server", () => {
     await until("welcome", (message) => message.phone === "9f3c1a7e5b2d4c80" && message.computer === "jp-laptop");
     await until("deck", (message) => message.title === "Cell biology 1");
     const slide = await until("slide", (message) => message.page === "intro");
-    expect(slide).toMatchObject({ slide: 1, slides: 3, number: 1, title: "Intro", screen: 1, screens: 1, cues: "- Ask who came by bus", notes: "Say **hello**.", demos: [] });
+    expect(slide).toMatchObject({ slide: 1, slides: 3, number: 1, title: "Intro", screen: 1, screens: 1, cues: "- Ask who came by bus", notes: "Say **hello**.", demos: [], videos: 0 });
     await until("presenting", (message) => message.presenting === false);
     await until("timing", (message) => message.timing === null);
   });

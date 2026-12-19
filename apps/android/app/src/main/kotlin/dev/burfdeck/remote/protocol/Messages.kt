@@ -281,6 +281,12 @@ sealed interface State {
         val cues: String,
         val notes: String,
         val demos: List<DemoName>,
+        /**
+         * How many videos V plays on the screen on show (0 while not presenting). Null from a
+         * burfdeck too old to say, which leaves Video lit as before, rather than dimming a key
+         * that may work.
+         */
+        val videos: Int? = null,
     ) : State
 
     /** Whether the deck is being presented, and what the room sees. */
@@ -359,6 +365,7 @@ sealed interface State {
                     val name = d.string("name") ?: return@mapNotNull null
                     DemoName(name, d.string("title") ?: name, d.bool("ready") ?: false)
                 },
+                videos = o.int("videos"),
             )
             "presenting" -> {
                 Presenting(
